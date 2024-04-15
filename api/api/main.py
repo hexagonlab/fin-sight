@@ -1,8 +1,8 @@
 from fastapi import Depends, FastAPI, Request, UploadFile
 import numpy as np
-from pydantic import BaseModel
 
-from api.models.statement import BankEnum, Statement
+from api.models.api import BankEnum
+from api.utils.db.insert import insert_statement
 from api.utils.statement.converters import kb_ib_convert, kb_kiosk_convert, golomt_convert, xac_ib_convert, tdb_convert
 from .supabase.client import supabase
 from .auth.jwt import JWTBearer
@@ -31,10 +31,7 @@ def read_root():
 
 
 @app.post("/statement/{bank}", dependencies=[Depends(JWTBearer())])
-def read_item(request: Request, bank: BankEnum, file: UploadFile):
-
-    user = supabase.auth.get_user()
-    
+def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
     pdf = file.file
     df = None
 
@@ -59,15 +56,82 @@ def read_item(request: Request, bank: BankEnum, file: UploadFile):
                 }
             )
     
-    # convert df to json table
+    # clean df to serializable dictionary
     df = df.replace(np.nan, '', regex=True)
     df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
-    
+    df = df.assign(bank=bank)
+
+    statement_id = insert_statement(request.state.user, file.filename, df)
+
+    if statement_id:
+        return JSONResponse(
+            status_code=200, 
+            content={
+                "message": "Statement uploaded successfully",
+                "statement_id": statement_id
+                }
+            )
 
     return JSONResponse(
-        status_code=200, 
+        status_code=400, 
         content={
-            "data": df.to_dict(orient='records'),
-            "user": user.user.email
+            "message": "Failed to upload the statement",
+            "statement_id": statement_id
             }
         )
+
+@app.get("/statement", dependencies=[Depends(JWTBearer())])
+def get_statements(request: Request):
+    current_user = request.state.user
+
+    try:
+
+        res = supabase.table("statements").select("id, file_name, created_at").eq('user_id', current_user["uuid"] ) .execute()
+
+        return JSONResponse(
+            status_code=200, 
+            content=res.data
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to get statements"
+                }
+            )
+    
+@app.get("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
+def get_statement(request: Request, statement_id: int):
+    current_user = request.state.user
+    content = {
+            'statement': None,
+            'expenses': [],
+            'incomes': []
+        }
+
+    try:
+        res = supabase.table("statements").select("id, created_at, file_name, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
+        if res:
+            content["statement"] = res.data
+
+        res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+
+        res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+
+        content["incomes"] = res.data
+        
+        return JSONResponse(
+            status_code=200, 
+            content=content
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to get statement"
+                }
+            )
