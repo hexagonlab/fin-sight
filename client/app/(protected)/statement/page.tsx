@@ -24,7 +24,7 @@ export default async function ProtectedPage() {
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4">
       <h2 className="font-bold text-4xl mb-4 text-center">Дансны хуулгууд</h2>
       <div className="flex gap-6 items-start flex-1 justify-center">
-        {statements && statements.length > 0 && <Card>
+        <Card>
           <CardHeader>
             <CardTitle className="text-center">
               <Button asChild >
@@ -51,7 +51,7 @@ export default async function ProtectedPage() {
 
             ))}
           </CardContent>
-        </Card>}
+        </Card>
 
       </div>
     </div>
