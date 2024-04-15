@@ -9,11 +9,21 @@ export async function GET(request: Request) {
   const code = requestUrl.searchParams.get("code");
   const origin = requestUrl.origin;
 
+
+  const host = requestUrl.host;
+  const hostName = requestUrl.hostname;
+
+  console.log({
+    origin,
+    host,
+    hostName
+  })
+
   if (code) {
     const supabase = createClient();
     await supabase.auth.exchangeCodeForSession(code);
   }
 
   // URL to redirect to after sign up process completes
-  return NextResponse.redirect(`${origin}/statement`);
+  return NextResponse.redirect(`${origin}/`);
 }
