@@ -21,14 +21,49 @@ export const formSchema = z.object({
         }, 'Зөвхөн pdf файлуудыг хүлээн авна')
 })
 
-export const StatementSchema = z.object({
-    balance: z.number(),
-    branch_no: z.number(),
-    datetime_column: z.string(),
-    description: z.string(),
-    transfer_account: z.number(),
+export const TransactionSchema = z.object({
+    id: z.number(),
+    statement_id: z.number(),
+    created_at: z.string(),
+    txn_date: z.string(),
     txn_amount: z.number(),
-    type_1: z.string()
+    txn_type: z.string(),
+    txn_description: z.string(),
+    balance: z.number(),
+    transfer_acc_no: z.string(),
+    transfer_acc_name: z.string(),
+    branch_no: z.string(),
+    bank: z.string(),
 })
 
+export const StatementSchema = z.object({
+    id: z.number(),
+    created_at: z.string(),
+    file_name: z.string(),
+    transactions: z.array(TransactionSchema).default([]),
+})
+
+export const IncomeExpenseSummarySchema = z.object({
+    user_id: z.string().uuid(),
+    statement_id: z.number(),
+    txn_type: z.string(),
+    txn_amount: z.number(),
+    txn_month: z.number(),
+    txn_year: z.number(),
+})
+
+export const GetStatementResponseSchema = z.object({
+    statement: StatementSchema,
+    expenses: z.array(IncomeExpenseSummarySchema),
+    incomes: z.array(IncomeExpenseSummarySchema),
+})
+
+export const ListStatementResponseSchema = z.array(StatementSchema)
+
 export type Statement = z.infer<typeof StatementSchema>
+export type Transaction = z.infer<typeof TransactionSchema>
+export type IncomeExpenseSummary = z.infer<typeof IncomeExpenseSummarySchema>
+export type GetStatementResponse = z.infer<typeof GetStatementResponseSchema>
+export type ListStatementResponse = z.infer<typeof ListStatementResponseSchema>
+export type Income = IncomeExpenseSummary
+export type Expense = IncomeExpenseSummary

@@ -16,33 +16,18 @@ export default async function Index() {
   return (
     <div className="animate-in flex-1 flex flex-col gap-20 max-w-4xl px-3">
       <main className="flex-1 flex flex-col gap-6">
-        <h2 className="font-bold text-4xl mb-4">Welcome to FIN-SIGHT</h2>
+        <h2 className="font-bold text-4xl mb-4">Тавтай морил!</h2>
 
         <div>
-          <h3 className="font-bold text-2xl my-4">What is FIN-SIGHT?</h3>
+          <h3 className="font-bold text-2xl my-4">FIN-SIGHT гэж юу вэ?</h3>
           <p>
-            FIN-SIGHT is a financial statement analyzer that helps you to
-            understand your financial statements better.
+            FIN-SIGHT бол санхүүгийн тайлангаа илүү сайн ойлгоход тань туслах банкны хуулганы анализ хийдэг систем юм.
           </p>
-          <h3 className="font-bold text-2xl my-4">Bank statement analyzer</h3>
+          <h3 className="font-bold text-2xl my-4">Дансны хуулга анализ хийх</h3>
           <p>
-            Click <Link href="/statement" className=" underline font-bold text-blue-500">here</Link> to upload your bank
-            statements.
-            Analyze your bank statements to understand your spending habits
-            better.
+            <Link href="/statement/create" className=" underline font-bold text-blue-500">Энд</Link> дарж банкны хуулгаа анализ хийх боломжтой.
           </p>
 
-          <h3 className="font-bold text-2xl my-4">Income calculator</h3>
-          <p>
-            Click <Link href="/income" className="underline font-bold text-blue-500">here</Link> to calculate your income.
-            Analyze your income to understand your income sources better.
-          </p>
-
-          <h3 className="font-bold text-2xl my-4">Expense calculator</h3>
-          <p>
-            Click <Link href="/expense" className="underline font-bold text-blue-500">here</Link> to calculate your expenses.
-            Analyze your expenses to understand your spending habits better.
-          </p>
         </div>
       </main>
     </div>

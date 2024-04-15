@@ -145,4 +145,19 @@ export const Icons = {
             <path d="M21 12a9 9 0 1 1-6.219-8.56" />
         </svg>
     ),
+    tugrik: (props: IconProps) => (
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            className="h-4 w-4 text-muted-foreground"
+        >
+            <path d="M9.5 6V7L1.5 11.5V10.5L9.5 6ZM9.5 10V11L1.5 15.5V14.5L9.5 10ZM0 1.5V0.5H11V1.5H6V20.5H5.03124V1.5H0Z" fill="black" />
+        </svg>
+    ),
 }
+

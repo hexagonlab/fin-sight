@@ -21,20 +21,16 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { BANKS, Statement, formSchema } from "../validations"
+import { BANKS, formSchema } from "../validations"
 import { analyzeStatement } from "../actions/statement"
 import { toast } from "sonner"
 import { Card } from "@/components/ui/card"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 
-type TProps = {
-    callback: (data: Statement[]) => void
-    loading: boolean,
-    setLoading: (loading: boolean) => void
-}
-
-export default function StatementForm({ callback, loading, setLoading }: TProps) {
-
-
+export default function StatementForm() {
+    const [loading, setLoading] = useState(false)
+    const router = useRouter()
     const form = useForm({
         resolver: zodResolver(formSchema),
         defaultValues: {
@@ -52,14 +48,17 @@ export default function StatementForm({ callback, loading, setLoading }: TProps)
         formData.set('file', values.file[0]);
 
         analyzeStatement(formData).then((res) => {
-            callback(res.data)
+            console.log(res.data)
             toast.success('Амжилттай')
-            setLoading(false)
+            router.push(`/statement/${res.data.statement_id}`)
         }).catch((err) => {
             console.log({ err })
             toast.error(err)
+
+        }).finally(() => {
             setLoading(false)
-        })
+        }
+        )
     }
 
     return (
@@ -114,7 +113,7 @@ export default function StatementForm({ callback, loading, setLoading }: TProps)
                             </FormItem>
                         )}
                     />
-                    <Button type="submit" loading={loading} >Submit</Button>
+                    <Button type="submit" loading={loading} >Илгээх</Button>
                 </form>
             </Form>
         </Card>
