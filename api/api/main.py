@@ -118,6 +118,8 @@ def get_statement(request: Request, statement_id: int):
 
         res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
+        content["expenses"] = res.data
+        
         res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
         content["incomes"] = res.data
