@@ -6,6 +6,7 @@ import { Statement } from "./validations";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronRightIcon } from "@radix-ui/react-icons";
+import { format } from "date-fns";
 
 export default async function ProtectedPage() {
   const supabase = createClient();
@@ -39,7 +40,7 @@ export default async function ProtectedPage() {
                 <div className="space-y-1 block">
                   <p className="text-sm font-medium leading-none ">{file_name}</p>
                   <p className="text-sm text-muted-foreground group-hover:text-background">
-                    Үүсгэсэн: {new Date(created_at).toLocaleDateString()}
+                    {format(new Date(created_at), "yyyy-MM-dd HH:mm:ss")}
                   </p>
                 </div>
                 <Button asChild variant="outline" size="icon">

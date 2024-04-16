@@ -26,7 +26,7 @@ export default function Login({
       return redirect("/login?message=Could not authenticate user");
     }
 
-    return redirect("/statement");
+    return redirect("/");
   };
 
   const signUp = async (formData: FormData) => {

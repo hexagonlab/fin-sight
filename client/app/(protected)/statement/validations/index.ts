@@ -28,6 +28,7 @@ export const TransactionSchema = z.object({
     txn_date: z.string(),
     txn_amount: z.number(),
     txn_type: z.string(),
+    txn_label: z.string(),
     txn_description: z.string(),
     balance: z.number(),
     transfer_acc_no: z.string(),

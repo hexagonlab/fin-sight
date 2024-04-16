@@ -4,6 +4,7 @@ import { ColumnDef } from "@tanstack/react-table"
 import { Statement, Transaction } from "../validations"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 import { Badge } from "@/components/ui/badge"
+import { format } from "date-fns"
 
 export const columns: ColumnDef<Transaction>[] = [
 
@@ -23,16 +24,32 @@ export const columns: ColumnDef<Transaction>[] = [
         },
     },
     {
+        accessorKey: "txn_label",
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title="Ангилал" className="p-2" />
+        ),
+        cell: ({ row }) => {
+            const val = row.original.txn_label
+
+            const labels = {
+                "Other Income": "Бусад орлого",
+                "Other Expense": "Бусад зарлага",
+                "fee": "Шимтгэл",
+                "Pos Income": "ПОС орлого"
+            }
+
+            return <Badge variant={'outline'} className="text-xs font-medium">{labels[val as keyof typeof labels]}</Badge>
+        },
+    },
+    {
         accessorKey: "txn_date",
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Огноо" className="p-2 w-56" />
         ),
         cell: ({ row }) => {
             const val = row.original.txn_date
-            const date = val.split("T")[0]
-            const time = val.split("T")[1]
 
-            return <div className="text-xs font-medium">{date} {new Date(val).toLocaleTimeString()}</div>
+            return <div className="text-xs font-medium">{format(new Date(val), "yyyy-MM-dd HH:mm:ss")}</div>
         },
     },
     {

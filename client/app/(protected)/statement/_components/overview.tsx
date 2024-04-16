@@ -47,8 +47,10 @@ const prepareData = (incomes: Income[], expenses: Expense[]): {
 }
 
 export default function Overview({ incomes, expenses }: OverviewProps) {
-    const [selectedYear, setSelectedYear] = useState("2024")
+
     const { years, charData: initialChartData } = prepareData(incomes, expenses)
+
+    const [selectedYear, setSelectedYear] = useState(years[years.length - 1])
     const [data, setData] = useState<ChartData[]>(initialChartData)
 
     useEffect(() => {
