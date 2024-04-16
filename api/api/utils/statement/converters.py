@@ -419,13 +419,6 @@ def tdb_convert(pdf_file_path):
     return merged_df
 
 def xac_ib_convert(pdf_path):
-
-    def count_pdf_pages(pdf_path):
-        with open(pdf_path, 'rb') as file:
-            pdf_reader = PyPDF2.PdfReader(file)
-            num_pages = len(pdf_reader.pages)
-        return num_pages
-
     def combine_rows(df):
         result = []
         temp_row = None
@@ -513,12 +506,6 @@ def xac_ib_convert(pdf_path):
     return cleaned_df
 
 def golomt_convert(pdf_path):
-    def count_pdf_pages(pdf_path):
-        with open(pdf_path, 'rb') as file:
-            pdf_reader = PyPDF2.PdfReader(file)
-            num_pages = len(pdf_reader.pages)
-        return num_pages
-
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
 
