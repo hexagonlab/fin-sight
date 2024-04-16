@@ -22,6 +22,7 @@ def insert_statement(current_user: Dict, file_name: str, df: pd.DataFrame):
             "description": "txn_description",
             "txn_amount": "txn_amount",
             "type_1": "txn_type",
+            "type_2": "txn_label",
             "balance": "balance",
             "transfer_account": "transfer_acc_no",
             "transfer_account_name": "transfer_acc_name",
