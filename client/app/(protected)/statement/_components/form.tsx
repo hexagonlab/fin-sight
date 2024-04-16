@@ -47,10 +47,14 @@ export default function StatementForm() {
         formData.set('bank', values.bank);
         formData.set('file', values.file[0]);
 
-        analyzeStatement(formData).then((res) => {
-            console.log(res.data)
+        analyzeStatement(formData).then(({ data, error }) => {
+
+
+            if (error) {
+                toast.error(error)
+            }
             toast.success('Амжилттай')
-            router.push(`/statement/${res.data.statement_id}`)
+            router.push(`/statement/${data.statement_id}`)
         }).catch((err) => {
             console.log({ err })
             toast.error(err)

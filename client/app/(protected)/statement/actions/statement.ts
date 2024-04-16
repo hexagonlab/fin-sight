@@ -1,8 +1,8 @@
 'use server'
 
 import { cookies } from "next/headers"
-import { GetStatementResponseSchema, IncomeExpenseSummarySchema, ListStatementResponseSchema, Statement, StatementSchema } from "../validations"
-import { z } from "zod"
+import { GetStatementResponseSchema, ListStatementResponseSchema } from "../validations"
+import { revalidatePath } from "next/cache"
 
 export const analyzeStatement = async (formData: FormData) => {
     const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
@@ -22,8 +22,13 @@ export const analyzeStatement = async (formData: FormData) => {
     const data = await res.json();
 
     if (!res.ok) {
-        throw new Error(data.message || "Алдаа гарлаа");
+        return {
+            data: data,
+            error: "Алдаа гарлаа"
+        }
     }
+
+    revalidatePath('/statement')
 
     return {
         data: data,
