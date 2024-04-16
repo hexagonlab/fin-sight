@@ -48,10 +48,9 @@ export default function StatementForm() {
         formData.set('file', values.file[0]);
 
         analyzeStatement(formData).then(({ data, error }) => {
-
-
             if (error) {
                 toast.error(error)
+                return
             }
             toast.success('Амжилттай')
             router.push(`/statement/${data.statement_id}`)
