@@ -4,12 +4,17 @@ import pandas as pd
 import re
 import PyPDF2
 
+def count_pdf_pages(pdf_path):
+    with open(pdf_path, 'rb') as file:
+        pdf_reader = PyPDF2.PdfReader(file)
+        num_pages = len(pdf_reader.pages)
+    return num_pages
+
 def kb_ib_convert(pdf_path):
     # Initialize an empty list to store DataFrames
     dfs = []
 
-    pdf = tabula.read_pdf(pdf_path, pages='all', silent=True)
-    number_of_pages = len(pdf)
+    number_of_pages = count_pdf_pages(pdf_path)
 
     # Iterate over each page of the PDF
     for page_number in range(1, number_of_pages + 1):
