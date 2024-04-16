@@ -34,7 +34,7 @@ export default function StatementForm() {
     const form = useForm({
         resolver: zodResolver(formSchema),
         defaultValues: {
-            bank: 'kb_ib',
+            bank: 'tdb',
             file: undefined
         }
     })
