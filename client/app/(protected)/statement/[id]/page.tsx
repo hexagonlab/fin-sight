@@ -6,7 +6,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { columns } from "../_components/columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
-import { Expense, Income, Transaction } from "../validations";
+import { Expense, Fee, Income, Transaction } from "../validations";
 import Overview from "../_components/overview";
 import BusinessCard from "../_components/business-card";
 
@@ -29,6 +29,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
   const txns = statement.transactions as Transaction[];
   const expenses = data.expenses as Expense[];
   const incomes = data.incomes as Income[];
+  const fees = data.fees as Fee[];
 
   return (
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4 items-center">
@@ -39,7 +40,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
           <ExpenseCard data={expenses} />
           <BusinessCard businessType="Онлайн худалдаа" />
         </div>
-        <Overview incomes={incomes} expenses={expenses} />
+        <Overview incomes={incomes} expenses={expenses} fees={fees} />
         <DataTable columns={columns} data={txns} />
       </div>
     </div >

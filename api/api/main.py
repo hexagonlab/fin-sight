@@ -116,13 +116,17 @@ def get_statement(request: Request, statement_id: int):
         if res:
             content["statement"] = res.data
 
-        res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'Other Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
         content["expenses"] = res.data
         
-        res = supabase.table("income_expense_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'Other Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
         content["incomes"] = res.data
+
+        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'fee').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+
+        content["fees"] = res.data or []
         
         return JSONResponse(
             status_code=200, 

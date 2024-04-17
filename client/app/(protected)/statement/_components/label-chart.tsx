@@ -15,7 +15,7 @@ console.error = (...args: any) => {
     error(...args);
 };
 
-export function Chart<T>({ data }: BarChartProps<T>) {
+export function LabelChart<T>({ data }: BarChartProps<T>) {
     return (
         <ResponsiveContainer width="100%" height={350}>
             <BarChart data={data}>
@@ -38,12 +38,12 @@ export function Chart<T>({ data }: BarChartProps<T>) {
                 <Tooltip
                     formatter={(value, name, props) => {
                         const formattedValue = value.toLocaleString() + '₮'
-                        const formattedName = name === 'income' ? 'Орлого' : 'Зарлага'
+                        const formattedName = name === 'income' ? 'Бусад орлого' : name === 'expense' ? 'Бусад зарлага' : 'Шимтгэл'
                         return [formattedValue, formattedName]
                     }}
                 />
                 <Legend formatter={(v) => {
-                    return v === 'income' ? 'Орлого' : 'Зарлага'
+                    return v === 'income' ? 'Бусад орлого' : v === 'expense' ? 'Бусад зарлага' : 'Шимтгэл'
                 }} />
                 <Bar
                     dataKey="income"
@@ -56,6 +56,12 @@ export function Chart<T>({ data }: BarChartProps<T>) {
                     fill="#f43f5e"
                     radius={[4, 4, 0, 0]}
                     className=" fill-rose-500"
+                />
+                <Bar
+                    dataKey="fee"
+                    fill="#6366f1"
+                    radius={[4, 4, 0, 0]}
+                    className=" fill-indigo-500"
                 />
             </BarChart>
         </ResponsiveContainer>

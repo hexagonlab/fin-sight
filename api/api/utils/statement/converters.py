@@ -5,7 +5,9 @@ import re
 import PyPDF2
 
 def label_type(row):
-    if isinstance(row['description'], str) and row['description'] in [
+    if isinstance(row['description'], str) and "ШИМТГЭЛ" in row['description'].upper():
+        return 'fee'
+    elif isinstance(row['description'], str) and row['description'] in [
         "Хуулга хэвлэсний хураамж",
         "Ухаалаг банкны гүйлгээний хураамж",
         "Данс хөтөлсний хураамж",

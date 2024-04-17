@@ -1,23 +1,25 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { Expense, Income } from '../validations'
+import { Expense, Fee, Income } from '../validations'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import YearSelector from './year-selector'
-import { Chart } from './chart'
+import { LabelChart } from './label-chart'
 
 type OverviewProps = {
     incomes: Income[]
     expenses: Expense[]
+    fees: Fee[]
 }
 
 type ChartData = {
     date: string
     income: number
     expense: number
+    fee: number
 }
 
-const prepareData = (incomes: Income[], expenses: Expense[]): {
+const prepareData = (incomes: Income[], expenses: Expense[], fees: Fee[]): {
     years: string[],
     charData: ChartData[]
 } => {
@@ -32,11 +34,13 @@ const prepareData = (incomes: Income[], expenses: Expense[]): {
 
         const income = incomes.find(i => i.txn_year === Number(year) && i.txn_month === Number(month))?.txn_amount || 0
         const expense = expenses.find(e => e.txn_year === Number(year) && e.txn_month === Number(month))?.txn_amount || 0
+        const fee = fees.find(e => e.txn_year === Number(year) && e.txn_month === Number(month))?.txn_amount || 0
 
         return {
             date,
             income,
             expense,
+            fee
         }
     })
 
@@ -46,9 +50,9 @@ const prepareData = (incomes: Income[], expenses: Expense[]): {
     }
 }
 
-export default function Overview({ incomes, expenses }: OverviewProps) {
+export default function Overview({ incomes, expenses, fees }: OverviewProps) {
 
-    const { years, charData: initialChartData } = prepareData(incomes, expenses)
+    const { years, charData: initialChartData } = prepareData(incomes, expenses, fees)
 
     const [selectedYear, setSelectedYear] = useState(years[years.length - 1])
     const [data, setData] = useState<ChartData[]>(initialChartData)
@@ -69,7 +73,7 @@ export default function Overview({ incomes, expenses }: OverviewProps) {
                 <div className='flex justify-end mb-4'>
                     <YearSelector value={selectedYear} years={years} onChange={setSelectedYear} />
                 </div>
-                <Chart data={data} />
+                <LabelChart data={data} />
             </CardContent>
         </Card>
     )

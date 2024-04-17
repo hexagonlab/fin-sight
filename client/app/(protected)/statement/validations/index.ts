@@ -44,10 +44,10 @@ export const StatementSchema = z.object({
     transactions: z.array(TransactionSchema).default([]),
 })
 
-export const IncomeExpenseSummarySchema = z.object({
+export const LabelSummarySchema = z.object({
     user_id: z.string().uuid(),
     statement_id: z.number(),
-    txn_type: z.string(),
+    txn_label: z.string(),
     txn_amount: z.number(),
     txn_month: z.number(),
     txn_year: z.number(),
@@ -55,16 +55,18 @@ export const IncomeExpenseSummarySchema = z.object({
 
 export const GetStatementResponseSchema = z.object({
     statement: StatementSchema,
-    expenses: z.array(IncomeExpenseSummarySchema),
-    incomes: z.array(IncomeExpenseSummarySchema),
+    expenses: z.array(LabelSummarySchema),
+    incomes: z.array(LabelSummarySchema),
+    fees: z.array(LabelSummarySchema),
 })
 
 export const ListStatementResponseSchema = z.array(StatementSchema)
 
 export type Statement = z.infer<typeof StatementSchema>
 export type Transaction = z.infer<typeof TransactionSchema>
-export type IncomeExpenseSummary = z.infer<typeof IncomeExpenseSummarySchema>
+export type LabelSummary = z.infer<typeof LabelSummarySchema>
 export type GetStatementResponse = z.infer<typeof GetStatementResponseSchema>
 export type ListStatementResponse = z.infer<typeof ListStatementResponseSchema>
-export type Income = IncomeExpenseSummary
-export type Expense = IncomeExpenseSummary
+export type Income = LabelSummary
+export type Expense = LabelSummary
+export type Fee = LabelSummary

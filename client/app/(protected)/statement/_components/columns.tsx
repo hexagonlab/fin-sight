@@ -8,37 +8,37 @@ import { format } from "date-fns"
 
 export const columns: ColumnDef<Transaction>[] = [
 
-    {
-        accessorKey: "txn_type",
-        header: ({ column }) => (
-            <DataTableColumnHeader column={column} title="Төрөл" className="p-2" />
-        ),
-        cell: ({ row }) => {
-            const val = row.original.txn_type
+    // {
+    //     accessorKey: "txn_type",
+    //     header: ({ column }) => (
+    //         <DataTableColumnHeader column={column} title="Төрөл" className="p-2" />
+    //     ),
+    //     cell: ({ row }) => {
+    //         const val = row.original.txn_type
 
-            if (val == 'Expense') {
-                return <Badge variant="default" className="text-xs font-medium bg-red-400 hover:bg-red-500">Зарлага</Badge>
-            }
+    //         if (val == 'Expense') {
+    //             return <Badge variant="default" className="text-xs font-medium bg-red-400 hover:bg-red-500">Зарлага</Badge>
+    //         }
 
-            return <Badge variant="default" className="text-xs font-medium bg-green-400 hover:bg-green-500">Орлого</Badge>
-        },
-    },
+    //         return <Badge variant="default" className="text-xs font-medium bg-green-400 hover:bg-green-500">Орлого</Badge>
+    //     },
+    // },
     {
         accessorKey: "txn_label",
         header: ({ column }) => (
-            <DataTableColumnHeader column={column} title="Ангилал" className="p-2" />
+            <DataTableColumnHeader column={column} title="Ангилал" className="p-2 w-32" />
         ),
         cell: ({ row }) => {
             const val = row.original.txn_label
 
             const labels = {
-                "Other Income": "Бусад орлого",
-                "Other Expense": "Бусад зарлага",
-                "fee": "Шимтгэл",
-                "Pos Income": "ПОС орлого"
+                "Other Income": <Badge variant="default" className="text-xs font-medium bg-emerald-400 hover:bg-emerald-500">Бусад орлого</Badge>,
+                "Other Expense": <Badge variant="default" className="text-xs font-medium bg-rose-400 hover:bg-rose-500">Бусад зарлага</Badge>,
+                "fee": <Badge variant="default" className="text-xs font-medium bg-indigo-400 hover:bg-indigo-500">Шимтгэл</Badge>,
+                "Pos Income": <Badge variant="default" className="text-xs font-medium bg-violet-400 hover:bg-violet-500">ПОС орлого</Badge>
             }
 
-            return <Badge variant={'outline'} className="text-xs font-medium">{labels[val as keyof typeof labels]}</Badge>
+            return labels[val as keyof typeof labels]
         },
     },
     {
