@@ -36,7 +36,7 @@ export default async function ProtectedPage() {
           <CardContent className="space-y-8 border-t p-4 max-h-96 overflow-y-auto">
             {statements?.map(({ file_name, id, created_at }: Statement) => (
 
-              <div key={id} className="group flex items-center gap-4 p-2 rounded-md border-none cursor-pointer hover:border hover:bg-foreground hover:text-background">
+              <div key={id} className="group flex items-center justify-between gap-4 p-2 rounded-md border-none hover:border hover:bg-foreground hover:text-background">
                 <div className="space-y-1 block">
                   <p className="text-sm font-medium leading-none ">{file_name}</p>
                   <p className="text-sm text-muted-foreground group-hover:text-background">

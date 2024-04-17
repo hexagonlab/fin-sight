@@ -843,6 +843,97 @@ def tdb_qr_convert(pdf):
 
     return cleaned_df
 
+def tdb_convert_extra(pdf_path):
+
+    def combine_rows(df):
+        result = []
+        temp_row = None
+
+        for index, row in df.iterrows():
+            if pd.notna(row['column1']):
+                if temp_row is not None:
+                    result.append(temp_row)
+                temp_row = row.copy()
+            else:
+                if not row.empty:
+                    for col in df.columns:
+                        if pd.notna(row[col]):
+                            if pd.notna(temp_row[col]):
+                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])  # Concatenate values when combining rows
+                            else:
+                                temp_row[col] = row[col]
+        result.append(temp_row)
+        return pd.DataFrame(result)
+
+    def concatenate_columns(row):
+        if pd.notna(row['column2']):
+            return row['column1'] + ' ' + str(row['column2'])
+        else:
+            return row['column1']
+
+    number_of_pages = count_pdf_pages(pdf_path)
+    dfs = []
+    for page_number in range(1, number_of_pages + 1):
+        if page_number == 1:
+            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
+                                 encoding='utf-8', pandas_options={'header': None},
+                                 area=(156.00, 0.00, 1200.00, 820.00), multiple_tables=True,
+                                 silent=True)
+        else:
+            if page_number == number_of_pages:
+                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
+                                     encoding='utf-8', pandas_options={'header': None},
+                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
+                                     silent=True)
+                if len(df) > 0:
+                    df[0] = df[0].iloc[:-2]
+            elif page_number <= number_of_pages:
+                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
+                                     encoding='utf-8', pandas_options={'header': None},
+                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
+                                     silent=True)
+        if df is not None:
+            dfs.extend(df)
+    final_df = pd.concat(dfs, ignore_index=True)
+    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    cleaned_df = combine_rows(final_df)
+    cleaned_df['column1'] = cleaned_df.apply(concatenate_columns, axis=1)
+    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column10': 'description','column7': 'transfer_account',
+                                            'column8': 'transfer_account_name','column3':'branch_no','column4':'income','column5':'expense','column9':'balance'})
+    cleaned_df['transfer_account'] = pd.to_numeric(cleaned_df['transfer_account'], errors='coerce')
+    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].fillna(0).astype(int)
+
+    cleaned_df['income'] = cleaned_df['income'].str.replace(',', '')
+    cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '')
+    
+    cleaned_df['income'] = pd.to_numeric(cleaned_df['income'], errors='coerce')
+    cleaned_df['expense'] = pd.to_numeric(cleaned_df['expense'], errors='coerce')
+    cleaned_df['income'].fillna(0, inplace=True)
+    cleaned_df['expense'].fillna(0, inplace=True)
+    cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
+                                    np.where(cleaned_df['expense'] == 0, 'Income', 'Other'))
+
+    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
+    cleaned_df['balance'] = cleaned_df['balance'].str.replace(',', '').astype(float)
+    columns_to_drop = ['income', 'expense','column2','column11','column6' ]
+    cleaned_df.drop(columns=columns_to_drop, inplace=True)
+    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
+    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
+    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    cleaned_df = cleaned_df[desired_columns]
+
+    # Update 'transfer_account_name' column
+    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
+    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
+    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
+    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+
+    # label type_2 column
+    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+
+    return cleaned_df
+
 def tdb_process_pdf(pdf):
     try:
         result = tdb_qr_convert(pdf)
@@ -852,6 +943,11 @@ def tdb_process_pdf(pdf):
         try:
             result = tdb_web_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with tdb_convert: {e}")
-            raise e
+            print(f"Error encountered while processing with tdb_web_convert: {e}")
+            print("Trying with tdb_convert_extra...")
+            try:
+                result = tdb_convert_extra(pdf)
+            except Exception as e:
+                print(f"Error encountered while processing with tdb_convert_extra: {e}")
+                result = None
     return result
