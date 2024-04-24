@@ -1,9 +1,12 @@
-from fastapi import Depends, FastAPI, Request, UploadFile
+from typing import Annotated, List
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 import numpy as np
 
 from api.models.api import BankEnum
+from api.tasks.report import create_report, process_report
 from api.utils.db.insert import insert_statement
 from api.utils.statement.converters import kb_ib_convert, kb_kiosk_convert, golomt_convert, xac_ib_convert, tdb_process_pdf
+from api.utils.statement.validations import validate_pdf
 from .supabase.client import supabase
 from .auth.jwt import JWTBearer
 from starlette.requests import Request
@@ -86,7 +89,7 @@ def get_statements(request: Request):
 
     try:
 
-        res = supabase.table("statements").select("id, file_name, created_at").eq('user_id', current_user["uuid"] ).order("created_at", desc=True).execute()
+        res = supabase.table("statements").select("*").eq('user_id', current_user["uuid"] ).order("created_at", desc=True).execute()
 
         return JSONResponse(
             status_code=200, 
@@ -139,5 +142,53 @@ def get_statement(request: Request, statement_id: int):
             status_code=400, 
             content={
                 "message": "Failed to get statement"
+                }
+            )
+    
+
+
+@app.post('/validate', dependencies=[Depends(JWTBearer())])
+def validate_statement(request: Request, file: UploadFile):
+    
+    try:
+        res = validate_pdf(file)
+
+        return JSONResponse(
+            status_code=200, 
+            content=res.model_dump(mode='json')
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to validate the statement"
+                }
+            )
+    
+
+
+@app.post('/report', dependencies=[Depends(JWTBearer())])
+def generate(request: Request, files: List[UploadFile], name: Annotated[str, Form()], businessType: Annotated[str, Form()], background_tasks: BackgroundTasks):
+    current_user = request.state.user
+    try:
+        statement_id = create_report(files, name, businessType, current_user["uuid"])
+        background_tasks.add_task(process_report, files, name, businessType, statement_id)
+
+        return JSONResponse(
+            status_code=200, 
+            content={
+                "message": "Report generation started",
+                "statement_id": statement_id
+                }
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to generate the report"
                 }
             )
