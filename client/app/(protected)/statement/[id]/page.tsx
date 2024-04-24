@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getStatement } from "../actions/statement";
 import { toast } from "sonner";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { columns } from "../_components/columns";
+import { txnsColumns } from "../_components/txns-columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
 import { Expense, Fee, Income, Transaction } from "../validations";
@@ -41,7 +41,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
           <BusinessCard businessType="Онлайн худалдаа" />
         </div>
         <Overview incomes={incomes} expenses={expenses} fees={fees} />
-        <DataTable columns={columns} data={txns} />
+        <DataTable columns={txnsColumns} data={txns} />
       </div>
     </div >
   );
