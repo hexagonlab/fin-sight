@@ -1,3 +1,4 @@
+import copy
 from typing import Annotated, List
 from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 import numpy as np
@@ -37,6 +38,7 @@ def read_root():
 def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
     pdf = file.file
     df = None
+    current_user = request.state.user
 
     try:
         if bank == "kb_ib":
@@ -64,7 +66,7 @@ def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
     df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
     df = df.assign(bank=bank)
 
-    statement_id = insert_statement(request.state.user, file.filename, df)
+    statement_id = insert_statement(current_user["uuid"], file.filename, df)
 
     if statement_id:
         return JSONResponse(
@@ -115,7 +117,7 @@ def get_statement(request: Request, statement_id: int):
         }
 
     try:
-        res = supabase.table("statements").select("id, created_at, file_name, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
+        res = supabase.table("statements").select("*, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
         if res:
             content["statement"] = res.data
 
@@ -145,7 +147,28 @@ def get_statement(request: Request, statement_id: int):
                 }
             )
     
+@app.delete("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
+def delete_statement(request: Request, statement_id: int):
+    current_user = request.state.user
 
+    try:
+        supabase.table("statements").delete().eq('id', statement_id).eq('user_id', current_user["uuid"] ).execute()
+
+        return JSONResponse(
+            status_code=200, 
+            content={
+                "message": "Statement deleted successfully"
+                }
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to delete the statement"
+                }
+            )
 
 @app.post('/validate', dependencies=[Depends(JWTBearer())])
 def validate_statement(request: Request, file: UploadFile):
@@ -174,7 +197,12 @@ def generate(request: Request, files: List[UploadFile], name: Annotated[str, For
     current_user = request.state.user
     try:
         statement_id = create_report(files, name, businessType, current_user["uuid"])
-        background_tasks.add_task(process_report, files, name, businessType, statement_id)
+
+        copied_files = []
+        for f in files:
+            copied_file = copy.deepcopy(f)
+            copied_files.append(copied_file)
+        background_tasks.add_task(process_report, copied_files, name, businessType, statement_id)
 
         return JSONResponse(
             status_code=200, 

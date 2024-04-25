@@ -55,6 +55,8 @@ def extract_transfer_account_name(description):
 def count_pdf_pages(pdf):
     pdf_reader = PyPDF2.PdfReader(pdf)
     num_pages = len(pdf_reader.pages)
+
+    print(f"Number of pages in the PDF: {num_pages}")
     return num_pages
 
 def kb_ib_convert(pdf_path):

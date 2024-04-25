@@ -165,6 +165,8 @@ export const deleteStatement = async (id: number) => {
         }
     }
 
+    revalidatePath('/statement')
+
     return {
         data: data,
         error: null

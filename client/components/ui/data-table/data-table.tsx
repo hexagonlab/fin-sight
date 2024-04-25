@@ -83,12 +83,11 @@ export function DataTable<TData, TValue>({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                                    No results.
+                                    Үр дүн олдсонгүй.
                                 </TableCell>
                             </TableRow>
                         )}
                     </TableBody>
-
                 </Table>
             </div>
             <DataTablePagination table={table} />

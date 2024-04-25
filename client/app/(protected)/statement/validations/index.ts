@@ -2,11 +2,17 @@ import { z } from "zod";
 
 export const BANKS = {
     tdb: 'Худалдаа Хөгжлийн Банк',
+    tdb_qr: 'Худалдаа Хөгжлийн Банк',
     kb_ib: 'Хаан банк Интернет банк',
     kb_kiosk: 'Хаан банк Киоск',
     golomt: 'Голомт Банк',
     xac: 'Хас Банк',
-
+    arig: 'Ариг Банк',
+    state: 'Төрийн банк',
+    capitron: 'Капитрон банк',
+    chinggis: 'Чингис банк',
+    mbank: 'М банк',
+    trans: 'Транс банк',
 }
 
 export const BUSINESS_TYPES = {

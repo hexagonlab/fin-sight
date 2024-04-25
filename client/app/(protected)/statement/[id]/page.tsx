@@ -33,7 +33,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
 
   return (
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4 items-center">
-      <h2 className="font-bold text-4xl mb-4 text-center">Анализ</h2>
+      <h2 className="font-bold text-4xl mb-4 text-center">Тайлан</h2>
       <div className="flex flex-col gap-6 items-center max-w-6xl">
         <div className="grid grid-cols-3 gap-6 w-full">
           <IncomeCard data={incomes} />

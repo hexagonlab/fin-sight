@@ -26,7 +26,7 @@ import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PinRightIcon } from "@radix-ui/react-icons"
+import { PinBottomIcon, PinRightIcon } from "@radix-ui/react-icons"
 import { validateFile } from "../actions/statement"
 import { FType } from "@/lib/types"
 
@@ -85,8 +85,8 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
             </CardHeader>
             <CardContent>
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xs flex-1">
-                        <FormField
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
+                        {/* <FormField
                             control={form.control}
                             name="bank"
                             render={({ field }) => (
@@ -113,7 +113,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                     <FormMessage />
                                 </FormItem>
                             )}
-                        />
+                        /> */}
                         <FormField
                             control={form.control}
                             name="file"
@@ -134,8 +134,8 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                 </FormItem>
                             )}
                         />
-                        <div className="flex flex-col items-end">
-                        <Button type="submit" loading={loading} >Нэмэх <PinRightIcon className="ml-2 h-4 w-4"/> </Button>
+                        <div className="flex flex-col items-center">
+                        <Button type="submit" loading={loading} >Нэмэх <PinBottomIcon className="ml-2 h-4 w-4"/> </Button>
                         </div>
                     </form>
                 </Form>

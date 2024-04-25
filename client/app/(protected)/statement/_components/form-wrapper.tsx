@@ -15,9 +15,9 @@ export default function FormWrapper() {
     
 
     return (
-        <div className="grid grid-cols-2 gap-6">
+        <div className="flex flex-col gap-6">
             <StatementForm  files={files} setFiles={setFiles}/>
             <ReportForm files={files} setFiles={setFiles}/>
-            </div>
+        </div>
     )
 }
