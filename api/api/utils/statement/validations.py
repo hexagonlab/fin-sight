@@ -3,6 +3,8 @@ import pandas as pd
 from pydantic import BaseModel
 import tabula
 
+from api.utils.statement.converters import categorize_bankpdf
+
 def categorize_bank(pdf):
     label = None
     df = tabula.read_pdf(pdf, pages=1, stream=True,
@@ -45,8 +47,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
     filename = uploadFile.filename
     pdf = uploadFile.file
 
-    # TODO: Implement PDF validation
-    bank = categorize_bank(pdf)
+    bank = categorize_bankpdf(pdf)
 
     if bank is None:
         return StatementValidationResponse(

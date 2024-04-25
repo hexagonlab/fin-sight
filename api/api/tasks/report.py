@@ -1,70 +1,47 @@
-import asyncio
 from typing import List
 from fastapi import UploadFile
 import numpy as np
 
-from api.utils.statement.converters import golomt_convert, kb_ib_convert, kb_kiosk_convert, tdb_process_pdf, xac_ib_convert
+from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
 from ..supabase.client import supabase
 
 
 def process_report(files: List[UploadFile], name: str, business_type: str, statement_id: id):
-
+    
     print("Processing report...")
 
     try:
+        pdf_files = [f.file for f in files]
 
-        for f in files:
-            print(f"Processing file: {f.filename}")
+        df = run_convertors(pdf_files)
 
-            # TODO: Process the file
+        # clean df to serializable dictionary
+        df = df.replace(np.nan, '', regex=True)
+        df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
 
-            validated = validate_pdf(f)
+        # replace df columns with the correct column names
+        df = df.rename(columns={
+            "datetime_column": "txn_date",
+            "description": "txn_description",
+            "txn_amount": "txn_amount",
+            "type_1": "txn_type",
+            "type_2": "txn_label",
+            "balance": "balance",
+            "transfer_account": "transfer_acc_no",
+            "transfer_account_name": "transfer_acc_name",
+            "branch_no": "branch_no",
+            "bank_name": "bank",
+            "user_account_no": "user_account_no",
+            "last_name": "last_name",
+            "first_name": "first_name"
+        })
 
-            print(f"Validation result: {validated.valid} - {validated.data.bank}")
+        df = df.assign(statement_id=statement_id)
 
-            if not validated.valid:
-                raise Exception(f"Failed to validate file: {f.filename}")
-            
-            bank = validated.data.bank
+        response = supabase.table("transactions").insert(df.to_dict(orient='records')).execute()
 
-            df = None
-
-            if bank == "kb_ib":
-                df = kb_ib_convert(f.file)
-            elif bank == "kb_kiosk":
-                df = kb_kiosk_convert(f.file)
-            elif bank == "golomt":
-                df = golomt_convert(f.file)
-            elif bank == "xac":
-                df = xac_ib_convert(f.file)
-            elif bank == "tdb" or bank == "tdb_qr":
-                df = tdb_process_pdf(f.file)
-            
-            # clean df to serializable dictionary
-            df = df.replace(np.nan, '', regex=True)
-            df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
-            df = df.assign(bank=bank)
-
-            # replace df columns with the correct column names
-            df = df.rename(columns={
-                "datetime_column": "txn_date",
-                "description": "txn_description",
-                "txn_amount": "txn_amount",
-                "type_1": "txn_type",
-                "type_2": "txn_label",
-                "balance": "balance",
-                "transfer_account": "transfer_acc_no",
-                "transfer_account_name": "transfer_acc_name",
-                "branch_no": "branch_no",
-                "bank": "bank",
-            })
-
-            df = df.assign(statement_id=statement_id)
-
-            response = supabase.table("transactions").insert(df.to_dict(orient='records')).execute()
-
-            print(f"Succesfully inserted transactions: {response.count} rows")
+        print(f"Succesfully inserted transactions: {response.count} rows of {len(df)} transactions")
 
         res = supabase.table("statements").update({"status": "PROCESSED"}).eq("id", statement_id).execute()
 
@@ -72,13 +49,14 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
         print(f"Succesfully updated statement. ID: {statement_id}")
 
         print(f"Report processed: {name} - {business_type}")
-    
+
     except Exception as e:
         print(str(e))
-        res = supabase.table("statements").update({"status": "FAILED"}).eq("id", statement_id).execute()
+        supabase.table("statements").update({"status": "FAILED"}).eq("id", statement_id).execute()
         print(f"Failed to process report: {name} - {business_type}")
-
+        
     return
+
 
 def create_report(files: List[UploadFile], name: str, business_type: str, user_uuid: str):
 

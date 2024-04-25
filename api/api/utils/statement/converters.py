@@ -918,7 +918,7 @@ def tdb_qr_convert(pdf):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+    constant_values_df = tabula.read_pdf(pdf, pages=1, stream=True, encoding='utf-8', 
                      pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
                      multiple_tables=True, silent=True)
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
@@ -929,7 +929,7 @@ def tdb_qr_convert(pdf):
     if match3:
       first_name = match3.group(1)
       last_name = match3.group(2)
-# Extracting account number using regex
+    # Extracting account number using regex
       match4 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
     if match4:
       account_number = match4.group(1)
@@ -1075,51 +1075,53 @@ def tdb_process_pdf(pdf):
     return result
 
 
-def categorize_bankpdfs(pdf_file_paths):
-    labels = []
+def categorize_bankpdf(pdf_file_path):
+    df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
+                            encoding='utf-8', pandas_options={'header': None},
+                            area=(00.00,0.00,100.00,820.00),
+                            multiple_tables=True, silent=True)
+    df = pd.concat(df, ignore_index=True)
 
-    for pdf_file_path in pdf_file_paths:
-        df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
-                             encoding='utf-8', pandas_options={'header': None},
-                             area=(00.00,0.00,100.00,820.00),
-                             multiple_tables=True, silent=True)
-        df = pd.concat(df, ignore_index=True)
+    num_rows, num_cols = df.shape
 
-        num_rows, num_cols = df.shape
-
-        if num_rows > 9:
-            label = "kb_kiosk"
-        elif num_rows == 6:
-            label = "tdb_qr"
-        elif num_rows == 1:
-            label = "sbm"
-        elif num_rows == 3 and num_cols == 3:
-            label = "kb_ib"
-        elif num_rows == 3 and num_cols == 4:
-            label = "tdb"
-        elif num_rows == 2 and num_cols == 4:
-            if df.iloc[0, 0] == "ГОЛОМТ БАНК":
-                label = "golomt"
-            elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
-                label = "xac"
+    if num_rows > 9:
+        return "kb_kiosk"
+    elif num_rows == 6:
+        return "tdb_qr"
+    elif num_rows == 1:
+        return "sbm"
+    elif num_rows == 3 and num_cols == 3:
+        if df.iloc[2, 0].startswith("Харилцагч:"):
+            return "tdb"
+        elif df.iloc[2, 0].startswith("Хэрэглэгч:"):
+            return "kb_ib"
         else:
-            label = None
-
-        labels.append(label)
-
-    return labels
+            return None
+    elif num_rows == 3 and num_cols == 4:
+        return "tdb"
+    elif num_rows == 2 and num_cols == 4:
+        if df.iloc[0, 0] == "ГОЛОМТ БАНК":
+            return "golomt"
+        elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
+            return "xac"
+    
+    return None
 
 
 def categorize_and_convert(pdf_file_paths):
     results = []
 
     for pdf_file_path in pdf_file_paths:
-        label = categorize_bankpdfs([pdf_file_path])[0]
+        label = categorize_bankpdf(pdf_file_path)
+
+        print(f" ========= Parsed label: {label} =========")
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
             result = kb_kiosk_convert(pdf_file_path)
         elif label == "tdb":
+            result = tdb_process_pdf(pdf_file_path)
+        elif label == "tdb_qr":
             result = tdb_process_pdf(pdf_file_path)
         elif label == "golomt":
             result = golomt_convert(pdf_file_path)
@@ -1132,23 +1134,15 @@ def categorize_and_convert(pdf_file_paths):
 
     return results
 
-# Example usage:
-pdf_file_paths = [
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/kb_ib.pdf',
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/golomt.pdf',
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/kb_kiosk.pdf',
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/tdb_qr.pdf',
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/tdb.pdf',
-    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/xac.pdf'
-    # Add more file paths as needed
-]
+def run_convertors(pdf_file_paths):
+    # Convert PDFs based on labels
+    results = categorize_and_convert(pdf_file_paths)
 
-# Convert PDFs based on labels
-results = categorize_and_convert(pdf_file_paths)
+    # Merge results into one big dataframe
+    merged_df = pd.concat(results, ignore_index=True)
 
-# Merge results into one big dataframe
-merged_df = pd.concat(results, ignore_index=True)
+    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan
+    merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    merged_df['type_2'] = merged_df.apply(update_type, axis=1)
 
-#type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan
-merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    return merged_df
