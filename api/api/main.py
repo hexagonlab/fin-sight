@@ -1,9 +1,13 @@
-from fastapi import Depends, FastAPI, Request, UploadFile
+import copy
+from typing import Annotated, List
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 import numpy as np
 
 from api.models.api import BankEnum
+from api.tasks.report import create_report, process_report
 from api.utils.db.insert import insert_statement
 from api.utils.statement.converters import kb_ib_convert, kb_kiosk_convert, golomt_convert, xac_ib_convert, tdb_process_pdf
+from api.utils.statement.validations import validate_pdf
 from .supabase.client import supabase
 from .auth.jwt import JWTBearer
 from starlette.requests import Request
@@ -34,6 +38,7 @@ def read_root():
 def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
     pdf = file.file
     df = None
+    current_user = request.state.user
 
     try:
         if bank == "kb_ib":
@@ -61,7 +66,7 @@ def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
     df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
     df = df.assign(bank=bank)
 
-    statement_id = insert_statement(request.state.user, file.filename, df)
+    statement_id = insert_statement(current_user["uuid"], file.filename, df)
 
     if statement_id:
         return JSONResponse(
@@ -86,7 +91,7 @@ def get_statements(request: Request):
 
     try:
 
-        res = supabase.table("statements").select("id, file_name, created_at").eq('user_id', current_user["uuid"] ).order("created_at", desc=True).execute()
+        res = supabase.table("statements").select("*").eq('user_id', current_user["uuid"] ).order("created_at", desc=True).execute()
 
         return JSONResponse(
             status_code=200, 
@@ -112,7 +117,7 @@ def get_statement(request: Request, statement_id: int):
         }
 
     try:
-        res = supabase.table("statements").select("id, created_at, file_name, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
+        res = supabase.table("statements").select("*, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
         if res:
             content["statement"] = res.data
 
@@ -139,5 +144,79 @@ def get_statement(request: Request, statement_id: int):
             status_code=400, 
             content={
                 "message": "Failed to get statement"
+                }
+            )
+    
+@app.delete("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
+def delete_statement(request: Request, statement_id: int):
+    current_user = request.state.user
+
+    try:
+        supabase.table("statements").delete().eq('id', statement_id).eq('user_id', current_user["uuid"] ).execute()
+
+        return JSONResponse(
+            status_code=200, 
+            content={
+                "message": "Statement deleted successfully"
+                }
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to delete the statement"
+                }
+            )
+
+@app.post('/validate', dependencies=[Depends(JWTBearer())])
+def validate_statement(request: Request, file: UploadFile):
+    
+    try:
+        res = validate_pdf(file)
+
+        return JSONResponse(
+            status_code=200, 
+            content=res.model_dump(mode='json')
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to validate the statement"
+                }
+            )
+    
+
+
+@app.post('/report', dependencies=[Depends(JWTBearer())])
+def generate(request: Request, files: List[UploadFile], name: Annotated[str, Form()], businessType: Annotated[str, Form()], background_tasks: BackgroundTasks):
+    current_user = request.state.user
+    try:
+        statement_id = create_report(files, name, businessType, current_user["uuid"])
+
+        copied_files = []
+        for f in files:
+            copied_file = copy.deepcopy(f)
+            copied_files.append(copied_file)
+        background_tasks.add_task(process_report, copied_files, name, businessType, statement_id)
+
+        return JSONResponse(
+            status_code=200, 
+            content={
+                "message": "Report generation started",
+                "statement_id": statement_id
+                }
+            )
+    except Exception as e:
+        print(str(e))
+
+        return JSONResponse(
+            status_code=400, 
+            content={
+                "message": "Failed to generate the report"
                 }
             )

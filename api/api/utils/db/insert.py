@@ -2,14 +2,14 @@ from typing import Dict
 from ...supabase.client import supabase
 import pandas as pd
 
-def insert_statement(current_user: Dict, file_name: str, df: pd.DataFrame):
+def insert_statement(user_uuid: str, file_name: str, df: pd.DataFrame):
     
 
     statement_id = None
     try:
         response = supabase.table("statements").insert({
             "file_name": file_name,
-            "user_id": current_user["uuid"],
+            "user_id": user_uuid,
         }).execute()
 
         statement_id = response.data[0]["id"]

@@ -1,12 +1,12 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Statement, Transaction } from "../validations"
+import { Transaction } from "../validations"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
 
-export const columns: ColumnDef<Transaction>[] = [
+export const txnsColumns: ColumnDef<Transaction>[] = [
 
     // {
     //     accessorKey: "txn_type",

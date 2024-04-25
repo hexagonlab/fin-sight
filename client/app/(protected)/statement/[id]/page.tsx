@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getStatement } from "../actions/statement";
 import { toast } from "sonner";
 import { DataTable } from "@/components/ui/data-table/data-table";
-import { columns } from "../_components/columns";
+import { txnsColumns } from "../_components/txns-columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
 import { Expense, Fee, Income, Transaction } from "../validations";
@@ -33,7 +33,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
 
   return (
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4 items-center">
-      <h2 className="font-bold text-4xl mb-4 text-center">Анализ</h2>
+      <h2 className="font-bold text-4xl mb-4 text-center">Тайлан</h2>
       <div className="flex flex-col gap-6 items-center max-w-6xl">
         <div className="grid grid-cols-3 gap-6 w-full">
           <IncomeCard data={incomes} />
@@ -41,7 +41,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
           <BusinessCard businessType="Онлайн худалдаа" />
         </div>
         <Overview incomes={incomes} expenses={expenses} fees={fees} />
-        <DataTable columns={columns} data={txns} />
+        <DataTable columns={txnsColumns} data={txns} />
       </div>
     </div >
   );

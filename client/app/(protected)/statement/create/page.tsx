@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
-import StatementForm from "../_components/form";
+import FormWrapper from "../_components/form-wrapper";
 
 export default async function ProtectedPage() {
   const supabase = createClient();
@@ -14,8 +14,8 @@ export default async function ProtectedPage() {
   return (
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4">
       <h2 className="font-bold text-4xl mb-4 text-center">Дансны хуулга нэмэх</h2>
-      <div className="flex gap-6 items-start flex-1 justify-center">
-        <StatementForm />
+      <div className="flex items-start flex-1 justify-center">
+        <FormWrapper />
       </div>
     </div>
   );

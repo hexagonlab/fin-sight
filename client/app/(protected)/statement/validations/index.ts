@@ -2,14 +2,26 @@ import { z } from "zod";
 
 export const BANKS = {
     tdb: 'Худалдаа Хөгжлийн Банк',
+    tdb_qr: 'Худалдаа Хөгжлийн Банк',
     kb_ib: 'Хаан банк Интернет банк',
     kb_kiosk: 'Хаан банк Киоск',
     golomt: 'Голомт Банк',
     xac: 'Хас Банк',
-
+    arig: 'Ариг Банк',
+    state: 'Төрийн банк',
+    capitron: 'Капитрон банк',
+    chinggis: 'Чингис банк',
+    mbank: 'М банк',
+    trans: 'Транс банк',
 }
 
-export const formSchema = z.object({
+export const BUSINESS_TYPES = {
+    service: 'Үйлчилгээ',
+    ecommerce: 'Онлайн xудалдаа',
+    other: 'Бусад',
+}
+
+export const statementFormSchema = z.object({
     bank: z.string(),
     file: typeof window === 'undefined' ? z.any() : z
         .instanceof(FileList)
@@ -19,6 +31,11 @@ export const formSchema = z.object({
             console.log({ type })
             return type === 'application/pdf'
         }, 'Зөвхөн pdf файлуудыг хүлээн авна')
+})
+
+export const reportFormSchema = z.object({
+    name: z.string(),
+    businessType: z.string(),
 })
 
 export const TransactionSchema = z.object({
@@ -40,7 +57,15 @@ export const TransactionSchema = z.object({
 export const StatementSchema = z.object({
     id: z.number(),
     created_at: z.string(),
-    file_name: z.string(),
+    name: z.string(),
+    status: z.string(),
+    business_type: z.string(),
+    files: z.array(z.object({
+        bank: z.string(),
+        file_name: z.string(),
+        start_date: z.string(),
+        end_date: z.string(),
+    })),
     transactions: z.array(TransactionSchema).default([]),
 })
 

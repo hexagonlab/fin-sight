@@ -1,0 +1,158 @@
+'use client'
+
+import { z } from "zod"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import { Button } from "@/components/ui/button"
+import {
+    Form,
+    FormControl,
+    FormDescription,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from "@/components/ui/form"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
+import { Input } from "@/components/ui/input"
+import { BANKS, BUSINESS_TYPES, reportFormSchema } from "../validations"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { Label } from "@/components/ui/label"
+import { TrashIcon } from "@radix-ui/react-icons"
+import { FType } from "@/lib/types"
+import { generateReport } from "../actions/statement"
+import { toast } from "sonner"
+import { Logos } from "@/components/logos"
+
+interface ReportFormProps {
+    files: FType[],
+    setFiles: (files: FType[]) => void
+}
+
+export default function ReportForm({ files, setFiles }: ReportFormProps) {
+    
+    const [loading, setLoading] = useState(false)
+    const router = useRouter()
+
+    const form = useForm({
+        resolver: zodResolver(reportFormSchema),
+        defaultValues: {
+            name: '',
+            businessType: '',
+        }
+    })
+
+    const onSubmit = async (values: z.infer<typeof reportFormSchema>) => {
+        setLoading(true)
+        const formData = new FormData();
+        formData.set('name', values.name);
+        formData.set('businessType', values.businessType);
+        files.forEach(({fileObject}) => {
+            formData.append('files', fileObject)
+        })
+
+        generateReport(formData).then(({data}) => {
+            console.log({data})
+            toast.success('Тайлан амжилттай үүслээ')
+            router.push('/statement')
+        }).catch((error) => {
+            console.log({error})
+            toast.error('Алдаа гарлаа')
+        }).finally(() => {
+            setLoading(false)
+        })
+    }
+
+    return (
+        <Card >
+            <CardHeader>
+                <CardTitle className="text-center">Алхам 2</CardTitle>
+            </CardHeader>
+            <CardContent>
+            <Form {...form}>
+                <div className="mb-2">
+                    <Label>Файлууд</Label>
+
+                    <Card className="mt-2 shadow-none">
+                        <CardContent className="flex flex-col gap-1 h-60 overflow-y-auto p-2 text-xs">
+                        {files.length === 0 ? <div className="flex justify-center items-center flex-1">Хоосон</div> : files.map(({data}, index) => (
+                            <div key={index} className="flex items-start justify-between gap-2 rounded-md p-2 transition-all hover:bg-accent hover:text-accent-foreground">
+                                <div className="flex items-center">
+                                    {Logos[data.bank as keyof typeof Logos]}
+                                    <div className="space-y-1 text-ellipsis overflow-hidden ml-2">
+                                        <p className="font-medium leading-none text-ellipsis overflow-hidden">{data.filename}</p>
+                                        <p className="text-muted-foreground">
+                                        {data.start_date} ~ {data.end_date}
+                                        </p>
+                                    </div>
+                                </div>
+                                <Button variant="outline" size="icon" className="rounded-full border-rose-500" onClick={() => setFiles(files.filter((_, i) => i !== index))}>
+                                    <TrashIcon className="h-4 w-4 text-rose-500 "/>
+                                </Button>
+                            </div>
+                        ))}
+                            
+                        </CardContent>
+                    </Card>
+                </div>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
+                    
+                    <FormField
+                        control={form.control}
+                        name="businessType"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Бизнесийн төрөл</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Сонгох" />
+                                        </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                        {Object.entries(BUSINESS_TYPES).map(([key, value]) => (
+                                            <SelectItem key={key} value={key}>
+                                                {value}
+                                            </SelectItem>
+                                        ))}
+
+                                    </SelectContent>
+                                </Select>
+                                <FormDescription>
+                                    Банк сонгох
+                                </FormDescription>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Тайлангийн нэр</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="Тайланд нэр өгөх" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <div className="flex flex-col items-center">
+                        <Button type="submit" loading={loading} >Тайлан үүсгэх</Button>
+                    </div>
+                    
+                </form>
+            </Form>
+            </CardContent>
+        </Card>
+    )
+}

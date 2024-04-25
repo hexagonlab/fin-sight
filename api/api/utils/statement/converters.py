@@ -44,10 +44,6 @@ def count_pdf_pages(pdf):
     pdf_reader = PyPDF2.PdfReader(pdf)
     num_pages = len(pdf_reader.pages)
     return num_pages
-
-    #xac 
-    #kb_ib
-    #tdb_qr_convert
     
 
 def extract_transfer_account_name(description):
@@ -62,11 +58,12 @@ def extract_transfer_account_name(description):
                 return ' '.join(words[index:index+2])
     return None
 
-    #kb_kiosk
-    #xac
-    #golomt
-    #tdb_web_convert
-    #tdb_qr_convert
+def count_pdf_pages(pdf):
+    pdf_reader = PyPDF2.PdfReader(pdf)
+    num_pages = len(pdf_reader.pages)
+
+    print(f"Number of pages in the PDF: {num_pages}")
+    return num_pages
 
 def kb_ib_convert(pdf_path):
     # Initialize an empty list to store DataFrames
