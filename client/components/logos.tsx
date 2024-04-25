@@ -21,7 +21,7 @@ export const Logos: TLogos = {
                 <AvatarFallback>KB</AvatarFallback>
             </Avatar>,
     golomt:  <Avatar className="h-6 w-6">
-                <AvatarImage src="/logos/banks/golomt.png" alt="golomt_bank"/>
+                <AvatarImage src="/logos/banks/golomt.jpg" alt="golomt_bank"/>
                 <AvatarFallback>Golomt</AvatarFallback>
             </Avatar>,
     xac:  <Avatar className="h-6 w-6">
