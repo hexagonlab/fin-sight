@@ -38,7 +38,17 @@ def update_type(row):
         return 'Pos Income'
     else:
         return row['type_2']  # Return existing value if condition not met
+        
 
+def count_pdf_pages(pdf):
+    pdf_reader = PyPDF2.PdfReader(pdf)
+    num_pages = len(pdf_reader.pages)
+    return num_pages
+
+    #xac 
+    #kb_ib
+    #tdb_qr_convert
+    
 
 def extract_transfer_account_name(description):
     if isinstance(description, float):
@@ -52,10 +62,11 @@ def extract_transfer_account_name(description):
                 return ' '.join(words[index:index+2])
     return None
 
-def count_pdf_pages(pdf):
-    pdf_reader = PyPDF2.PdfReader(pdf)
-    num_pages = len(pdf_reader.pages)
-    return num_pages
+    #kb_kiosk
+    #xac
+    #golomt
+    #tdb_web_convert
+    #tdb_qr_convert
 
 def kb_ib_convert(pdf_path):
     # Initialize an empty list to store DataFrames
@@ -153,7 +164,7 @@ def kb_ib_convert(pdf_path):
             return match.group()
         return None
     # Function to extract desired words from description
-    def _extract_transfer_account_name(description):
+    def extract_transfer_account_name(description):
         if 'ХААНААС: ' in description:
             words = description.split()
             index = words.index('ХААНААС:') + 1
@@ -177,7 +188,7 @@ def kb_ib_convert(pdf_path):
     cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
 
     # Apply the function to create a new column 'new_transfer_account_name'
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(_extract_transfer_account_name)
+    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
 
     # Update 'transfer_account_name' column and remove the extracted part from 'description'
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
@@ -191,12 +202,25 @@ def kb_ib_convert(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[2, 1]
+    last_name, first_name = user_name.split(" ")
+    account_number = df_constant_values.iloc[3, 1]
+    account_number = account_number.replace(" (MNT)", "")
+    cleaned_df['user_account_no'] = account_number
+    cleaned_df['last_name'] = last_name
+    cleaned_df['first_name'] = first_name
+    cleaned_df['bank_name'] = "ХААН БАНК"
 
     # label type_2 column
-    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
 
 def indexer(dfs):
   dfs['isnull'] = 1
@@ -239,8 +263,7 @@ def fill_index(dfs):
   dfs = dfs.sort_values(by=['index'])
   return dfs
 
-def kb_kiosk_convert(pdf_file_path, type = 'KB'):
-
+def kb_kiosk_convert(pdf_path, type = 'KB'):
 
   if type == 'KB':
     columns1 = ['index','transaction_date','branch_no','journal_no',
@@ -255,7 +278,7 @@ def kb_kiosk_convert(pdf_file_path, type = 'KB'):
     columns4 = ['index','transaction_date','branch_no','journal_no',
           'transaction_time','description','expense','balance','transaction_date2']
 
-    dfs = tabula.read_pdf(pdf_file_path, pages = 'all', stream=True,
+    dfs = tabula.read_pdf(pdf_path, pages = 'all', stream=True,
                           encoding = 'utf-8', pandas_options={'header': None},
                           multiple_tables=True, silent=True)
                           #area=(160.00,20.00,820.00,600.00),
@@ -263,7 +286,7 @@ def kb_kiosk_convert(pdf_file_path, type = 'KB'):
     data = []
     for i, df in enumerate(dfs):
       if i == 0:
-        df = tabula.read_pdf(pdf_file_path, pages = 0,stream = True,
+        df = tabula.read_pdf(pdf_path, pages = 0,stream = True,
                              encoding = 'utf-8', pandas_options = {'header': None},
                              multiple_tables=True, silent=True,
                              area=(160.00,20.00,820.00,600.00),
@@ -322,11 +345,23 @@ def kb_kiosk_convert(pdf_file_path, type = 'KB'):
     dfs['transfer_account_name'] = dfs.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     dfs.drop(columns=['new_transfer_account_name'], inplace=True)
     dfs['transfer_account_name'] = dfs['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,80.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[0, 1]
+    last_name, first_name = user_name.split(" ")
+    account_number = df_constant_values.iloc[4, 1]
+    dfs['user_account_no'] = account_number
+    dfs['last_name'] = last_name
+    dfs['first_name'] = first_name
+    dfs['bank_name'] = "ХААН БАНК"
 
     # label type_2 column
-    dfs['type_2'] = dfs.apply(label_type, axis=1)
-    dfs['type_2'] = dfs.apply(update_type, axis=1)
+    #dfs['type_2'] = dfs.apply(label_type, axis=1)
+    #dfs['type_2'] = dfs.apply(update_type, axis=1)
   return dfs
+
 
 def xac_ib_convert(pdf_path):
     def combine_rows(df):
@@ -418,12 +453,24 @@ def xac_ib_convert(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[1, 1]
+    first_name, last_name = user_name.split(" ")
+    account_number = df_constant_values.iloc[3, 1]
+    cleaned_df['user_account_no'] = account_number
+    cleaned_df['last_name'] = last_name
+    cleaned_df['first_name'] = first_name
+    cleaned_df['bank_name'] = "ХАС БАНК"
 
     # label type_2 column
-    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
 
 def golomt_convert(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
@@ -531,16 +578,31 @@ def golomt_convert(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,170.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[4, 1]
+    account_number = df_constant_values.iloc[3, 1]
+    account_number = re.sub(r'\D', '', account_number)
+    match = re.match(r'(.+)\((.+)\)', user_name)
+    if match:
+      name = match.group(1).strip()
+    last_name, first_name = name.split(" ")
+    cleaned_df['user_account_no'] = account_number
+    cleaned_df['last_name'] = last_name
+    cleaned_df['first_name'] = first_name
+    cleaned_df['bank_name'] = "ГОЛОМТ БАНК"
 
     # label type_2 column
-    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
 
 
-def tdb_web_convert(pdf_file_path):
-    dfs = tabula.read_pdf(pdf_file_path, pages='all', stream=True,
+def tdb_web_convert(pdf_path):
+    dfs = tabula.read_pdf(pdf_path, pages='all', stream=True,
                           encoding='utf-8', pandas_options={'header': None},
                           multiple_tables=True, guess=False, silent=True)
     
@@ -714,12 +776,33 @@ def tdb_web_convert(pdf_file_path):
     merged_df['transfer_account_name'] = merged_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     merged_df.drop(columns=['new_transfer_account_name'], inplace=True)
     merged_df['transfer_account_name'] = merged_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[2, 0]
+    account_number = df_constant_values.iloc[3, 0]
+    match2 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    if match2:
+      first_name = match2.group(1)
+      last_name = match2.group(2)
+
+    # Extracting account number using regex
+    match1 = re.search(r'\b\d+\b', account_number)
+    if match1:
+      account_number = match1.group(0)
+
+    merged_df['user_account_no'] = account_number
+    merged_df['last_name'] = last_name
+    merged_df['first_name'] = first_name
+    merged_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
 
     # label type_2 column
-    merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-    merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
 
     return merged_df
+
 
 def tdb_qr_convert(pdf):
     number_of_pages = count_pdf_pages(pdf)
@@ -838,12 +921,34 @@ def tdb_qr_convert(pdf):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    df_constant_values
+    user_name = df_constant_values.iloc[5, 0]
+    account_number = df_constant_values.iloc[6, 0]
+    match3 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    if match3:
+      first_name = match3.group(1)
+      last_name = match3.group(2)
+# Extracting account number using regex
+      match4 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
+    if match4:
+      account_number = match4.group(1)
+    
+    cleaned_df['user_account_no'] = account_number
+    cleaned_df['last_name'] = last_name
+    cleaned_df['first_name'] = first_name
+    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
 
     # label type_2 column
-    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
+
 
 def tdb_convert_extra(pdf_path):
 
@@ -929,10 +1034,28 @@ def tdb_convert_extra(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[2, 0]
+    account_number = df_constant_values.iloc[3, 0]
+    match5 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    if match5:
+      first_name = match5.group(1)
+      last_name = match5.group(2)
+    match6 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
+    if match6:
+      account_number = match6.group(1)
+    
+    cleaned_df['user_account_no'] = account_number
+    cleaned_df['last_name'] = last_name
+    cleaned_df['first_name'] = first_name
+    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
 
     # label type_2 column
-    cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
 
@@ -953,3 +1076,82 @@ def tdb_process_pdf(pdf):
                 print(f"Error encountered while processing with tdb_convert_extra: {e}")
                 result = None
     return result
+
+
+def categorize_bankpdfs(pdf_file_paths):
+    labels = []
+
+    for pdf_file_path in pdf_file_paths:
+        df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
+                             encoding='utf-8', pandas_options={'header': None},
+                             area=(00.00,0.00,100.00,820.00),
+                             multiple_tables=True, silent=True)
+        df = pd.concat(df, ignore_index=True)
+
+        num_rows, num_cols = df.shape
+
+        if num_rows > 9:
+            label = "kb_kiosk"
+        elif num_rows == 6:
+            label = "tdb_qr"
+        elif num_rows == 1:
+            label = "sbm"
+        elif num_rows == 3 and num_cols == 3:
+            label = "kb_ib"
+        elif num_rows == 3 and num_cols == 4:
+            label = "tdb"
+        elif num_rows == 2 and num_cols == 4:
+            if df.iloc[0, 0] == "ГОЛОМТ БАНК":
+                label = "golomt"
+            elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
+                label = "xac"
+        else:
+            label = None
+
+        labels.append(label)
+
+    return labels
+
+
+def categorize_and_convert(pdf_file_paths):
+    results = []
+
+    for pdf_file_path in pdf_file_paths:
+        label = categorize_bankpdfs([pdf_file_path])[0]
+        if label == "kb_ib":
+            result = kb_ib_convert(pdf_file_path)
+        elif label == "kb_kiosk":
+            result = kb_kiosk_convert(pdf_file_path)
+        elif label == "tdb":
+            result = tdb_process_pdf(pdf_file_path)
+        elif label == "golomt":
+            result = golomt_convert(pdf_file_path)
+        elif label == "xac":
+            result = xac_ib_convert(pdf_file_path)
+        else:
+            result = None
+
+        results.append(result)
+
+    return results
+
+# Example usage:
+pdf_file_paths = [
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/kb_ib.pdf',
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/golomt.pdf',
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/kb_kiosk.pdf',
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/tdb_qr.pdf',
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/tdb.pdf',
+    '/content/drive/MyDrive/Colab Notebooks/cars/statement/input/xac.pdf'
+    # Add more file paths as needed
+]
+
+# Convert PDFs based on labels
+results = categorize_and_convert(pdf_file_paths)
+
+# Merge results into one big dataframe
+merged_df = pd.concat(results, ignore_index=True)
+
+#type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan
+merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+merged_df['type_2'] = merged_df.apply(update_type, axis=1)
