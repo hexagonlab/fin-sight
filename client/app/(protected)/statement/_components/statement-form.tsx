@@ -13,20 +13,13 @@ import {
     FormLabel,
     FormMessage,
 } from "@/components/ui/form"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { BANKS, statementFormSchema } from "../validations"
+import { statementFormSchema } from "../validations"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PinBottomIcon, PinRightIcon } from "@radix-ui/react-icons"
+import { PinBottomIcon } from "@radix-ui/react-icons"
 import { validateFile } from "../actions/statement"
 import { FType } from "@/lib/types"
 
@@ -53,20 +46,23 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
         const formData = new FormData();
         formData.set('file', values.file[0]);
 
-        validateFile(formData).then(({data}) => {
-            
-            if (data.valid) {
-                const tmp: FType = {
-                    fileObject: values.file[0],
-                    data: data.data
-                }
-                form.resetField('file')
-                setFiles([...files, tmp])
-                toast.success('Файл нэмэгдлээ')
-            } else {
+        validateFile(formData).then(({data, error}) => {
+            console.log({data, error})
+            if (error) {
                 toast.error('Процесс хийх боломжгүй файл байна!')
+            } else{
+                if (data.valid) {
+                    const tmp: FType = {
+                        fileObject: values.file[0],
+                        data: data.data
+                    }
+                    form.reset()
+                    setFiles([...files, tmp])
+                    toast.success('Файл нэмэгдлээ')
+                } else {
+                    toast.error('Процесс хийх боломжгүй файл байна!')
+                }
             }
-            
         }).catch(err => {
             console.log(err)
             toast.error('Алдаа гарлаа!')
@@ -86,34 +82,6 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
             <CardContent>
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
-                        {/* <FormField
-                            control={form.control}
-                            name="bank"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Банк</FormLabel>
-                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Choose bank" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            {Object.entries(BANKS).map(([key, value]) => (
-                                                <SelectItem key={key} value={key}>
-                                                    {value}
-                                                </SelectItem>
-                                            ))}
-
-                                        </SelectContent>
-                                    </Select>
-                                    <FormDescription>
-                                        Банк сонгох
-                                    </FormDescription>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        /> */}
                         <FormField
                             control={form.control}
                             name="file"
@@ -123,7 +91,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                     <FormControl>
                                         <Input placeholder="pdf" type="file" {...fileRef} onChange={(event) => {
 
-                                            field.onChange(event.target?.files?.[0] ?? undefined);
+                                            field.onChange(event.target?.files ?? undefined);
 
                                         }} accept="application/pdf" />
                                     </FormControl>

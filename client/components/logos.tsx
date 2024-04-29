@@ -12,6 +12,10 @@ export const Logos: TLogos = {
                 <AvatarImage src="/logos/banks/tdb.png" alt="tdb_qr_bank"/>
                 <AvatarFallback>TDB</AvatarFallback>
             </Avatar>,
+    kb:  <Avatar className="h-6 w-6">
+                <AvatarImage src="/logos/banks/khan.png" alt="kb_bank"/>
+                <AvatarFallback>KB</AvatarFallback>
+            </Avatar>,
     kb_ib:  <Avatar className="h-6 w-6">
                 <AvatarImage src="/logos/banks/khan.png" alt="kb_ib_bank"/>
                 <AvatarFallback>KB</AvatarFallback>

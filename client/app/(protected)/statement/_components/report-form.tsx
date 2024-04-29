@@ -60,11 +60,10 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
         })
 
         generateReport(formData).then(({data}) => {
-            console.log({data})
             toast.success('Тайлан амжилттай үүслээ')
             router.push('/statement')
-        }).catch((error) => {
-            console.log({error})
+        }).catch((err) => {
+            console.log(err)
             toast.error('Алдаа гарлаа')
         }).finally(() => {
             setLoading(false)

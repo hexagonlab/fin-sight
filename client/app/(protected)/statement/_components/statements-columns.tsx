@@ -1,7 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { BANKS, Statement } from "../validations"
+import { Statement } from "../validations"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
@@ -67,7 +67,7 @@ export const stsColumns: ColumnDef<Statement>[] = [
             const values = row.original.files
             const grouped = Object.groupBy(values, ({ bank }) => bank)
 
-            return <div className="text-xs font-medium space-y-1">{Object.entries(grouped).map(([k, v], idx) => <div key={`f-${idx}`} className="flex items-center justify-between">
+            return <div className="text-xs font-medium space-y-1">{Object.entries(grouped).map(([k, v], idx) => <div key={`f-${idx}`} className="flex items-center">
                 <Badge variant="outline" className="text-xs font-medium text-muted-foreground">{Logos[k as keyof typeof Logos]}</Badge>
                 <div className="ml-1">{v?.length} ширхэг</div>
             </div>)} </div>

@@ -5,6 +5,7 @@ export const BANKS = {
     tdb_qr: 'Худалдаа Хөгжлийн Банк',
     kb_ib: 'Хаан банк',
     kb_kiosk: 'Хаан банк',
+    kb: 'Хаан банк',
     golomt: 'Голомт Банк',
     xac: 'Хас Банк',
     arig: 'Ариг Банк',
@@ -21,6 +22,13 @@ export const BUSINESS_TYPES = {
     other: 'Бусад',
 }
 
+export const StatementFileSchema = z.object({
+    bank: z.string(),
+    file_name: z.string(),
+    start_date: z.string(),
+    end_date: z.string(),
+})
+
 export const statementFormSchema = z.object({
     bank: z.string(),
     file: typeof window === 'undefined' ? z.any() : z
@@ -28,7 +36,6 @@ export const statementFormSchema = z.object({
         .refine((file) => file?.length == 1, 'Заавал оруулах')
         .refine((file) => {
             const type = file?.[0]?.type
-            console.log({ type })
             return type === 'application/pdf'
         }, 'Зөвхөн pdf файлуудыг хүлээн авна')
 })
@@ -36,6 +43,18 @@ export const statementFormSchema = z.object({
 export const reportFormSchema = z.object({
     name: z.string(),
     businessType: z.string(),
+})
+
+export const TxnDateRangeSchema = z.object({
+    min_txn_date: z.string(),
+    max_txn_date: z.string(),
+})
+
+export const BankAccountSchema = z.object({
+    bank: z.string(),
+    user_account_no: z.string(),
+    last_name: z.string(),
+    first_name: z.string(),
 })
 
 export const TransactionSchema = z.object({
@@ -60,18 +79,14 @@ export const StatementSchema = z.object({
     name: z.string(),
     status: z.string(),
     business_type: z.string(),
-    files: z.array(z.object({
-        bank: z.string(),
-        file_name: z.string(),
-        start_date: z.string(),
-        end_date: z.string(),
-    })),
+    files: z.array(StatementFileSchema),
     transactions: z.array(TransactionSchema).default([]),
 })
 
 export const LabelSummarySchema = z.object({
     user_id: z.string().uuid(),
     statement_id: z.number(),
+    txn_type: z.string(),
     txn_label: z.string(),
     txn_amount: z.number(),
     txn_month: z.number(),
@@ -82,7 +97,8 @@ export const GetStatementResponseSchema = z.object({
     statement: StatementSchema,
     expenses: z.array(LabelSummarySchema),
     incomes: z.array(LabelSummarySchema),
-    fees: z.array(LabelSummarySchema),
+    transaction_date_range: TxnDateRangeSchema.optional(),
+    bank_accounts: z.array(BankAccountSchema).default([]),
 })
 
 export const ListStatementResponseSchema = z.array(StatementSchema)
@@ -95,3 +111,6 @@ export type ListStatementResponse = z.infer<typeof ListStatementResponseSchema>
 export type Income = LabelSummary
 export type Expense = LabelSummary
 export type Fee = LabelSummary
+export type TxnDateRange = z.infer<typeof TxnDateRangeSchema>
+export type BankAccount = z.infer<typeof BankAccountSchema>
+export type StatementFile = z.infer<typeof StatementFileSchema>

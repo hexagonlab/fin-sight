@@ -11,7 +11,7 @@ export default function Footer() {
                     className="font-bold hover:underline"
                     rel="noreferrer"
                 >
-                    GoPay
+                    © Sainscore 2024
                 </a>
             </p>
         </footer>

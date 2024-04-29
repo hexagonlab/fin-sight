@@ -4,7 +4,7 @@ export const routes = [
         href: "/",
     },
     {
-        name: "Хуулга",
+        name: "Тайлан",
         href: "/statement",
     },
     {
