@@ -210,7 +210,7 @@ def kb_ib_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХААН БАНК"
+    cleaned_df['bank_name'] = "kb"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -352,7 +352,7 @@ def kb_kiosk_convert(pdf_path, type = 'KB'):
     dfs['user_account_no'] = account_number
     dfs['last_name'] = last_name
     dfs['first_name'] = first_name
-    dfs['bank_name'] = "ХААН БАНК"
+    dfs['bank_name'] = "kb"
 
     # label type_2 column
     #dfs['type_2'] = dfs.apply(label_type, axis=1)
@@ -460,7 +460,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХАС БАНК"
+    cleaned_df['bank_name'] = "xac"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -589,7 +589,7 @@ def golomt_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ГОЛОМТ БАНК"
+    cleaned_df['bank_name'] = "golomt"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -792,7 +792,7 @@ def tdb_web_convert(pdf_path):
     merged_df['user_account_no'] = account_number
     merged_df['last_name'] = last_name
     merged_df['first_name'] = first_name
-    merged_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    merged_df['bank_name'] = "tdb"
 
     # label type_2 column
     #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
@@ -937,7 +937,7 @@ def tdb_qr_convert(pdf):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    cleaned_df['bank_name'] = "tdb"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -1048,7 +1048,7 @@ def tdb_convert_extra(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    cleaned_df['bank_name'] = "tdb"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)

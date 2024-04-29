@@ -2,6 +2,7 @@ from typing import List
 from fastapi import UploadFile
 import numpy as np
 
+from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
 from ..supabase.client import supabase
@@ -70,7 +71,7 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
 
         tmp = {
             "file_name": f.filename,
-            "bank": validated.data.bank,
+            "bank": convert_to_bank_group(validated.data.bank),
             "start_date": validated.data.start_date,
             "end_date": validated.data.end_date,
         }

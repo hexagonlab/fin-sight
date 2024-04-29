@@ -113,7 +113,9 @@ def get_statement(request: Request, statement_id: int):
     content = {
             'statement': None,
             'expenses': [],
-            'incomes': []
+            'incomes': [],
+            'transaction_date_range': None,
+            'bank_accounts': []
         }
 
     try:
@@ -121,17 +123,22 @@ def get_statement(request: Request, statement_id: int):
         if res:
             content["statement"] = res.data
 
-        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'Other Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
-        content["expenses"] = res.data
+        content["expenses"] = res.data or []
         
-        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'Other Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
 
-        content["incomes"] = res.data
+        content["incomes"] = res.data or []
 
-        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_label', 'fee').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        res = supabase.table("transaction_date_range").select("min_txn_date, max_txn_date").eq('statement_id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
 
-        content["fees"] = res.data or []
+        if res:
+            content["transaction_date_range"] = res.data
+
+        res = supabase.table("bank_accounts").select("bank, user_account_no, last_name, first_name").eq('statement_id', statement_id).eq('user_id', current_user["uuid"] ).execute()
+
+        content["bank_accounts"] = res.data or []
         
         return JSONResponse(
             status_code=200, 
