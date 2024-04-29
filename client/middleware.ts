@@ -1,7 +1,11 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/utils/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
+  if (process.env.MAINTENANCE_MODE === "true") {
+    request.nextUrl.pathname = "/maintenance";
+    return NextResponse.rewrite(request.nextUrl)
+  }
   return await updateSession(request);
 }
 
