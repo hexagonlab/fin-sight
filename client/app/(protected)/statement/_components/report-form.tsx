@@ -63,8 +63,7 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             toast.success('Тайлан амжилттай үүслээ')
             router.push('/statement')
         }).catch((err) => {
-            console.log(err)
-            toast.error('Алдаа гарлаа')
+            toast.error(err)
         }).finally(() => {
             setLoading(false)
         })
@@ -88,6 +87,9 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                                     {Logos[data.bank as keyof typeof Logos]}
                                     <div className="space-y-1 text-ellipsis overflow-hidden ml-2">
                                         <p className="font-medium leading-none text-ellipsis overflow-hidden">{data.filename}</p>
+                                        <p className="text-muted-foreground">
+                                            {data.username}
+                                        </p>
                                         <p className="text-muted-foreground">
                                         {data.start_date} ~ {data.end_date}
                                         </p>

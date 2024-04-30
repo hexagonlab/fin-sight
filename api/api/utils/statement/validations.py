@@ -1,3 +1,6 @@
+import copy
+import re
+from typing import BinaryIO
 from fastapi import UploadFile
 import pandas as pd
 from pydantic import BaseModel
@@ -37,6 +40,7 @@ class StatementMetaData(BaseModel):
     filename: str
     start_date: str
     end_date: str
+    username: str | None
 
 class StatementValidationResponse(BaseModel):
     valid: bool
@@ -48,7 +52,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
     pdf = uploadFile.file
 
     bank = categorize_bankpdf(pdf)
-
+    username = extract_user_name(copy.deepcopy(pdf), bank)
     if bank is None:
         return StatementValidationResponse(
             valid=False,
@@ -57,7 +61,8 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
                 bank=bank,
                 filename=filename,
                 start_date="",
-                end_date=""
+                end_date="",
+                username=None
             )
         )
 
@@ -68,9 +73,47 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             bank=bank,
             filename=filename,
             start_date="2024-01-01",
-            end_date="2024-12-31"
+            end_date="2024-12-31",
+            username=username
         )
     )
+
+def extract_user_name(pdf: BinaryIO, bank: str):
+    df = tabula.read_pdf(pdf, pages=1, stream=True,
+                            encoding='utf-8', pandas_options={'header': None},
+                            area=(00.00,0.00,100.00,820.00),
+                            multiple_tables=True, silent=True)
+    df = pd.concat(df, ignore_index=True)
+    
+    if bank == "kb_ib":
+        return str(df.iloc[2, 1])
+    if bank == "kb_kiosk":
+        return str(df.iloc[0, 1])
+    if bank == "xac":
+        return str(df.iloc[1, 1])
+    if bank == "golomt":
+        return str(df.iloc[4, 1])
+    if bank == "tdb_no_qr":
+        tmp = df.iloc[2, 0] or ""
+        if tmp.startswith("Харилцагч"):
+            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+            return f"{match.group(1)} {match.group(2)}"
+    if bank == "tdb_qr":
+        tmp = df.iloc[5, 0] or ""
+        if tmp.startswith("Харилцагч"):
+            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+            return f"{match.group(1)} {match.group(2)}"
+    if bank == "tdb":
+        tmp = df.iloc[2, 0] or ""
+        if tmp.startswith("Харилцагч"):
+            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+            return f"{match.group(1)} {match.group(2)}"
+        tmp = df.iloc[5, 0] or ""
+        if tmp.startswith("Харилцагч"):
+            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+            return f"{match.group(1)} {match.group(2)}"
+    return None
+
 
 
 

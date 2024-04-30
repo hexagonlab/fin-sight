@@ -224,6 +224,6 @@ def generate(request: Request, files: List[UploadFile], name: Annotated[str, For
         return JSONResponse(
             status_code=400, 
             content={
-                "message": "Failed to generate the report"
+                "message": str(e)
                 }
             )

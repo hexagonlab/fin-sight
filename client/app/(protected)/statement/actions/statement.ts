@@ -131,10 +131,8 @@ export const generateReport = async (formData: FormData) => {
     const data = await res.json();
 
     if (!res.ok) {
-        return {
-            data: data,
-            error: "Алдаа гарлаа"
-        }
+        throw new Error(data.message);
+        
     }
 
     revalidatePath('/statement')

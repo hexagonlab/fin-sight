@@ -5,5 +5,6 @@ export type FType = {
         start_date: string,
         end_date: string,
         filename: boolean,
+        username: string | null
     }
 }

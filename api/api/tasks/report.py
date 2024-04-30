@@ -64,10 +64,12 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
     print("Creating report...")
 
     jsonb_files = []
+    username_set = set()
     for f in files:
         print(f"Processing file: {f.filename}")
 
         validated = validate_pdf(f)
+        username_set.add(validated.data.username)
 
         tmp = {
             "file_name": f.filename,
@@ -77,6 +79,9 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
         }
         jsonb_files.append(tmp)
 
+    if len(username_set) != 1:
+        raise Exception("Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу")
+    
     insert_data = {
         "name": name,
         "business_type": business_type,
