@@ -131,8 +131,10 @@ export const generateReport = async (formData: FormData) => {
     const data = await res.json();
 
     if (!res.ok) {
-        Promise.reject(data.message)
-        return
+        return {
+            data: null,
+            error: data.message
+        }
     }
 
     revalidatePath('/statement')

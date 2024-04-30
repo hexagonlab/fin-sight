@@ -59,7 +59,11 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             formData.append('files', fileObject)
         })
 
-        generateReport(formData).then(({data}) => {
+        generateReport(formData).then(({data, error}) => {
+            if (error) {
+                toast.error(error)    
+                return
+            }
             toast.success('Тайлан амжилттай үүслээ')
             router.push('/statement')
         }).catch((err) => {
