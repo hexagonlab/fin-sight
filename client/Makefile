@@ -1,11 +1,11 @@
 install:
-	npm install
+	pnpm install
 
 build:
-	npm run build
+	pnpm run build
 
 start:
-	pm2 start npm --name front -- start
+	pm2 start pnpm --name front -- start
 
 stop:
 	pm2 stop front

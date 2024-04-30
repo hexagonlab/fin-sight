@@ -21,6 +21,7 @@ import {
   } from "@/components/ui/alert-dialog"
 import Link from "next/link"
 import { Logos } from "@/components/logos"
+import { groupBy } from "lodash"
 
 export const stsColumns: ColumnDef<Statement>[] = [
 
@@ -65,7 +66,7 @@ export const stsColumns: ColumnDef<Statement>[] = [
         ),
         cell: ({ row }) => {
             const values = row.original.files
-            const grouped = Object.groupBy(values, ({ bank }) => bank)
+            const grouped = groupBy(values, ({ bank }) => bank)
 
             return <div className="text-xs font-medium space-y-1">{Object.entries(grouped).map(([k, v], idx) => <div key={`f-${idx}`} className="flex items-center">
                 <Badge variant="outline" className="text-xs font-medium text-muted-foreground">{Logos[k as keyof typeof Logos]}</Badge>

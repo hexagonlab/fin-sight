@@ -10,6 +10,7 @@ import { BANKS, BankAccount, StatementFile, TxnDateRange } from "../validations"
 import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Logos } from "@/components/logos"
+import { groupBy } from "lodash";
 
 type InfoCardProps = {
     businessType: string,
@@ -20,7 +21,7 @@ type InfoCardProps = {
 
 export default function InfoCard({ businessType, txnDateRange, bankAccounts, files }: InfoCardProps) {
     const { min_txn_date: fromDate, max_txn_date: toDate } = txnDateRange
-    const groupedFiles = Object.groupBy(files, ({ bank }) => bank)
+    const groupedFiles = groupBy(files, ({ bank }) => bank)
     return (
         <Card >
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">

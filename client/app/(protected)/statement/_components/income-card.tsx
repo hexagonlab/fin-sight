@@ -9,6 +9,7 @@ import { Income } from "../validations"
 import { calculateAvgTxnAmount } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { groupBy } from "lodash";
 
 type IncomeCardProps = {
     data: Income[]
@@ -16,7 +17,7 @@ type IncomeCardProps = {
 
 
 export default function IncomeCard({ data }: IncomeCardProps) {
-    const groupedByTxnLabel = Object.groupBy(data, ({ txn_label }) => txn_label)
+    const groupedByTxnLabel = groupBy(data, ({ txn_label }) => txn_label)
     const avgTxnAmountsOfTxnLabels = Object.entries(groupedByTxnLabel).map(([k, v]) => {
         return {
             label: k,
