@@ -119,10 +119,7 @@ def kb_ib_convert(pdf_path):
     cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'branch_no',
                                             'column4':'expense','column5':'income','column6':'balance','column7':'description',
                                             'column8':'transfer_account'})
-    
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y/%m/%d  %H:%M')
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
-
     cleaned_df['income'] = cleaned_df['income'].str.replace(',', '').astype(float)
     cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '').astype(float)
     cleaned_df['branch_no'].fillna(0, inplace=True)
@@ -141,6 +138,10 @@ def kb_ib_convert(pdf_path):
     cleaned_df['balance'] = cleaned_df['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
     desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
     cleaned_df = cleaned_df[desired_columns]
+    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], errors='coerce')
+    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].apply(lambda x: x if pd.notnull(x) else pd.NaT)
+    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].fillna(method='ffill')
+
     # Define a function to check if a string is a valid account number
     def is_valid_account_number(s):
         if len(s) == 10 and s.isdigit() and s.startswith('5'):
@@ -173,7 +174,7 @@ def kb_ib_convert(pdf_path):
             if index < len(words):
                 return ' '.join(words[index:index+2])
         return None
-    
+
     # Apply the function to the DataFrame
     cleaned_df['transfer_account'], cleaned_df['description'] = zip(*cleaned_df.apply(lambda row: update_transfer_account_and_description(row['description'], row['transfer_account']), axis=1))
     cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
@@ -202,8 +203,8 @@ def kb_ib_convert(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
+                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
                      multiple_tables=True, silent=True)
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 1]
@@ -213,13 +214,17 @@ def kb_ib_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "kb"
+    cleaned_df['bank_name'] = "ХААН БАНК"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
     #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
+
+
+
 
 
 def indexer(dfs):
