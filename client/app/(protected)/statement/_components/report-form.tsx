@@ -21,9 +21,9 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { BANKS, BUSINESS_TYPES, reportFormSchema } from "../validations"
+import { BUSINESS_TYPES, reportFormSchema } from "../validations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Label } from "@/components/ui/label"
 import { TrashIcon } from "@radix-ui/react-icons"
@@ -40,6 +40,7 @@ interface ReportFormProps {
 export default function ReportForm({ files, setFiles }: ReportFormProps) {
     
     const [loading, setLoading] = useState(false)
+    const [fileEmptyError, setFileEmptyError] = useState<string | null>(null)
     const router = useRouter()
 
     const form = useForm({
@@ -51,6 +52,12 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
     })
 
     const onSubmit = async (values: z.infer<typeof reportFormSchema>) => {
+        if (files.length < 1) {
+            setFileEmptyError('Хамгийн багадаа 1 файл оруулах')
+            return
+        } else {
+            setFileEmptyError(null)
+        }
         setLoading(true)
         const formData = new FormData();
         formData.set('name', values.name);
@@ -59,7 +66,8 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             formData.append('files', fileObject)
         })
 
-        generateReport(formData).then(({ error}) => {
+        generateReport(formData).then(({ data, error}) => {
+            console.log({data, error })
             if (error) {
                 toast.error(error)    
                 return
@@ -73,6 +81,16 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
         })
     }
 
+    useEffect(() => {
+      if (files.length >= 1 ) {
+        setFileEmptyError(null)
+      } else {
+        setFileEmptyError('Хамгийн багадаа 1 файл оруулах')
+      }
+    
+    }, [files])
+    
+
     return (
         <Card >
             <CardHeader>
@@ -81,7 +99,7 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             <CardContent>
             <Form {...form}>
                 <div className="mb-2">
-                    <Label>Файлууд</Label>
+                    <Label className={fileEmptyError ? 'text-red-500' : ''}>Файлууд</Label>
 
                     <Card className="mt-2 shadow-none">
                         <CardContent className="flex flex-col gap-1 h-60 overflow-y-auto p-2 text-xs">
@@ -105,8 +123,11 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                             </div>
                         ))}
                             
+                        
                         </CardContent>
+                        
                     </Card>
+                    {fileEmptyError && <Label className="text-red-500 text-xs">{fileEmptyError}</Label>}
                 </div>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
                     

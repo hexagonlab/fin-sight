@@ -41,8 +41,8 @@ export const statementFormSchema = z.object({
 })
 
 export const reportFormSchema = z.object({
-    name: z.string(),
-    businessType: z.string(),
+    name: z.string().trim().min(1, { message: "Заавал оруулах" }),
+    businessType: z.string().trim().min(1, { message: "Заавал оруулах" }),
 })
 
 export const TxnDateRangeSchema = z.object({
