@@ -81,7 +81,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
 def extract_user_name(pdf: BinaryIO, bank: str):
     df = tabula.read_pdf(pdf, pages=1, stream=True,
                             encoding='utf-8', pandas_options={'header': None},
-                            area=(00.00,0.00,100.00,820.00),
+                            area=(00.00,0.00,170.00,820.00),
                             multiple_tables=True, silent=True)
     df = pd.concat(df, ignore_index=True)
     
