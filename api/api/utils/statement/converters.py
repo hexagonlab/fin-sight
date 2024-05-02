@@ -119,7 +119,10 @@ def kb_ib_convert(pdf_path):
     cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'branch_no',
                                             'column4':'expense','column5':'income','column6':'balance','column7':'description',
                                             'column8':'transfer_account'})
+    
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y/%m/%d  %H:%M')
+    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
+
     cleaned_df['income'] = cleaned_df['income'].str.replace(',', '').astype(float)
     cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '').astype(float)
     cleaned_df['branch_no'].fillna(0, inplace=True)
@@ -540,7 +543,7 @@ def golomt_convert(pdf_path):
     cleaned_df['type_1'] = cleaned_df['type_1'].replace(replace_dict)
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y.%m.%d')
     cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
-    ##cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y-%m-%d %H:%M:%S')
+    
     cleaned_df['txn_amount'] = cleaned_df['txn_amount'].str.replace(',', '').astype(float)
 
     cleaned_df = cleaned_df.assign(balance=np.nan, transfer_account=np.nan, transfer_account_name=np.nan, branch_no=np.nan)
@@ -594,7 +597,7 @@ def golomt_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ГОЛОМТ БАНК"
+    cleaned_df['bank_name'] = "golomt"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -909,7 +912,7 @@ def tdb_qr_convert(pdf):
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
 
     # Format the datetime column as per the desired format
-    # cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
+    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
 
     cleaned_df['transfer_account_name'] = float('nan')
 

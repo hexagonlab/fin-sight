@@ -17,10 +17,6 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
 
         df = run_convertors(pdf_files)
 
-        # clean df to serializable dictionary
-        df = df.replace(np.nan, '', regex=True)
-        df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
-
         # replace df columns with the correct column names
         df = df.rename(columns={
             "datetime_column": "txn_date",
