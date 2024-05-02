@@ -6,7 +6,7 @@ import { DataTable } from "@/components/ui/data-table/data-table";
 import { txnsColumns } from "../_components/txns-columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
-import { BUSINESS_TYPES, BankAccount, Expense, Fee, Income, Statement, Transaction, TxnDateRange } from "../validations";
+import { BUSINESS_TYPES, BankAccount, Expense, Income, Statement, Transaction, TxnDateRange } from "../validations";
 import Overview from "../_components/overview";
 import InfoCard from "../_components/info-card";
 
