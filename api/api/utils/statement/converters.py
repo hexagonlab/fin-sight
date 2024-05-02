@@ -468,25 +468,30 @@ def xac_ib_convert(pdf_path):
 
     return cleaned_df
 
-
 def golomt_convert(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
 
     for page_number in range(1, number_of_pages + 1):
-        if page_number == 1:
+      if page_number == 1:
             df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(180.00,0.00,1200.00,850.00), multiple_tables=True, silent=True)
-        else:
+      else:
             df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(33.00,0.00,1200.00,850.00), multiple_tables=True, silent=True)
 
-        if df is not None:
+      if df is not None:
             dfs.extend(df)
 
     final_df = pd.concat(dfs, ignore_index=True)
     final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
-    final_df[['column4', 'column5']] = final_df[['column4', 'column5']].fillna('')
-    final_df['column6'] = final_df['column4'] + '' + final_df['column5']
-    final_df.drop(['column4', 'column5'], axis=1, inplace=True)
+
+    if 'column5' in final_df.columns:
+        final_df[['column4', 'column5']] = final_df[['column4', 'column5']].fillna('')
+        final_df['column6'] = final_df['column4'] + '' + final_df['column5']
+        final_df.drop(['column4', 'column5'], axis=1, inplace=True)
+    else:
+        final_df[['column4']] = final_df[['column4']].fillna('')
+        final_df['column6'] = final_df['column4']
+        final_df.drop(['column4'], axis=1, inplace=True)
 
     values_to_drop = ["ӨДРИЙН ОРЛОГО", "ӨДРИЙН ЗАРЛАГА", "ӨДРИЙН ҮЛДЭГДЭЛ","НИЙТ ОРЛОГО","НИЙТ ЗАРЛАГА"]
     pattern = r'\b(?:{})\b'.format('|'.join(map(re.escape, values_to_drop)))
@@ -575,8 +580,8 @@ def golomt_convert(pdf_path):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
-                     pandas_options={'header': None}, area=(0.00,00.00,170.00,820.00), 
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
+                     pandas_options={'header': None}, area=(0.00,00.00,170.00,820.00),
                      multiple_tables=True, silent=True)
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[4, 1]
@@ -589,13 +594,15 @@ def golomt_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "golomt"
+    cleaned_df['bank_name'] = "ГОЛОМТ БАНК"
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
     #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
+
 
 
 def tdb_web_convert(pdf_path):
