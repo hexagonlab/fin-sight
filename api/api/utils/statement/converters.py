@@ -1091,53 +1091,56 @@ def tdb_process_pdf(pdf):
     return result
 
 
-def categorize_bankpdf(pdf_file_path):
-    df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
-                            encoding='utf-8', pandas_options={'header': None},
-                            area=(00.00,0.00,100.00,820.00),
-                            multiple_tables=True, silent=True)
-    df = pd.concat(df, ignore_index=True)
+def categorize_bankpdf(pdf_file_paths):
+    labels = []
 
-    num_rows, num_cols = df.shape
+    for pdf_file_path in pdf_file_paths:
+        df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
+                             encoding='utf-8', pandas_options={'header': None},
+                             area=(00.00,0.00,100.00,820.00),
+                             multiple_tables=True, silent=True)
+        df = pd.concat(df, ignore_index=True)
 
-    if num_rows > 9:
-        return "kb_kiosk"
-    elif num_rows == 6:
-        return "tdb_qr"
-    elif num_rows == 1:
-        return "sbm"
-    elif num_rows == 3 and num_cols == 3:
-        if df.iloc[2, 0].startswith("Харилцагч:"):
-            return "tdb"
-        elif df.iloc[2, 0].startswith("Хэрэглэгч:"):
-            return "kb_ib"
+        num_rows, num_cols = df.shape
+
+        if num_rows > 9:
+            label = "kb_kiosk"
+        elif num_rows == 6:
+            label = "tdb_qr"
+        elif num_rows == 1:
+            label = "sbm"
+        elif num_rows == 3 and num_cols == 3:
+            label = "kb_ib"
+        elif num_rows == 3 and num_cols == 4:
+          if df.iloc[1, 2] == 'Депозит дансны хуулга - Иргэн':
+            label = "kb_ib"
+          else:
+            label = "tdb"
+        elif num_rows == 2 and num_cols == 4:
+            if df.iloc[0, 0] == "ГОЛОМТ БАНК":
+                label = "golomt"
+            elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
+                label = "xac"
         else:
-            return None
-    elif num_rows == 3 and num_cols == 4:
-        return "tdb"
-    elif num_rows == 2 and num_cols == 4:
-        if df.iloc[0, 0] == "ГОЛОМТ БАНК":
-            return "golomt"
-        elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
-            return "xac"
-    
-    return None
+            label = None
+
+        labels.append(label)
+
+    return labels
+
+
 
 
 def categorize_and_convert(pdf_file_paths):
     results = []
 
     for pdf_file_path in pdf_file_paths:
-        label = categorize_bankpdf(pdf_file_path)
-
-        print(f" ========= Parsed label: {label} =========")
+        label = categorize_bankpdf([pdf_file_path])[0]
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
             result = kb_kiosk_convert(pdf_file_path)
         elif label == "tdb":
-            result = tdb_process_pdf(pdf_file_path)
-        elif label == "tdb_qr":
             result = tdb_process_pdf(pdf_file_path)
         elif label == "golomt":
             result = golomt_convert(pdf_file_path)
@@ -1149,6 +1152,7 @@ def categorize_and_convert(pdf_file_paths):
         results.append(result)
 
     return results
+
 
 def run_convertors(pdf_file_paths):
     # Convert PDFs based on labels
