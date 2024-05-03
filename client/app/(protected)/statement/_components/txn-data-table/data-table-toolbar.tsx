@@ -1,12 +1,22 @@
 "use client"
 
 import { Cross2Icon } from "@radix-ui/react-icons"
-import { Table } from "@tanstack/react-table"
+import { Row, Table } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { mkConfig, generateCsv, download } from 'export-to-csv'
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter"
+import { Transaction } from "../../validations"
+
+const csvConfig = mkConfig({
+  fieldSeparator: ',',
+  filename: 'sample', // export file name (without .csv)
+  decimalSeparator: '.',
+  useKeysAsHeaders: true,
+})
+
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>
@@ -17,10 +27,28 @@ interface DataTableToolbarProps<TData> {
   }[]
 }
 
+
+
 export function DataTableToolbar<TData>({
   table,
   labels
 }: DataTableToolbarProps<TData>) {
+  // export function
+  // Note: change _ in Row<_>[] with your Typescript type.
+  const exportExcel = (rows: Row<any>[]) => {
+    const rowData = rows.map((row) => {
+      return {
+        date: row.original.txn_date,
+        label: row.original.txn_label,
+        balance: row.original.balance,
+        description: row.original.txn_description,
+      }
+    })
+    const csv = generateCsv(csvConfig)(rowData)
+    download(csvConfig)(csv)
+  }
+
+
   const isFiltered = table.getState().columnFilters.length > 0
 
   return (
@@ -52,6 +80,7 @@ export function DataTableToolbar<TData>({
           </Button>
         )}
       </div>
+      <Button onClick={() => exportExcel(table.getFilteredRowModel().rows)}>CSV татах</Button>
     </div>
   )
 }
