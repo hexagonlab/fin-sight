@@ -1,4 +1,5 @@
-import React from 'react';
+'use client'
+
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,10 +9,14 @@ import {
   Title,
   Tooltip,
   Legend,
+  TooltipItem,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
-import { faker } from '@faker-js/faker';
-import { COLORS } from '@/utils/data/chart-colors';
+import { COLORS } from '@/utils/data/chart';
+import { mean } from 'lodash';
+import { format } from 'date-fns';
+import { mn } from 'date-fns/locale';
+import { TXN_LABELS } from '@/utils/data/labels';
 
 ChartJS.register(
   CategoryScale,
@@ -25,10 +30,21 @@ ChartJS.register(
 
 export const options = {
   plugins: {
-    title: {
-      display: false,
-      text: 'Chart.js Bar Chart - Stacked',
-    },
+    tooltip: {
+      callbacks: {
+        label: function(context: TooltipItem<'bar'>) {
+          let label = context.dataset.label || '';
+
+          if (label) {
+              label += ': ';
+          }
+          if (context.parsed.y !== null) {
+              label += `${context.parsed.y.toLocaleString()} ₮`;
+          }
+          return label;
+      }
+      }
+    }
   },
   responsive: true,
   scales: {
@@ -56,14 +72,15 @@ interface StackedBarChartProps {
 }
 
 export default function StackedBarChart({ chartData: { labels, datasets } }: StackedBarChartProps) {
-    const charData = {
-        labels,
-        datasets: datasets.map((d, idx) => {
-            return {
-                ...d,
-                backgroundColor: COLORS[idx]
-            }
-        })
-    }
+  const charData = {
+      labels: labels.map(l => format(new Date(l), 'LLL', { locale: mn})),
+      datasets: datasets.map((d, idx) => {
+          return {
+              ...d,
+              label: TXN_LABELS[d.label as keyof typeof TXN_LABELS],
+              backgroundColor: COLORS[idx]
+          }
+      }).sort((a, b) => mean(a.data) - mean(b.data))
+  }
   return <Bar options={options} data={charData} />;
 }
