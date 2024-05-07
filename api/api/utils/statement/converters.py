@@ -1282,10 +1282,12 @@ def run_convertors(pdf_file_paths):
     results = categorize_and_convert(pdf_file_paths)
 
     # Merge results into one big dataframe
-    merged_df = pd.concat(results, ignore_index=True)
+    negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
 
-    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan
-    merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-    merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan ashiglahaa boliloo
+    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
 
-    return merged_df
+    return negtgesen_olon_huulga
+
+#negtgesnii daraah uildluudiig uur .py neelee
