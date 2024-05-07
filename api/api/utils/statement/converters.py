@@ -119,7 +119,9 @@ def kb_ib_convert(pdf_path):
     cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'branch_no',
                                             'column4':'expense','column5':'income','column6':'balance','column7':'description',
                                             'column8':'transfer_account'})
-    
+    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].str.replace(r'\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b', '00:00', regex=True)
+
+    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y/%m/%d  %H:%M')
     cleaned_df['income'] = cleaned_df['income'].str.replace(',', '').astype(float)
     cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '').astype(float)
     cleaned_df['branch_no'].fillna(0, inplace=True)
@@ -141,7 +143,6 @@ def kb_ib_convert(pdf_path):
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], errors='coerce')
     cleaned_df['datetime_column'] = cleaned_df['datetime_column'].apply(lambda x: x if pd.notnull(x) else pd.NaT)
     cleaned_df['datetime_column'] = cleaned_df['datetime_column'].fillna(method='ffill')
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
 
     # Define a function to check if a string is a valid account number
     def is_valid_account_number(s):
@@ -215,7 +216,8 @@ def kb_ib_convert(pdf_path):
     cleaned_df['user_account_no'] = account_number
     cleaned_df['last_name'] = last_name
     cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "kb"
+    cleaned_df['bank_name'] = "ХААН БАНК"
+    cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
 
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
