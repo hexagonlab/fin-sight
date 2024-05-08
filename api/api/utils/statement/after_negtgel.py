@@ -1,3 +1,7 @@
+# ENIIG UNSHAARAAI SHAGAA AHAA
+#Garch ireh resultUudiin haray gewel ta nuguu share drive dotor baigaa "bank_tanih.ipynb"-iig neg haraad uzeerei.
+#income_delgerengui_query, expense_delgerengui_query hoyor n togtmol shinechlegdeed ywnaa ene hoyor type_2-g gargaj baigaa 
+
 def remove_dawhardsan_guilgee(df):
     cleaned_df = df.drop_duplicates()
     return cleaned_df
