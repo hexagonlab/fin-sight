@@ -15,7 +15,8 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
     try:
         pdf_files = [f.file for f in files]
 
-        df = run_convertors(pdf_files)
+        df = run_convertors(pdf_files)        
+        df['datetime_column'] = df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
 
         # replace df columns with the correct column names
         df = df.rename(columns={

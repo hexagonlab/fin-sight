@@ -51,14 +51,15 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
     filename = uploadFile.filename
     pdf = uploadFile.file
 
-    bank = categorize_bankpdf(pdf)
-    username = extract_user_name(copy.deepcopy(pdf), bank)
-    if bank is None:
+    banks = categorize_bankpdf([pdf])
+    
+    if len(banks) == 0:
+        
         return StatementValidationResponse(
             valid=False,
             message="Unknown bank",
             data=StatementMetaData(
-                bank=bank,
+                bank="Unknown bank",
                 filename=filename,
                 start_date="",
                 end_date="",
@@ -66,11 +67,12 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             )
         )
 
+    username = extract_user_name(copy.deepcopy(pdf), banks[0])
     return StatementValidationResponse(
         valid=True,
         message="Statement is valid",
         data=StatementMetaData(
-            bank=bank,
+            bank=banks[0],
             filename=filename,
             start_date="2024-01-01",
             end_date="2024-12-31",

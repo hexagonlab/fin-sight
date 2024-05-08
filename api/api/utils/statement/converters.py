@@ -446,7 +446,6 @@ def xac_ib_convert(pdf_path):
     columns_to_drop = ['column4','income','expense']
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y-%m-%d')
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
     cleaned_df['balance'] = cleaned_df['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
     cleaned_df['transfer_account_name'].replace('', float('nan'), inplace=True)
     cleaned_df['transfer_account'].replace('', '0', inplace=True)
@@ -548,7 +547,6 @@ def golomt_convert(pdf_path):
     replace_dict = {'ОРЛОГО': 'Income', 'ЗАРЛАГА': 'Expense'}
     cleaned_df['type_1'] = cleaned_df['type_1'].replace(replace_dict)
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y.%m.%d')
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
     
     cleaned_df['txn_amount'] = cleaned_df['txn_amount'].str.replace(',', '').astype(float)
 
@@ -910,9 +908,6 @@ def tdb_qr_convert(pdf):
 
     # Convert 'datetime_column' to datetime format
     cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
-
-    # Format the datetime column as per the desired format
-    # cleaned_df['datetime_column'] = cleaned_df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
 
     cleaned_df['transfer_account_name'] = float('nan')
 
