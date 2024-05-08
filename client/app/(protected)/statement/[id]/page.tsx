@@ -2,13 +2,14 @@ import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { getStatement } from "../actions/statement";
 import { toast } from "sonner";
-import { DataTable } from "@/components/ui/data-table/data-table";
-import { txnsColumns } from "../_components/txns-columns";
+
+import { txnsColumns } from "../_components/txn-data-table/txns-columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
-import { BUSINESS_TYPES, BankAccount, Expense, Fee, Income, Statement, Transaction, TxnDateRange } from "../validations";
+import { BUSINESS_TYPES, BankAccount, Expense, Income, Statement, Transaction, TxnDateRange } from "../validations";
 import Overview from "../_components/overview";
 import InfoCard from "../_components/info-card";
+import { DataTable } from "../_components/txn-data-table/data-table";
 
 export default async function ProtectedPage({ params: { id } }: { params: { id: number } }) {
   const supabase = createClient();
@@ -34,7 +35,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
 
   return (
     <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4 items-center">
-      <h2 className="font-bold text-4xl mb-4 text-center">Тайлан</h2>
+      <h2 className="font-bold text-4xl mb-4 text-center">Тайлан - {statement.name}</h2>
       <div className="flex flex-col gap-6 items-center max-w-6xl">
         <div className="grid grid-cols-2 gap-6 w-full">
           <div className="col-span-2">

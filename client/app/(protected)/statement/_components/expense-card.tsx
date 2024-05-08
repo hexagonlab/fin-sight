@@ -1,4 +1,3 @@
-import { Icons } from "@/components/icons"
 import {
     Card,
     CardContent,
@@ -9,7 +8,8 @@ import { Expense } from "../validations"
 import { calculateAvgTxnAmount } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { groupBy } from "lodash"
+import { groupBy, sum } from "lodash"
+import { TXN_LABELS } from "@/utils/data/labels"
 
 type ExpenseCardProps = {
     data: Expense[]
@@ -25,14 +25,23 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
         }
     })
     const totalAvgExpense = avgTxnAmountsOfTxnLabels.reduce((acc, { avgTxnAmount }) => acc + avgTxnAmount, 0)
+    const totalExpense = sum(data.map(i => i.txn_amount));
 
     return (
         <Card >
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium ">
+                    Нийт зарлага
+                </CardTitle>
+            </CardHeader>
+            <CardContent >
+                <div className="text-2xl font-bold">{totalExpense.toLocaleString()} ₮</div>
+            </CardContent>
+            <Separator /> 
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium ">
                     Сарын дундаж зарлага
                 </CardTitle>
-                <Icons.tugrik className="w-4 h-4"/>
             </CardHeader>
             <CardContent >
                 <div className="text-2xl font-bold">{totalAvgExpense.toLocaleString()} ₮</div>
@@ -40,7 +49,7 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
                 <div className="flex flex-col gap-4 text-xs">
                     {avgTxnAmountsOfTxnLabels.map(({ label, avgTxnAmount }, idx) => 
                         <div key={`eg-${idx}`} className="flex justify-between items-center">
-                            <Badge variant={'outline'} >{label}</Badge>
+                            <Badge variant={'outline'} >{TXN_LABELS[label as keyof typeof TXN_LABELS]}</Badge>
                             <div className="font-medium">{avgTxnAmount.toLocaleString()} ₮</div>
                         </div>
                     )}

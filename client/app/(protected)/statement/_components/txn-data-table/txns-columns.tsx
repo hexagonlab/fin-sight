@@ -1,7 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
-import { Transaction } from "../validations"
+import { Transaction } from "../../validations"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
@@ -24,7 +24,11 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
     //     },
     // },
     {
+        id: 'txn_label',
         accessorKey: "txn_label",
+        filterFn: (row, id, value) => {
+            return value.includes(row.getValue(id))
+        },
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Ангилал" className="p-2 w-32" />
         ),
@@ -42,6 +46,7 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
         },
     },
     {
+        id: "txn_date",
         accessorKey: "txn_date",
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Огноо" className="p-2 w-56" />
@@ -53,6 +58,7 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
         },
     },
     {
+        id: "txn_amount",
         accessorKey: "txn_amount",
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Мөнгөн дүн" className="p-2" />
@@ -85,6 +91,7 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
 
 
     {
+        id: "txn_description",
         accessorKey: "txn_description",
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Гүйлгээний утга" className="p-2" />
