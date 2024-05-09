@@ -40,7 +40,7 @@ export function DataTableToolbar<TData>({
       return {
         date: row.original.txn_date,
         label: row.original.txn_label,
-        balance: row.original.balance,
+        balance: row.original.txn_amount,
         description: row.original.txn_description,
       }
     })

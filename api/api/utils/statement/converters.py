@@ -924,7 +924,7 @@ def tdb_qr_convert(pdf):
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
     cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
+    constant_values_df = tabula.read_pdf(pdf, pages=1, stream=True, encoding='utf-8',
                      pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
                      multiple_tables=True, silent=True)
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
@@ -1195,17 +1195,17 @@ def tdb_process_pdf(pdf):
         result = tdb_convert_extra(pdf)
     except Exception as e:
         print(f"Error encountered while processing with tdb_convert_extra: {e}")
-        print("Trying with tdb_qr_convert...")
+        print("Trying with tdb_convert_extra_1...")
         try:
             result = tdb_convert_extra_1(pdf)
         except Exception as e:
             print(f"Error encountered while processing with tdb_convert_extra_1: {e}")
-            print("Trying with tdb_convert_extra...")
+            print("Trying with tdb_web_convert...")
             try:
-                result = tdb_web_extra(pdf)
+                result = tdb_web_convert(pdf)
             except Exception as e:
-                print(f"Error encountered while processing with tdb_web_extra: {e}")
-                print("Trying with tdb_convert_extra_1...")
+                print(f"Error encountered while processing with tdb_web_convert: {e}")
+                print("Trying with tdb_qr_convert...")
                 try:
                     result = tdb_qr_convert(pdf)
                 except Exception as e:

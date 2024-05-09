@@ -95,23 +95,14 @@ def extract_user_name(pdf: BinaryIO, bank: str):
         return str(df.iloc[1, 1])
     if bank == "golomt":
         return str(df.iloc[4, 1])
-    if bank == "tdb_no_qr":
-        tmp = df.iloc[2, 0] or ""
-        if tmp.startswith("Харилцагч"):
-            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
-            return f"{match.group(1)} {match.group(2)}"
-    if bank == "tdb_qr":
-        tmp = df.iloc[5, 0] or ""
-        if tmp.startswith("Харилцагч"):
-            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
-            return f"{match.group(1)} {match.group(2)}"
     if bank == "tdb":
-        tmp = df.iloc[2, 0] or ""
-        if tmp.startswith("Харилцагч"):
+        tmp = df.iloc[2, 0]
+        if type(tmp) == str and tmp.startswith("Харилцагч"):
             match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
             return f"{match.group(1)} {match.group(2)}"
+        
         tmp = df.iloc[5, 0] or ""
-        if tmp.startswith("Харилцагч"):
+        if type(tmp) == str and tmp.startswith("Харилцагч"):
             match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
             return f"{match.group(1)} {match.group(2)}"
     return None
