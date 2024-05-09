@@ -1,7 +1,7 @@
 import { BANKS } from "@/app/(protected)/statement/validations"
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar"
 
-interface TLogos extends Record<keyof typeof BANKS, JSX.Element> {}
+interface TLogos extends Record<string, JSX.Element> {}
 
 export const Logos: TLogos = {
     tdb:  <Avatar className="h-6 w-6">
@@ -11,6 +11,14 @@ export const Logos: TLogos = {
     tdb_qr:  <Avatar className="h-6 w-6">
                 <AvatarImage src="/logos/banks/tdb.png" alt="tdb_qr_bank"/>
                 <AvatarFallback>TDB</AvatarFallback>
+            </Avatar>,
+    "ХУДАЛДАА ХӨГЖЛИЙН БАНК":  <Avatar className="h-6 w-6">
+                <AvatarImage src="/logos/banks/tdb.png" alt="tdb_qr_bank"/>
+                <AvatarFallback>TDB</AvatarFallback>
+            </Avatar>,
+    "ХААН БАНК":  <Avatar className="h-6 w-6">
+                <AvatarImage src="/logos/banks/khan.png" alt="kb_bank"/>
+                <AvatarFallback>KB</AvatarFallback>
             </Avatar>,
     kb:  <Avatar className="h-6 w-6">
                 <AvatarImage src="/logos/banks/khan.png" alt="kb_bank"/>
@@ -25,6 +33,10 @@ export const Logos: TLogos = {
                 <AvatarFallback>KB</AvatarFallback>
             </Avatar>,
     golomt:  <Avatar className="h-6 w-6">
+                <AvatarImage src="/logos/banks/golomt.jpg" alt="golomt_bank"/>
+                <AvatarFallback>Golomt</AvatarFallback>
+            </Avatar>,
+    "ГОЛОМТ БАНК":  <Avatar className="h-6 w-6">
                 <AvatarImage src="/logos/banks/golomt.jpg" alt="golomt_bank"/>
                 <AvatarFallback>Golomt</AvatarFallback>
             </Avatar>,

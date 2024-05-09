@@ -77,7 +77,7 @@ export default function StackedBarChart({ chartData: { labels, datasets } }: Sta
       datasets: datasets.map((d, idx) => {
           return {
               ...d,
-              label: TXN_LABELS[d.label as keyof typeof TXN_LABELS],
+              label: d.label,
               backgroundColor: COLORS[idx]
           }
       }).sort((a, b) => mean(a.data) - mean(b.data))

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { txnsColumns } from "../_components/txn-data-table/txns-columns";
 import ExpenseCard from "../_components/expense-card";
 import IncomeCard from "../_components/income-card";
-import { BUSINESS_TYPES, BankAccount, Expense, Income, Statement, Transaction, TxnDateRange } from "../validations";
+import { BankAccount, Expense, Income, Statement, Transaction, TxnDateRange } from "../validations";
 import Overview from "../_components/overview";
 import InfoCard from "../_components/info-card";
 import { DataTable } from "../_components/txn-data-table/data-table";
@@ -40,7 +40,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
         <div className="grid grid-cols-2 gap-6 w-full">
           <div className="col-span-2">
             <InfoCard 
-              businessType={BUSINESS_TYPES[statement.business_type as keyof typeof BUSINESS_TYPES]} 
+              businessType={statement.business_type} 
               txnDateRange={txnDateRange}
               bankAccounts={bankAccounts}
               files={statement.files}

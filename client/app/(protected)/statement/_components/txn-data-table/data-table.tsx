@@ -23,6 +23,7 @@ import {
 import { DataTablePagination } from "./data-table-pagination"
 import { useState } from "react"
 import { DataTableToolbar } from "./data-table-toolbar"
+import { groupBy } from "lodash"
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[]
@@ -52,25 +53,12 @@ export function DataTable<TData, TValue>({
     })
 
 
-    const labels = [
-        {
-            value: 'Other Income',
-            label: 'Бусад орлого'
-        },
-        {
-            value: 'Pos Income',
-            label: 'ПОС орлого'
-        },
-        {
-            value: 'fee',
-            label: 'Шимтгэл'
-        },
-        {
-            value: 'Other Expense',
-            label: 'Бусад зарлага'
-        },
-
-    ]
+    const labels = Object.keys(groupBy(data, 'txn_label')).map(v => {
+        return {
+            'label': v,
+            'value': v
+        }
+    })
 
     return (
         <div className="flex flex-col gap-4 w-full">
