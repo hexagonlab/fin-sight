@@ -33,57 +33,27 @@ app.add_middleware(
 def read_root():
     return {"Hello": "World"}
 
-
-@app.post("/statement/{bank}", dependencies=[Depends(JWTBearer())])
-def upload_statement(request: Request, bank: BankEnum, file: UploadFile):
-    pdf = file.file
-    df = None
+@app.get("/business-types", dependencies=[Depends(JWTBearer())])
+def get_business_types(request: Request):
     current_user = request.state.user
 
     try:
-        if bank == "kb_ib":
-            df = kb_ib_convert(pdf)
-        elif bank == "kb_kiosk":
-            df = kb_kiosk_convert(pdf)
-        elif bank == "golomt":
-            df = golomt_convert(pdf)
-        elif bank == "xac":
-            df = xac_ib_convert(pdf)
-        elif bank == "tdb":
-            df = tdb_process_pdf(pdf)
+
+        res = supabase.table("business_types").select("*").execute()
+
+        return JSONResponse(
+            status_code=200,
+            content=res.data
+            )
     except Exception as e:
         print(str(e))
 
         return JSONResponse(
-            status_code=400, 
+            status_code=400,
             content={
-                "message": "Failed to convert the statement"
+                "message": "Failed to get business types"
                 }
             )
-    
-    # clean df to serializable dictionary
-    df = df.replace(np.nan, '', regex=True)
-    df["datetime_column"] = df["datetime_column"].dt.strftime('%Y-%m-%d %H:%M:%S')
-    df = df.assign(bank=bank)
-
-    statement_id = insert_statement(current_user["uuid"], file.filename, df)
-
-    if statement_id:
-        return JSONResponse(
-            status_code=200, 
-            content={
-                "message": "Statement uploaded successfully",
-                "statement_id": statement_id
-                }
-            )
-
-    return JSONResponse(
-        status_code=400, 
-        content={
-            "message": "Failed to upload the statement",
-            "statement_id": statement_id
-            }
-        )
 
 @app.get("/statement", dependencies=[Depends(JWTBearer())])
 def get_statements(request: Request):
@@ -197,7 +167,6 @@ def validate_statement(request: Request, file: UploadFile):
                 }
             )
     
-
 
 @app.post('/report', dependencies=[Depends(JWTBearer())])
 def generate(request: Request, files: List[UploadFile], name: Annotated[str, Form()], businessType: Annotated[str, Form()], background_tasks: BackgroundTasks):

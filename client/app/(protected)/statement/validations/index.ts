@@ -101,6 +101,13 @@ export const GetStatementResponseSchema = z.object({
     bank_accounts: z.array(BankAccountSchema).default([]),
 })
 
+export const BusinessTypeSchema = z.object({
+    id: z.number(),
+    main_category: z.string(),
+    sub_category: z.string(),
+    is_enabled: z.boolean()
+})
+
 export const ListStatementResponseSchema = z.array(StatementSchema)
 
 export type Statement = z.infer<typeof StatementSchema>
@@ -114,3 +121,4 @@ export type Fee = LabelSummary
 export type TxnDateRange = z.infer<typeof TxnDateRangeSchema>
 export type BankAccount = z.infer<typeof BankAccountSchema>
 export type StatementFile = z.infer<typeof StatementFileSchema>
+export type BusinessType = z.infer<typeof BusinessTypeSchema>

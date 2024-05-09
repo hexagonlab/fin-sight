@@ -16,12 +16,14 @@ import {
 import {
     Select,
     SelectContent,
+    SelectGroup,
     SelectItem,
+    SelectLabel,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { BUSINESS_TYPES, reportFormSchema } from "../validations"
+import { BUSINESS_TYPES, BusinessType, reportFormSchema } from "../validations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -31,16 +33,24 @@ import { FType } from "@/lib/types"
 import { generateReport } from "../actions/statement"
 import { toast } from "sonner"
 import { Logos } from "@/components/logos"
+import { getBusinessTypes } from "../actions/business"
+import { groupBy } from "lodash"
 
 interface ReportFormProps {
     files: FType[],
     setFiles: (files: FType[]) => void
 }
 
+type GroupedBusinessType = {
+    [key: string]: BusinessType[]
+}
+
 export default function ReportForm({ files, setFiles }: ReportFormProps) {
     
     const [loading, setLoading] = useState(false)
     const [fileEmptyError, setFileEmptyError] = useState<string | null>(null)
+    const [businessTypes, setBusinessTypes] = useState<GroupedBusinessType>()
+
     const router = useRouter()
 
     const form = useForm({
@@ -89,6 +99,21 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
       }
     
     }, [files])
+    
+
+    useEffect(() => {
+        getBusinessTypes().then(({ data, error }) => {
+            if (error) {
+                toast.error(error)
+                return
+            }
+            const grouped = groupBy(data, 'main_category')
+            
+            setBusinessTypes(grouped)
+        }).catch((err) => {
+            toast.error(err)
+        })
+    }, [])
     
 
     return (
@@ -144,10 +169,13 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                                         </SelectTrigger>
                                     </FormControl>
                                     <SelectContent>
-                                        {Object.entries(BUSINESS_TYPES).map(([key, value]) => (
-                                            <SelectItem key={key} value={key}>
-                                                {value}
-                                            </SelectItem>
+                                        {businessTypes && Object.entries(businessTypes).map(([main_category, value]) => (
+                                            <SelectGroup key={main_category}>
+                                                <SelectLabel>{main_category}</SelectLabel>
+                                                {value.map((businessType) => (
+                                                    <SelectItem key={businessType.id} value={businessType.sub_category}>{businessType.sub_category}</SelectItem>
+                                                ))}
+                                            </SelectGroup>
                                         ))}
 
                                     </SelectContent>
