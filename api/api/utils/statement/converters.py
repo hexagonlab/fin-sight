@@ -1243,9 +1243,11 @@ def categorize_bankpdf(pdf_file_paths):
                 label = "golomt"
             elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
                 label = "xac"
-        elif num_rows == 3 and num_cols == 4:  # New condition added
-            # Add your logic for this scenario
-            label = "tdb"
+        elif num_rows == 3 and num_cols == 4:
+            if df.iloc[1, 2] == 'Депозит дансны хуулга - Иргэн':
+                label = "kb_ib"
+            else:
+                label = "tdb"
         else:
             label = None
 
