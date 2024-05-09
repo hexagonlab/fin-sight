@@ -3,6 +3,7 @@ import tabula
 import pandas as pd
 import re
 import PyPDF2
+from pandasql import sqldf
 
 def label_type(row):
     if isinstance(row['description'], str) and "ШИМТГЭЛ" in row['description'].upper():
@@ -1274,22 +1275,6 @@ def categorize_and_convert(pdf_file_paths):
 
     return results
 
-
-def run_convertors(pdf_file_paths):
-    # Convert PDFs based on labels
-    results = categorize_and_convert(pdf_file_paths)
-
-    # Merge results into one big dataframe
-    negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
-
-    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan ashiglahaa boliloo
-    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
-
-    return negtgesen_olon_huulga
-
-#negtgesnii daraah uildluudiig uur .py neelee
-
 def type_2_bolon_danshoorond(df):
     def remove_dawhardsan_guilgee(df):
         cleaned_df = df.drop_duplicates()
@@ -1365,4 +1350,18 @@ def type_2_bolon_danshoorond(df):
     return rule_finalised_dataframe
 
 
+def run_convertors(pdf_file_paths):
+    # Convert PDFs based on labels
+    results = categorize_and_convert(pdf_file_paths)
+
+    # Merge results into one big dataframe
+    negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
+
+    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan ashiglahaa boliloo
+    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
+    return result
+
+#negtgesnii daraah uildluudiig uur .py neelee
 
