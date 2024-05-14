@@ -1,6 +1,6 @@
 export const routes = [
     {
-        name: "Нүүр",
+        name: "Нүүр хуудас",
         href: "/",
     },
     {

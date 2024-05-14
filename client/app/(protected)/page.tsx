@@ -1,3 +1,4 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -14,10 +15,13 @@ export default async function Index() {
   }
 
   return (
-    <div className="animate-in flex-1 flex flex-col gap-20 max-w-4xl px-3">
-      <main className="flex-1 flex flex-col gap-6">
-        <h2 className="font-bold text-4xl mb-4">Тавтай морил!</h2>
-
+    <Card className=" mt-9 rounded-3xl">
+      <CardHeader>
+        <CardTitle className="text-3xl">
+          Тавтай морил!
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
         <div>
           <h3 className="font-bold text-2xl my-4">FIN-SIGHT гэж юу вэ?</h3>
           <p>
@@ -29,7 +33,7 @@ export default async function Index() {
           </p>
 
         </div>
-      </main>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

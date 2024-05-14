@@ -25,13 +25,19 @@ interface DataTableToolbarProps<TData> {
     value: string
     icon?: React.ComponentType<{ className?: string }>
   }[]
+  types: {
+    label: string
+    value: string
+    icon?: React.ComponentType<{ className?: string }>
+  }[]
 }
 
 
 
 export function DataTableToolbar<TData>({
   table,
-  labels
+  labels,
+  types
 }: DataTableToolbarProps<TData>) {
   // export function
   // Note: change _ in Row<_>[] with your Typescript type.
@@ -52,7 +58,7 @@ export function DataTableToolbar<TData>({
   const isFiltered = table.getState().columnFilters.length > 0
 
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center justify-between border border-gray-500 rounded-md p-4">
       <div className="flex flex-1 items-center space-x-2">
         {/* <Input
           placeholder="Filter tasks..."
@@ -63,11 +69,18 @@ export function DataTableToolbar<TData>({
           className="h-8 w-[150px] lg:w-[250px]"
         /> */}
         {table.getColumn("txn_label") && (
+          <div className="flex gap-4">
           <DataTableFacetedFilter
             column={table.getColumn("txn_label")}
             title="Ангилал"
             options={labels}
           />
+          <DataTableFacetedFilter
+            column={table.getColumn("txn_type")}
+            title="Төрөл"
+            options={types}
+          />
+          </div>
         )}
         {isFiltered && (
           <Button

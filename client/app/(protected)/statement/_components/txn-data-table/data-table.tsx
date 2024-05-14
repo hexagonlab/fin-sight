@@ -60,9 +60,16 @@ export function DataTable<TData, TValue>({
         }
     })
 
+    const types = Object.keys(groupBy(data, 'txn_type')).map(v => {
+        return {
+            'label': v,
+            'value': v
+        }
+    })
+
     return (
         <div className="flex flex-col gap-4 w-full">
-            <DataTableToolbar table={table} labels={labels} />
+            <DataTableToolbar table={table} labels={labels} types={types} />
             <div className="rounded-md border flex-1">
                 <Table>
                     <TableHeader>

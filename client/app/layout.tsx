@@ -24,8 +24,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn('"bg-background font-sans antialiased text-foreground"', fontSans.variable)}>
-        <main className="min-h-screen flex flex-col items-center">
+      <body className={cn('" bg-gray-500 font-sans antialiased text-foreground"', fontSans.variable)}>
+        <main className="min-h-screen flex items-start justify-center bg-gray-50 ">
           {children}
         </main>
       </body>

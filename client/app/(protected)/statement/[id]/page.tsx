@@ -10,6 +10,7 @@ import { BankAccount, Expense, Income, Statement, Transaction, TxnDateRange } fr
 import Overview from "../_components/overview";
 import InfoCard from "../_components/info-card";
 import { DataTable } from "../_components/txn-data-table/data-table";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default async function ProtectedPage({ params: { id } }: { params: { id: number } }) {
   const supabase = createClient();
@@ -23,7 +24,8 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
   const { data, error } = await getStatement(id);
 
   if (error) {
-    toast.error(error);
+    console.log(error)
+    redirect('/404')
   }
 
   const statement = data.statement as Statement;
@@ -34,10 +36,9 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
   const bankAccounts = data.bank_accounts as BankAccount[];
 
   return (
-    <div className="animate-in flex-1 flex flex-col gap-8 w-full px-4 items-center">
-      <h2 className="font-bold text-4xl mb-4 text-center">Тайлан - {statement.name}</h2>
+    <div className="animate-in flex-1 flex flex-col gap-8 w-full items-center mt-9">
       <div className="flex flex-col gap-6 items-center max-w-6xl">
-        <div className="grid grid-cols-2 gap-6 w-full">
+        <div className="grid grid-cols-2 gap-[36px] w-full">
           <div className="col-span-2">
             <InfoCard 
               businessType={statement.business_type} 
@@ -51,7 +52,13 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
           
         </div>
         <Overview incomes={incomes} expenses={expenses} />
-        <DataTable columns={txnsColumns} data={txns} />
+        <Card className="rounded-3xl">
+          <CardHeader></CardHeader>
+          <CardContent>
+            <DataTable columns={txnsColumns} data={txns} />
+          </CardContent>
+        </Card>
+        
       </div>
     </div >
   );

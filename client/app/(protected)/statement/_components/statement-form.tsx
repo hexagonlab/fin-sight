@@ -75,11 +75,13 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
     }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="text-center">Алхам 1</CardTitle>
-            </CardHeader>
-            <CardContent>
+        <Card className="rounded-3xl mt-9 flex gap-8 p-8">
+            <div className="w-56 flex flex-col">
+                <h1>Алхам нэг</h1>
+                <div className="grow"></div>
+                <div className=" text-4xl">01</div>
+            </div>
+            <div className="grow">
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
                         <FormField
@@ -97,17 +99,17 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                     </FormControl>
                                     <FormMessage />
                                     <FormDescription>
-                                        Банкны хуулга файл хуулах. Зөвхөн pdf файлуудыг хүлээн авна.
+                                        Банкны хуулга файл хуулах. <br />Зөвхөн pdf файлуудыг хүлээн авна.
                                     </FormDescription>
                                 </FormItem>
                             )}
                         />
-                        <div className="flex flex-col items-center">
-                        <Button type="submit" loading={loading} >Нэмэх <PinBottomIcon className="ml-2 h-4 w-4"/> </Button>
-                        </div>
+                        
+                        <Button type="submit" loading={loading} className="rounded-3xl bg-background text-foreground border-gray-300 border hover:border-foreground hover:bg-foreground hover:text-background">Нэмэх <PinBottomIcon className="ml-2 h-4 w-4"/> </Button>
+                        
                     </form>
                 </Form>
-            </CardContent>
+            </div>
         </Card>
     )
 }

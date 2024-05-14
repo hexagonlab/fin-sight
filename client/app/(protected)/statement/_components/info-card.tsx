@@ -23,7 +23,7 @@ export default function InfoCard({ businessType, txnDateRange, bankAccounts, fil
     const { min_txn_date: fromDate, max_txn_date: toDate } = txnDateRange
     const groupedFiles = groupBy(files, ({ bank }) => bank)
     return (
-        <Card >
+        <Card className="rounded-3xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-bold">
                     Дансны хуулгын мэдээлэл

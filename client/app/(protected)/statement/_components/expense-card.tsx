@@ -27,7 +27,7 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
     const totalExpense = sum(data.map(i => i.txn_amount));
 
     return (
-        <Card >
+        <Card className="rounded-3xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium ">
                     Нийт зарлага

@@ -10,6 +10,9 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
 
     {
         accessorKey: "txn_type",
+        filterFn: (row, id, value) => {
+            return value.includes(row.getValue(id))
+        },
         header: ({ column }) => (
             <DataTableColumnHeader column={column} title="Төрөл" className="p-2" />
         ),

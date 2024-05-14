@@ -16,7 +16,7 @@ export default function NavLink({ route }: TProps) {
     return (
         <Link key={route.href}
             href={route.href}
-            className={`hover:underline ${route.href === pathName ? 'font-bold underline' : ''}`}
+            className={`hover:underline ${route.href === pathName ? 'font-bold' : ' font-normal text-muted'}`}
         >
             {route.name}
         </Link>

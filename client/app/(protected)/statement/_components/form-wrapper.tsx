@@ -9,7 +9,7 @@ export default function FormWrapper() {
     const [files, setFiles] = useState<FType[]>([])
     
     return (
-        <div className="flex flex-col gap-6">
+        <div className="w-full">
             <StatementForm  files={files} setFiles={setFiles}/>
             <ReportForm files={files} setFiles={setFiles}/>
         </div>

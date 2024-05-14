@@ -44,7 +44,6 @@ export const getStatement = async (id: number) => {
             'Authorization': `Bearer ${authCookie}`
         },
         method: 'GET',
-        cache: 'no-store',
     }
     )
     const data = await res.json();
@@ -69,7 +68,9 @@ export const getStatements = async () => {
             'Authorization': `Bearer ${authCookie}`
         },
         method: 'GET',
-        cache: 'no-store',
+        next: {
+            revalidate: 60
+        }
     }
     )
     const data = await res.json();
