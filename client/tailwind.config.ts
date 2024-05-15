@@ -20,7 +20,8 @@ const config = {
     },
     extend: {
       fontFamily: {
-        sans: ["var(--font-sans)", ...fontFamily.sans],
+        sans: ["var(--font-firs-text)", ...fontFamily.sans],
+        neue: ["var(--font-firs-neue)", ...fontFamily.sans],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -56,6 +57,9 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        brand: {
+          DEFAULT: "#1941ff"
+        }
       },
       borderRadius: {
         lg: "var(--radius)",

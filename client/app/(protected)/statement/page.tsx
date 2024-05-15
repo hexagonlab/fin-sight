@@ -19,7 +19,7 @@ export default async function ProtectedPage() {
   return (
     <Card className="rounded-3xl mt-9">
       <CardHeader>
-        <CardTitle className="text-3xl">Тайлангууд</CardTitle>
+        <CardTitle className="text-3xl">тайлангууд</CardTitle>
       </CardHeader>
       <CardContent>
         <DataTable columns={stsColumns} data={statements} />

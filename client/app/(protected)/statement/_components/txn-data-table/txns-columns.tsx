@@ -20,10 +20,10 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
             const val = row.original.txn_type
 
             if (val == 'Expense') {
-                return <Badge variant="default" className="text-xs font-medium bg-red-400 hover:bg-red-500">Зарлага</Badge>
+                return <Badge variant="default" className="text-xs font-medium bg-red-400 hover:bg-red-500">{val}</Badge>
             }
 
-            return <Badge variant="default" className="text-xs font-medium bg-green-400 hover:bg-green-500">Орлого</Badge>
+            return <Badge variant="default" className="text-xs font-medium bg-green-400 hover:bg-green-500">{val}</Badge>
         },
     },
     {

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import {
     Form,
     FormControl,
-    FormDescription,
     FormField,
     FormItem,
     FormLabel,
@@ -23,8 +22,8 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
-import { BUSINESS_TYPES, BusinessType, reportFormSchema } from "../validations"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { BusinessType, reportFormSchema } from "../validations"
+import { Card, CardContent } from "@/components/ui/card"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Label } from "@/components/ui/label"
@@ -119,18 +118,18 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
     return (
         <Card className="rounded-3xl mt-9 flex gap-8 p-8">
             <div className="w-56 flex flex-col">
-                <h1>Алхам хоёр</h1>
+                <h2 className="text-2xl">алхам хоёр</h2>
                 <div className="grow"></div>
-                <div className=" text-4xl">02</div>
+                <h3 className=" text-5xl text-gray-400">02</h3>
             </div>
             <div className="flex flex-col grow">
                 <Form {...form}>
                     <div className="mb-2">
-                        <Label className={fileEmptyError ? 'text-red-500' : ''}>Файлууд</Label>
+                        <Label className={fileEmptyError ? 'text-red-500' : ''}>файлууд</Label>
 
                         <Card className="mt-2 shadow-none">
                             <CardContent className="flex flex-col gap-1 h-60 overflow-y-auto p-2 text-xs">
-                            {files.length === 0 ? <div className="flex justify-center items-center flex-1">Хоосон</div> : files.map(({data}, index) => (
+                            {files.length === 0 ? <div className="flex justify-center items-center flex-1 text-xl font-bold text-gray-400">Хоосон</div> : files.map(({data}, index) => (
                                 <div key={index} className="flex items-start justify-between gap-2 rounded-md p-2 transition-all hover:bg-accent hover:text-accent-foreground">
                                     <div className="flex items-center">
                                         {Logos[data.bank as keyof typeof Logos]}
@@ -163,7 +162,7 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                             name="businessType"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Бизнесийн төрөл</FormLabel>
+                                    <FormLabel>бизнесийн төрөл</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                                         <FormControl>
                                             <SelectTrigger>
@@ -191,7 +190,7 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                             name="name"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Тайлангийн нэр</FormLabel>
+                                    <FormLabel>тайлангийн нэр</FormLabel>
                                     <FormControl>
                                         <Input placeholder="Тайланд нэр өгөх" {...field} />
                                     </FormControl>
@@ -200,7 +199,7 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                             )}
                         />
                         
-                        <Button type="submit" loading={loading} className="rounded-3xl bg-background text-foreground border-gray-300 border hover:border-foreground hover:bg-foreground hover:text-background">Нэмэх</Button>
+                        <Button type="submit" loading={loading} className="rounded-3xl py-5 px-8 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
                         
                     </form>
                 </Form>

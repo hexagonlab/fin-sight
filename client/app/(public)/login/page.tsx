@@ -58,17 +58,17 @@ export default function Login({
     <div className="flex-1 flex flex-col w-full px-8 sm:max-w-3xl justify-center gap-2">
       <Card className="grid grid-cols-2 gap-4 p-8">
           <div className="flex flex-col">
-            {<Icons.logo className=" -mx-6 h-12"/>}
+            {<Icons.logo className=" -mx-10 h-10"/>}
             <div className="flex-1"></div>
-            <div className="text-sm font-medium">TITAN CRA CIB LLC</div>
+            <div className="text-xs">TITAN CRA CIB LLC</div>
           </div>
           <form className="animate-in flex-1 flex flex-col w-full justify-center gap-2 text-foreground">
-            <h1 className="text-3xl font-bold mb-4">Нэвтрэх</h1>
+            <h2 className="text-3xl font-bold mb-4">нэвтрэх</h2>
             {/* <label className="text-md" htmlFor="email">
               Цахим шуудан
             </label> */}
             <input
-              className="rounded-lg px-6 py-4 bg-gray-200 placeholder:font-medium border mb-6 focus:bg-inherit"
+              className="rounded-lg px-6 py-4 placeholder:font-medium border mb-6 text-sm"
               name="email"
               placeholder="Цахим шуудан"
               required
@@ -78,7 +78,7 @@ export default function Login({
               Нууц үг
             </label> */}
             <input
-              className="rounded-lg px-6 py-4 bg-gray-200 placeholder:font-medium border mb-6 focus:bg-inherit"
+              className="rounded-lg px-6 py-4 placeholder:font-medium border mb-6 text-sm"
               type="password"
               name="password"
               placeholder="Нууц үг"
@@ -87,14 +87,14 @@ export default function Login({
             />
             <SubmitButton
               formAction={signIn}
-              className="bg-foreground rounded-lg px-6 py-3 text-background mb-2 hover:bg-slate-700"
+              className="bg-foreground rounded-full text-sm font-semibold px-6 py-3 text-background mb-2 hover:bg-brand"
               pendingText="Нэвтэрч байна..."
             >
               Нэвтрэх
             </SubmitButton>
             <SubmitButton
               formAction={signUp}
-              className="bg-background rounded-lg px-6 py-3 text-foreground mb-2 border hover:bg-green-700 hover:text-background"
+              className="bg-background rounded-full text-sm font-semibold px-6 py-3 text-foreground mb-2 border hover:bg-green-700 hover:text-background"
               pendingText="Бүртгэж байна..."
             >
               Бүртгүүлэх

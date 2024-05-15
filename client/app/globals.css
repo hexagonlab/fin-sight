@@ -72,6 +72,22 @@
   }
   body {
     @apply bg-background text-foreground;
+    
+    font-family: var(--font-firs-text);
+    font-weight: 450;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  h2, h3 {
+    font-family: var(--font-firs-neue);
+    letter-spacing: -0.025em;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  input {
+    -webkit-background-clip: text !important;
   }
 }
 

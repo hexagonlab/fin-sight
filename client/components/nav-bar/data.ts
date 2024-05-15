@@ -1,14 +1,14 @@
 export const routes = [
     {
-        name: "Нүүр хуудас",
+        name: "нүүр хуудас",
         href: "/",
     },
     {
-        name: "Тайлан",
+        name: "тайлангууд",
         href: "/statement",
     },
     {
-        name: "Шинэ",
+        name: "шинэ тайлан",
         href: "/statement/create",
     },
 ];

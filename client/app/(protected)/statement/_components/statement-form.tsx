@@ -16,10 +16,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { statementFormSchema } from "../validations"
 import { toast } from "sonner"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { PinBottomIcon } from "@radix-ui/react-icons"
 import { validateFile } from "../actions/statement"
 import { FType } from "@/lib/types"
 
@@ -77,9 +76,9 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
     return (
         <Card className="rounded-3xl mt-9 flex gap-8 p-8">
             <div className="w-56 flex flex-col">
-                <h1>Алхам нэг</h1>
+                <h2 className="text-2xl">алхам нэг</h2>
                 <div className="grow"></div>
-                <div className=" text-4xl">01</div>
+                <h3 className=" text-5xl text-gray-400">01</h3>
             </div>
             <div className="grow">
                 <Form {...form}>
@@ -89,7 +88,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                             name="file"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Файл хуулах</FormLabel>
+                                    <FormLabel className="font-neue">Файл хуулах</FormLabel>
                                     <FormControl>
                                         <Input placeholder="pdf" type="file" {...fileRef} onChange={(event) => {
 
@@ -105,7 +104,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                             )}
                         />
                         
-                        <Button type="submit" loading={loading} className="rounded-3xl bg-background text-foreground border-gray-300 border hover:border-foreground hover:bg-foreground hover:text-background">Нэмэх <PinBottomIcon className="ml-2 h-4 w-4"/> </Button>
+                        <Button type="submit" loading={loading} className="rounded-3xl px-8 py-5 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
                         
                     </form>
                 </Form>

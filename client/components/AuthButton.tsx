@@ -1,9 +1,9 @@
 import { createClient } from "@/utils/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "./ui/card";
 import { Button } from "./ui/button";
-import { LogOut } from 'lucide-react';
+import { Icons } from "./icons";
 
 export default async function AuthButton() {
   const supabase = createClient();
@@ -21,20 +21,18 @@ export default async function AuthButton() {
   };
 
   return user ? (
-    <Card className="rounded-3xl">
-      <CardHeader>
-        <CardTitle className="flex items-start gap-8">
+    <Card className="rounded-3xl max-h-64">
+      <CardHeader className="flex flex-row items-start gap-8">
           <div className="flex flex-col gap-2">
-            <h1 className="text-2xl">Сайн уу</h1>
+            <h2 className="text-3xl font-medium">сайн уу!</h2>
             <p className="text-sm font-light">{user.email}</p>
           </div>
         
           <form action={signOut}>
-            <Button type="submit" variant={'outline'} size={'icon'} className="bg-foreground rounded-full border border-foreground group cursor-pointer">
-              <LogOut className="h-4 w-4 text-background group-hover:text-foreground" />
+            <Button type="submit" variant={'outline'} size={'icon'} className="bg-foreground rounded-full group cursor-pointe hover:bg-brand">
+              {<Icons.logout className="h-6 w-6 fill-background"/>}
             </Button>
           </form>
-        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="h-12"></div>
@@ -45,7 +43,7 @@ export default async function AuthButton() {
             <a
                 href="https://gopay.mn/"
                 target="_blank"
-                className="font-bold hover:underline"
+                className="font-semibold hover:underline text-brand"
                 rel="noreferrer"
             >
                  Sainscore 
@@ -53,7 +51,6 @@ export default async function AuthButton() {
             {" "}2024
         </p>
       </CardFooter>
-      
     </Card>
   ) : (
     <Link

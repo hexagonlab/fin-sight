@@ -1,6 +1,6 @@
-import { Inter as FontSans } from "next/font/google"
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { firsNeue, firsText } from "@/styles/fonts";
 
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
@@ -12,10 +12,6 @@ export const metadata = {
   description: "Дансны хуулганы анализ",
 };
 
-const fontSans = FontSans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-})
 
 export default function RootLayout({
   children,
@@ -24,8 +20,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn('" bg-gray-500 font-sans antialiased text-foreground"', fontSans.variable)}>
-        <main className="min-h-screen flex items-start justify-center bg-gray-50 ">
+      <body className={cn('"font-sans antialiased text-foreground"', firsNeue.variable, firsText.variable)}>
+        <main className="min-h-screen flex items-center justify-center bg-[url('/background.webp')] bg-cover">
           {children}
         </main>
       </body>
