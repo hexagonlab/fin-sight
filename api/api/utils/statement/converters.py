@@ -1283,12 +1283,25 @@ def type_2_bolon_danshoorond(df):
         return cleaned_df
 
     def dans_hoorond_guilgee_ylgah(merged_df):
-        uuriin_accountuud = merged_df['user_account_no'].unique()
-        merged_df['transaction_type'] = np.where(merged_df['transfer_account'].isin(uuriin_accountuud),
-                                                 'Өөрийн данс хооронд гүйлгээ',
-                                                 'Өөрийн данс хооронд бус гүйлгээ')
-        return merged_df
+      uuriin_accountuud = merged_df['user_account_no'].unique()
+      # Determine initial transaction_type based on transfer_account
+      merged_df['transaction_type'] = np.where(merged_df['transfer_account'].isin(uuriin_accountuud),
+                                             'Өөрийн данс хооронд гүйлгээ',
+                                             'Өөрийн данс хооронд бус гүйлгээ')
     
+      # Creating the full name by combining first name and last name
+      merged_df['full_name'] = merged_df['first_name'] + ' ' + merged_df['last_name']
+    
+      # Applying the additional condition to update the 'transaction_type' column
+      merged_df['transaction_type'] = np.where(merged_df['full_name'] == merged_df['transfer_account_name'],
+                                             'Өөрийн данс хооронд гүйлгээ',
+                                             merged_df['transaction_type'])
+    
+    # Dropping the 'full_name' column as it's no longer needed
+      merged_df.drop(columns=['full_name'], inplace=True)
+    
+      return merged_df
+
     removed_duplicates = remove_dawhardsan_guilgee(df)
     adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates)
     adding_type_2_column['datetime_column'] = adding_type_2_column['datetime_column'].astype(str)
