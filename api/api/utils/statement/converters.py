@@ -1327,7 +1327,7 @@ def type_2_bolon_danshoorond(df):
         WHEN description LIKE '%НӨАТ-ЫН БУЦААН%' THEN 'НӨАТ буцаан олголт'
         WHEN description LIKE 'TRF=%' AND description LIKE '%ATM%' AND type_1 = 'Income' AND transfer_account != 0 THEN 'ATM Шилжүүлгийн орлого'
         WHEN description LIKE 'TRF=%' AND description LIKE '%ATM%' AND type_1 = 'Income' AND transfer_account = 0 THEN 'ATM Бэлэн орлого'
-        ELSE 'Бизнес орлого'
+        ELSE 'Бусад орлого'
       END AS type_2
     FROM income
     """
