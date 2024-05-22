@@ -1319,14 +1319,19 @@ def type_2_bolon_danshoorond(df):
       CASE
         WHEN description LIKE '%НОГДОЛ АШИГ%' THEN 'Хувьцаа, ногдол ашиг'
         WHEN description LIKE '%цалин%' THEN 'Цалин Орлого'
+        WHEN description LIKE '%зээл%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%Зээл%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%ЗЭЭЛ%' THEN 'Зээлийн Орлого'
+        WHEN transaction_type LIKE '%Өөрийн данс хооронд гүйлгээ%' THEN 'Өөрийн данс хооронд орлого'
         WHEN description LIKE '%Merchant haalt:%' OR description LIKE '%Картын хаалт :%' OR description LIKE '%SETTLEMENT%' THEN 'POS Орлого'
         WHEN description LIKE '%НӨАТ-ЫН БУЦААН%' THEN 'НӨАТ буцаан олголт'
         WHEN description LIKE 'TRF=%' AND description LIKE '%ATM%' AND type_1 = 'Income' AND transfer_account != 0 THEN 'ATM Шилжүүлгийн орлого'
         WHEN description LIKE 'TRF=%' AND description LIKE '%ATM%' AND type_1 = 'Income' AND transfer_account = 0 THEN 'ATM Бэлэн орлого'
-        ELSE 'Other income'
+        ELSE 'Бизнес орлого'
       END AS type_2
     FROM income
     """
+    
     income_delgerengui = sqldf(income_delgerengui_query)
 
     expense_query = """
@@ -1345,6 +1350,7 @@ def type_2_bolon_danshoorond(df):
             WHEN description LIKE 'TRF=%SHUNKHLAI%' THEN 'Шатахууны зарлага'
             WHEN description LIKE '%shts%' THEN 'Шатахууны зарлага'
             WHEN description LIKE '%taobao%' THEN 'Taobao зарлага'
+            WHEN description LIKE '%ХУРИМТЛАЛ%' THEN 'Хадгаламж руу зарлага'
             WHEN description LIKE '%fb.me%' THEN 'FB Ad зарлага'
             WHEN description LIKE '%turees%' OR description LIKE '%түрээс%' THEN 'Түрээсийн зарлага'
             WHEN description LIKE '%orlogo%' THEN 'Орлогоо зарлагадав'
@@ -1355,8 +1361,11 @@ def type_2_bolon_danshoorond(df):
             WHEN branch_no IN (5175, 5075, 5720, 5047) OR (branch_no = 5045 AND transfer_account = 0) THEN 'ATM Бэлэн зарлага'
             WHEN branch_no = 5045 AND transfer_account != 0 THEN 'ATM Шилжүүлгийн зарлага'
             WHEN branch_no = '5008' AND type_1 = 'Expense' THEN 'Картын бусад зарлага'
-            WHEN branch_no = '5000' AND type_1 = 'Expense' THEN 'Дижитал бусад зарлага'
-            ELSE 'Бусад зарлага'
+            WHEN branch_no = '5000' AND type_1 = 'Expense' THEN 'Дижитал шилжүүлгийн бусад зарлага'
+            WHEN branch_no = '5032' AND type_1 = 'Expense' THEN 'Дижитал шилжүүлгийн бусад зарлага'
+            WHEN branch_no = '5026' AND type_1 = 'Expense' THEN 'Хадгаламж руу зарлага'
+            WHEN description LIKE '%TRF=%' THEN 'Картын бусад зарлага'
+            ELSE 'Шилжүүлгийн зарлага'
         END AS type_2
     FROM expense"""
     expense_delgerengui = sqldf(expense_delgerengui_query)
