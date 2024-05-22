@@ -1,3 +1,4 @@
+import math
 from typing import List
 from fastapi import UploadFile
 import numpy as np
@@ -15,8 +16,7 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
     try:
         pdf_files = [f.file for f in files]
 
-        df = run_convertors(pdf_files)        
-        df['datetime_column'] = df['datetime_column'].dt.strftime('%Y-%m-%d %H:%M:%S')
+        df = run_convertors(pdf_files)
         # replace df columns with the correct column names
         df = df.rename(columns={
             "datetime_column": "txn_date",
@@ -37,9 +37,13 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
 
         df = df.assign(statement_id=statement_id)
 
-        response = supabase.table("transactions").insert(df.to_dict(orient='records')).execute()
+        list_df = np.array_split(df, math.ceil(len(df)/ 1000))
 
-        print(f"Succesfully inserted transactions: {response.count} rows of {len(df)} transactions")
+        counter = 0
+        for d in list_df:
+            supabase.table("transactions").insert(d.to_dict(orient='records')).execute()
+            print(f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions")
+            counter += len(d)
 
         res = supabase.table("statements").update({"status": "PROCESSED"}).eq("id", statement_id).execute()
 

@@ -319,8 +319,6 @@ def kb_kiosk_convert(pdf_path, type = 'KB'):
 
     dfs = fill_index(dfs)
 
-    dfs.to_excel('df.xlsx', index =False)
-
     #dfs = dfs.drop(['isnull', 'shifted_forward', 'num_missing', 'shifted_back']. axis =1)
 
     dfs['income'] = dfs['income'].apply(lambda x: str(x).replace(",","")).astype('float32')
