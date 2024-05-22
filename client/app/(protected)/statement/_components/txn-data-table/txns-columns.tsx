@@ -61,6 +61,11 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
         ),
         cell: ({ row }) => {
             const val = row.original.txn_amount
+
+            if (!val) {
+                return <div className="text-xs font-medium text-right">0 ₮</div>
+            }
+
             const formatted = new Intl.NumberFormat("en-US", {
                 style: "currency",
                 currency: "USD",
@@ -70,22 +75,16 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
         },
     },
     // {
-    //     accessorKey: "balance",
+    //     accessorKey: "transfer_acc_name",
     //     header: ({ column }) => (
-    //         <DataTableColumnHeader column={column} title="Balance" />
+    //         <DataTableColumnHeader column={column} title="Харьцсан данс" />
     //     ),
     //     cell: ({ row }) => {
-    //         const amount = parseFloat(row.getValue("balance"))
-    //         const formatted = new Intl.NumberFormat("en-US", {
-    //             style: "currency",
-    //             currency: "USD",
-    //         }).format(amount).replace(/\$/, "₮ ")
+    //         const val = row.original.transfer_acc_name
 
-    //         return <div className="text-xs font-medium">{formatted}</div>
+    //         return <div className="text-xs font-medium">{val}</div>
     //     },
     // },
-
-
     {
         id: "txn_description",
         accessorKey: "txn_description",
