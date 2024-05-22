@@ -1371,6 +1371,10 @@ def type_2_bolon_danshoorond(df):
     expense_delgerengui = sqldf(expense_delgerengui_query)
 
     rule_finalised_dataframe = pd.concat([expense_delgerengui, income_delgerengui], ignore_index=True)
+    busad_orlogo = rule_finalised_dataframe[rule_finalised_dataframe['type_2'] == 'Бусад орлого']
+    percentile_97 = busad_orlogo['txn_amount'].quantile(0.97)
+    rule_finalised_dataframe.loc[(rule_finalised_dataframe['type_2'] == 'Бусад орлого') & (rule_finalised_dataframe['txn_amount'] <= percentile_97), 'type_2'] = 'Бизнес орлого'
+
     return rule_finalised_dataframe
 
 
