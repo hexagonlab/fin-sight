@@ -1304,6 +1304,8 @@ def type_2_bolon_danshoorond(df):
 
     removed_duplicates = remove_dawhardsan_guilgee(df)
     adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates)
+    adding_type_2_column['datetime_column'] = adding_type_2_column['datetime_column'].replace('NaT', np.nan)
+    adding_type_2_column = adding_type_2_column.dropna(subset=['datetime_column'])
     adding_type_2_column['datetime_column'] = adding_type_2_column['datetime_column'].astype(str)
     adding_type_2_column['user_account_no'] = adding_type_2_column['user_account_no'].astype(int)
     adding_type_2_column['transfer_account'] = adding_type_2_column['transfer_account'].round().astype(int)
