@@ -5,10 +5,10 @@ import {
     CardTitle,
 } from "@/components/ui/card"
 import { Expense } from "../validations"
-import { calculateAvgTxnAmount } from "@/lib/utils"
+import { calculateAvgTxnAmount, tugrikFormatter } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { groupBy, sum } from "lodash"
+import { groupBy, orderBy, sum } from "lodash"
 
 type ExpenseCardProps = {
     data: Expense[]
@@ -34,7 +34,7 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
                 </CardTitle>
             </CardHeader>
             <CardContent >
-                <div className="text-2xl font-bold">{totalExpense.toLocaleString()} ₮</div>
+                <div className="text-2xl font-bold">{tugrikFormatter(totalExpense)}</div>
             </CardContent>
             <Separator /> 
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -43,13 +43,13 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
                 </CardTitle>
             </CardHeader>
             <CardContent >
-                <div className="text-2xl font-bold">{totalAvgExpense.toLocaleString()} ₮</div>
+                <div className="text-2xl font-bold">{tugrikFormatter(totalAvgExpense)}</div>
                 <Separator className="my-4"/> 
                 <div className="flex flex-col gap-4 text-xs">
-                    {avgTxnAmountsOfTxnLabels.map(({ label, avgTxnAmount }, idx) => 
+                    {orderBy(avgTxnAmountsOfTxnLabels, ['avgTxnAmount'], ['desc']).map(({ label, avgTxnAmount }, idx) => 
                         <div key={`eg-${idx}`} className="flex justify-between items-center">
                             <Badge variant={'outline'} >{label}</Badge>
-                            <div className="font-medium">{avgTxnAmount.toLocaleString()} ₮</div>
+                            <div className="font-medium">{tugrikFormatter(avgTxnAmount)}</div>
                         </div>
                     )}
                 </div>

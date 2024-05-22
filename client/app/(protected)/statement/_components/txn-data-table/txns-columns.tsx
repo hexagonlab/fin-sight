@@ -5,6 +5,7 @@ import { Transaction } from "../../validations"
 import { DataTableColumnHeader } from "@/components/ui/data-table/data-table-column-header"
 import { Badge } from "@/components/ui/badge"
 import { format } from "date-fns"
+import { tugrikFormatter } from "@/lib/utils"
 
 export const txnsColumns: ColumnDef<Transaction>[] = [
 
@@ -66,25 +67,31 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
                 return <div className="text-xs font-medium text-right">0 ₮</div>
             }
 
-            const formatted = new Intl.NumberFormat("en-US", {
-                style: "currency",
-                currency: "USD",
-            }).format(val).replace(/\$/, "")
-
-            return <div className="text-xs font-medium text-right">{formatted} ₮</div>
+            return <div className="text-xs font-medium text-right">{tugrikFormatter(val)}</div>
         },
     },
-    // {
-    //     accessorKey: "transfer_acc_name",
-    //     header: ({ column }) => (
-    //         <DataTableColumnHeader column={column} title="Харьцсан данс" />
-    //     ),
-    //     cell: ({ row }) => {
-    //         const val = row.original.transfer_acc_name
+    {
+        accessorKey: "transfer_acc_no",
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title="Харьцсан дансны дугаар" />
+        ),
+        cell: ({ row }) => {
+            const val = row.original.transfer_acc_no
 
-    //         return <div className="text-xs font-medium">{val}</div>
-    //     },
-    // },
+            return <div className="text-xs font-medium">{val == '0' ? 'N/A' : val}</div>
+        },
+    },
+    {
+        accessorKey: "transfer_acc_name",
+        header: ({ column }) => (
+            <DataTableColumnHeader column={column} title="Харьцсан дансны нэр" />
+        ),
+        cell: ({ row }) => {
+            const val = row.original.transfer_acc_name
+
+            return <div className="text-xs font-medium">{String(val).toUpperCase() == 'NAN' ? 'N/A' : val}</div>
+        },
+    },
     {
         id: "txn_description",
         accessorKey: "txn_description",

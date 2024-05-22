@@ -23,7 +23,7 @@ export function DataTablePagination<TData>({
     table,
 }: DataTablePaginationProps<TData>) {
     return (
-        <div className="grid grid-cols-3 items-center space-x-6 lg:space-x-8">
+        <div className="grid grid-cols-3 items-center space-x-6">
             <div className="flex items-center space-x-2">
                 <p className="text-sm font-medium">Мөрийн тоо</p>
                 <Select
@@ -64,7 +64,7 @@ export function DataTablePagination<TData>({
                     <span className="sr-only">Өмнөх хуудас руу шилжих</span>
                     <ChevronLeftIcon className="h-4 w-4" />
                 </Button>
-                <div className="flex w-[100px] items-center justify-center text-sm font-medium">
+                <div className="flex items-center justify-center text-sm font-medium">
                     Хуудас {table.getState().pagination.pageIndex + 1} {'/ '}
                     {table.getPageCount() == 0 ? 1 : table.getPageCount()}
                 </div>

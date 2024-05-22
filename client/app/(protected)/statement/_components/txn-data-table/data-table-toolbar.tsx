@@ -4,11 +4,9 @@ import { Cross2Icon } from "@radix-ui/react-icons"
 import { Row, Table } from "@tanstack/react-table"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { mkConfig, generateCsv, download } from 'export-to-csv'
 
 import { DataTableFacetedFilter } from "./data-table-faceted-filter"
-import { Transaction } from "../../validations"
 
 const csvConfig = mkConfig({
   fieldSeparator: ',',
@@ -44,10 +42,13 @@ export function DataTableToolbar<TData>({
   const exportExcel = (rows: Row<any>[]) => {
     const rowData = rows.map((row) => {
       return {
-        date: row.original.txn_date,
-        label: row.original.txn_label,
-        balance: row.original.txn_amount,
-        description: row.original.txn_description,
+        'Төрөл': row.original.txn_type,
+        'Ангилал': row.original.txn_label,
+        'Огноо': row.original.txn_date,
+        'Мөнгөн дүн': row.original.txn_amount,
+        'Харьцсан дансны дугаар': row.original.transfer_acc_no,
+        'Харьцсан дансны нэр': row.original.transfer_acc_name,
+        'Гүйлгээний утга': row.original.txn_description,
       }
     })
     const csv = generateCsv(csvConfig)(rowData)

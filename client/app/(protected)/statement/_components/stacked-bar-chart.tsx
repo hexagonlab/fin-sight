@@ -10,13 +10,14 @@ import {
   Tooltip,
   Legend,
   TooltipItem,
+  LegendItem,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { COLORS } from '@/utils/data/chart';
 import { mean } from 'lodash';
 import { format } from 'date-fns';
 import { mn } from 'date-fns/locale';
-import { TXN_LABELS } from '@/utils/data/labels';
+import { tugrikFormatter } from '@/lib/utils';
 
 ChartJS.register(
   CategoryScale,
@@ -39,10 +40,16 @@ export const options = {
               label += ': ';
           }
           if (context.parsed.y !== null) {
-              label += `${context.parsed.y.toLocaleString()} ₮`;
+              label += `${tugrikFormatter(context.parsed.y)}`;
           }
           return label;
       }
+      }
+    },
+    legend: {
+      position: 'right' as const,
+      labels: {
+        sort: (a: LegendItem, b: LegendItem) => a.text.localeCompare(b.text),
       }
     }
   },
