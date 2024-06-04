@@ -1,0 +1,98 @@
+import datetime
+from enum import Enum
+from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, TIMESTAMP, UUID, Float
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import relationship 
+from .database import Base
+
+class BankEnum(str, Enum):
+    kb_ib = 'kb_ib'
+    kb_kiosk = 'kb_kiosk'
+    tdb = 'tdb'
+    xac = 'xac'
+    golomt = 'golomt'
+
+
+class BusinessType(Base):
+    __tablename__ = "business_types"
+    
+    id = Column(Integer, primary_key=True)
+    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+
+    main_category = Column(String, default="")
+    sub_category = Column(String, default="")
+    is_enabled = Column(Boolean, default=True)
+    
+class Transaction(Base):
+    __tablename__ = "transactions"
+
+    id = Column(Integer, primary_key=True)
+    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+    
+    txn_date = Column(TIMESTAMP)
+    txn_amount = Column(Float)
+    txn_type = Column(String, default="")
+    balance = Column(Float)
+    txn_description = Column(String, default="")
+    transfer_acc_no = Column(String, default="")
+    transfer_acc_name = Column(String, default="")
+    branch_no = Column(String, default="")
+    bank = Column(String, default="")
+    
+    txn_label = Column(String, default="")
+    user_account_no = Column(String, default="")
+    last_name = Column(String, default="")
+    first_name = Column(String, default="")
+    txn_self = Column(String, default="")
+    statement_id = Column(Integer, ForeignKey("statements.id", ondelete='CASCADE'), nullable=False)
+    statement = relationship("Statement", back_populates="transactions")
+
+class StatementBase(Base):
+    __tablename__ = "statements"
+
+    id = Column(Integer, primary_key=True)
+    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+
+    user_id = Column(UUID)
+    name = Column(String)
+    business_type = Column(String, default="")
+    files = Column(JSONB)
+    status = Column(String, default="PROCESSING")
+    
+class Statement(StatementBase):
+    transactions = relationship("Transaction", back_populates="statement", lazy='joined')
+
+
+class BankAccount(Base):
+    __tablename__ = "bank_accounts"
+    __table_args__ = {'info': dict(is_view=True)}
+
+    statement_id = Column(Integer, primary_key=True)
+    user_id = Column(UUID)
+    bank = Column(String)
+    user_account_no = Column(String)
+    last_name = Column(String)
+    first_name = Column(String)
+
+
+class LabelSummary(Base):
+    __tablename__ = "label_summary"
+    __table_args__ = {'info': dict(is_view=True)}
+
+    user_id = Column(UUID)
+    statement_id = Column(Integer, primary_key=True)
+    txn_type = Column(String)
+    txn_label = Column(String)
+    txn_amount = Column(Float)
+    txn_month = Column(Integer)
+    txn_year = Column(Integer)
+    
+
+class TransactionDateRange(Base):
+    __tablename__ = "transaction_date_range"
+    __table_args__ = {'info': dict(is_view=True)}
+
+    user_id = Column(UUID)
+    statement_id = Column(Integer, primary_key=True)
+    min_txn_date = Column(TIMESTAMP)
+    max_txn_date = Column(TIMESTAMP)

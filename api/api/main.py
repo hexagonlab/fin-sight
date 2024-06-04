@@ -1,19 +1,24 @@
 import copy
 from typing import Annotated, List
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
-import numpy as np
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, UploadFile
+from sqlalchemy.orm import Session
 
-from api.models.api import BankEnum
+from api.auth.oauth2 import has_role, valid_access_token
+from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
-from api.utils.db.insert import insert_statement
-from api.utils.statement.converters import kb_ib_convert, kb_kiosk_convert, golomt_convert, xac_ib_convert, tdb_process_pdf
-from api.utils.statement.validations import validate_pdf
-from .supabase.client import supabase
-from .auth.jwt import JWTBearer
-from starlette.requests import Request
 from starlette.responses import JSONResponse
+from api.db import crud, models, schemas
+from fastapi.encoders import jsonable_encoder
 
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+
+from typing import Annotated
+
+from api.utils.statement.validations import validate_pdf
+
+models.Base.metadata.create_all(bind=engine)
+
 
 app = FastAPI()
 
@@ -29,21 +34,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/")
-def read_root():
-    return {"Hello": "World"}
+# Dependency
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
-@app.get("/business-types", dependencies=[Depends(JWTBearer())])
-def get_business_types(request: Request):
-    current_user = request.state.user
+@app.get("/business-types")
+def read_business_types(token_data: Annotated[dict, Depends(valid_access_token)], db: Session = Depends(get_db)):
+    user_id = token_data["sub"]
+
+    print(f"user_id {user_id}")
 
     try:
 
-        res = supabase.table("business_types").select("*").execute()
-
+        data = crud.get_business_types(db, skip=0, limit=100)
         return JSONResponse(
             status_code=200,
-            content=res.data
+            content=jsonable_encoder(data)
             )
     except Exception as e:
         print(str(e))
@@ -55,17 +65,16 @@ def get_business_types(request: Request):
                 }
             )
 
-@app.get("/statement", dependencies=[Depends(JWTBearer())])
-def get_statements(request: Request):
-    current_user = request.state.user
+@app.get("/statement")
+def read_statements(token_data: Annotated[dict, Depends(valid_access_token)], db: Session = Depends(get_db)):
+    user_id = token_data["sub"]
 
     try:
 
-        res = supabase.table("statements").select("*").eq('user_id', current_user["uuid"] ).order("created_at", desc=True).execute()
-
+        data = crud.get_statements(db, user_id, skip=0, limit=100)
         return JSONResponse(
             status_code=200, 
-            content=res.data
+            content=jsonable_encoder(data)
             )
     except Exception as e:
         print(str(e))
@@ -77,9 +86,9 @@ def get_statements(request: Request):
                 }
             )
     
-@app.get("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
-def get_statement(request: Request, statement_id: int):
-    current_user = request.state.user
+@app.get("/statement/{statement_id}")
+def read_statement(token_data: Annotated[dict, Depends(valid_access_token)], statement_id: int, db: Session = Depends(get_db)):
+    user_id = token_data["sub"]
     content = {
             'statement': None,
             'expenses': [],
@@ -89,26 +98,27 @@ def get_statement(request: Request, statement_id: int):
         }
 
     try:
-        res = supabase.table("statements").select("*, transactions(*)").eq('id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
-        if res:
-            content["statement"] = res.data
+        statement = crud.get_statement(db, statement_id, user_id)
 
-        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Expense').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        if statement:
+            content["statement"] = jsonable_encoder(statement)
 
-        content["expenses"] = res.data or []
+        expenses = crud.get_label_summary_by_txn_type(db, user_id, statement_id, 'Expense')
+
+        content["expenses"] = jsonable_encoder(expenses) or []
         
-        res = supabase.table("label_summary").select("*").eq('statement_id', statement_id).eq('txn_type', 'Income').eq('user_id', current_user["uuid"] ).order('txn_year', desc=False).order('txn_month', desc=False).execute()
+        incomes = crud.get_label_summary_by_txn_type(db, user_id, statement_id, 'Income')
 
-        content["incomes"] = res.data or []
+        content["incomes"] = jsonable_encoder(incomes) or []
 
-        res = supabase.table("transaction_date_range").select("min_txn_date, max_txn_date").eq('statement_id', statement_id).eq('user_id', current_user["uuid"] ).maybe_single().execute()
+        transaction_date_range = crud.get_transaction_date_range(db, user_id, statement_id)
 
-        if res:
-            content["transaction_date_range"] = res.data
+        if transaction_date_range:
+            content["transaction_date_range"] = jsonable_encoder(transaction_date_range)
 
-        res = supabase.table("bank_accounts").select("bank, user_account_no, last_name, first_name").eq('statement_id', statement_id).eq('user_id', current_user["uuid"] ).execute()
+        bank_accounts = crud.get_bank_accounts(db, user_id, statement_id, skip=0, limit=100)
 
-        content["bank_accounts"] = res.data or []
+        content["bank_accounts"] = jsonable_encoder(bank_accounts) or []
         
         return JSONResponse(
             status_code=200, 
@@ -124,12 +134,15 @@ def get_statement(request: Request, statement_id: int):
                 }
             )
     
-@app.delete("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
-def delete_statement(request: Request, statement_id: int):
-    current_user = request.state.user
+@app.delete("/statement/{statement_id}")
+def delete_statement(token_data: Annotated[dict, Depends(valid_access_token)], statement_id: int, db: Session = Depends(get_db)):
+    user_id = token_data["sub"]
 
     try:
-        supabase.table("statements").delete().eq('id', statement_id).eq('user_id', current_user["uuid"] ).execute()
+        result = crud.delete_statement(db, statement_id, user_id)
+
+        if not result:
+            raise Exception("Could not delete statement")
 
         return JSONResponse(
             status_code=200, 
@@ -147,8 +160,8 @@ def delete_statement(request: Request, statement_id: int):
                 }
             )
 
-@app.post('/validate', dependencies=[Depends(JWTBearer())])
-def validate_statement(request: Request, file: UploadFile):
+@app.post('/validate')
+def validate_statement(token_data: Annotated[dict, Depends(valid_access_token)], file: UploadFile):
     
     try:
         res = validate_pdf(file)
@@ -168,17 +181,23 @@ def validate_statement(request: Request, file: UploadFile):
             )
     
 
-@app.post('/report', dependencies=[Depends(JWTBearer())])
-def generate(request: Request, files: List[UploadFile], name: Annotated[str, Form()], businessType: Annotated[str, Form()], background_tasks: BackgroundTasks):
-    current_user = request.state.user
+@app.post('/report')
+def generate(token_data: Annotated[dict, Depends(valid_access_token)], 
+             files: List[UploadFile], 
+             name: Annotated[str, Form()], 
+             businessType: Annotated[str, Form()], 
+             background_tasks: BackgroundTasks,
+             db: Session = Depends(get_db)):
+    
+    user_id = token_data["sub"]
     try:
-        statement_id = create_report(files, name, businessType, current_user["uuid"])
+        statement_id = create_report(files, name, businessType, user_id, db)
 
         copied_files = []
         for f in files:
             copied_file = copy.deepcopy(f)
             copied_files.append(copied_file)
-        background_tasks.add_task(process_report, copied_files, name, businessType, statement_id)
+        background_tasks.add_task(process_report, copied_files, name, businessType, statement_id, db)
 
         return JSONResponse(
             status_code=200, 

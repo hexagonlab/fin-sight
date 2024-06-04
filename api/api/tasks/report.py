@@ -3,13 +3,14 @@ from typing import List
 from fastapi import UploadFile
 import numpy as np
 
+from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
-from ..supabase.client import supabase
+from sqlalchemy.orm import Session
+from api.db.crud import create_statement, create_transactions, update_statement_status
 
-
-def process_report(files: List[UploadFile], name: str, business_type: str, statement_id: id):
+def process_report(files: List[UploadFile], name: str, business_type: str, statement_id: id, db: Session):
     
     print("Processing report...")
 
@@ -36,31 +37,34 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
         })
 
         df = df.assign(statement_id=statement_id)
-
+        df["transfer_acc_no"] = df["transfer_acc_no"].astype(str)
+        df["branch_no"] = df["branch_no"].astype(str)
+        df["user_account_no"] = df["user_account_no"].astype(str)
+        
         list_df = np.array_split(df, math.ceil(len(df)/ 1000))
 
         counter = 0
         for d in list_df:
-            supabase.table("transactions").insert(d.to_dict(orient='records')).execute()
+            transaction_data = [TransactionCreate(**x) for x in d.to_dict(orient='records')]
+            create_transactions(db, transaction_data, statement_id)
             print(f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions")
             counter += len(d)
 
-        res = supabase.table("statements").update({"status": "PROCESSED"}).eq("id", statement_id).execute()
-
-        statement_id = res.data[0]["id"]
+        
+        update_statement_status(db, statement_id, "PROCESSED")
         print(f"Succesfully updated statement. ID: {statement_id}")
 
         print(f"Report processed: {name} - {business_type}")
 
     except Exception as e:
         print(str(e))
-        supabase.table("statements").update({"status": "FAILED"}).eq("id", statement_id).execute()
+        update_statement_status(db, statement_id, "FAILED")
         print(f"Failed to process report: {name} - {business_type}")
         
     return
 
 
-def create_report(files: List[UploadFile], name: str, business_type: str, user_uuid: str):
+def create_report(files: List[UploadFile], name: str, business_type: str, user_uuid: str, db: Session):
 
     print("Creating report...")
 
@@ -87,15 +91,15 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
         "name": name,
         "business_type": business_type,
         "status": "PROCESSING",
-        "user_id": user_uuid,
         "files": jsonb_files
     }
 
-    res = supabase.table("statements").insert(insert_data).execute()
+    statement_data = StatementCreate(**insert_data)
 
-    statement_id = res.data[0]["id"]
-    print(f"Succesfully inserted statement. ID: {statement_id}")
+    new_statement = create_statement(db, statement_data, user_uuid)
+
+    print(f"Succesfully inserted statement. ID: {new_statement.id}")
     
     print(f"Report created: {name} - {business_type}")
 
-    return statement_id
+    return new_statement.id
