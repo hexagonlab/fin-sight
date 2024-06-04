@@ -1,4 +1,3 @@
-import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { getStatement } from "../actions/statement";
 
@@ -12,14 +11,6 @@ import { DataTable } from "../_components/txn-data-table/data-table";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export default async function ProtectedPage({ params: { id } }: { params: { id: number } }) {
-  const supabase = createClient();
-
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return redirect("/login");
-  }
-
   const { data, error } = await getStatement(id);
 
   if (error) {

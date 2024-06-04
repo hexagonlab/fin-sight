@@ -1,0 +1,54 @@
+import NextAuth, { type DefaultSession } from "next-auth"
+import Keycloak from "next-auth/providers/keycloak"
+
+declare module "next-auth" {
+  /**
+   * Returned by `auth`, `useSession`, `getSession` and received as a prop on the `SessionProvider` React Context
+   */
+  interface Session {
+    user: {
+      /** The user's postal address. */
+      group_membership: string[]
+      access_token: string
+      /**
+       * By default, TypeScript merges new interface properties and overwrites existing ones.
+       * In this case, the default session user properties will be overwritten,
+       * with the new ones defined above. To keep the default session user properties,
+       * you need to add them back into the newly declared interface.
+       */
+    } & DefaultSession["user"]
+  }
+}
+
+export const { handlers, signIn, signOut, auth } = NextAuth({
+  providers: [Keycloak({
+    clientId: process.env.AUTH_KEYCLOAK_ID,
+    clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
+    issuer: process.env.AUTH_KEYCLOAK_ISSUER,
+    authorization: {
+      params: {
+        scope: 'openid profile email'
+      }
+    },
+  })],
+  callbacks: {
+    jwt({ token, user, profile, account }) {
+      if (account) {
+        token.access_token = account.access_token
+      }
+      if (profile) {
+        token.group_membership = profile.group_membership
+      }
+      if (user) { // User is available during sign-in
+        token.id = user.id
+      }
+      return token
+    },
+    session({ session, token }) {
+      session.user.id = token.sub as string
+      session.user.group_membership = token.group_membership as string[]
+      session.user.access_token = token.access_token as string
+      return session
+    }
+  }
+})

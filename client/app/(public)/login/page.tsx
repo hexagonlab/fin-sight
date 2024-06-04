@@ -1,57 +1,16 @@
-import { headers } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "./submit-button";
 import { Card } from "@/components/ui/card";
 import { Icons } from "@/components/icons";
+import { signIn } from "@/auth";
 
-export default function Login({
-  searchParams,
-}: {
-  searchParams: { message: string };
-}) {
-  const signIn = async (formData: FormData) => {
+export default function Login() {
+  const signInAction = async () => {
     "use server";
 
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-
-    if (error) {
-      return redirect("/login?message=Could not authenticate user");
-    }
+    await signIn("keycloak")
 
     return redirect("/");
-  };
-
-  const signUp = async (formData: FormData) => {
-    "use server";
-
-    const origin = headers().get("origin");
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${origin}/auth/callback`,
-      },
-    });
-
-    console.log({ error })
-
-    if (error) {
-      return redirect("/login?message=Could not authenticate user");
-    }
-
-    return redirect("/login?message=Check email to continue sign in process");
   };
 
   return (
@@ -64,46 +23,13 @@ export default function Login({
           </div>
           <form className="animate-in flex-1 flex flex-col w-full justify-center gap-2 text-foreground">
             <h2 className="text-3xl font-bold mb-4">нэвтрэх</h2>
-            {/* <label className="text-md" htmlFor="email">
-              Цахим шуудан
-            </label> */}
-            <input
-              className="rounded-lg px-6 py-4 placeholder:font-medium border mb-6 text-sm"
-              name="email"
-              placeholder="Цахим шуудан"
-              required
-              autoComplete={'off'}
-            />
-            {/* <label className="text-md" htmlFor="password">
-              Нууц үг
-            </label> */}
-            <input
-              className="rounded-lg px-6 py-4 placeholder:font-medium border mb-6 text-sm"
-              type="password"
-              name="password"
-              placeholder="Нууц үг"
-              required
-              autoComplete={'off'}
-            />
             <SubmitButton
-              formAction={signIn}
+              formAction={signInAction}
               className="bg-foreground rounded-full text-sm font-semibold px-6 py-3 text-background mb-2 hover:bg-brand"
               pendingText="Нэвтэрч байна..."
             >
-              Нэвтрэх
+              Login with KeyCloak
             </SubmitButton>
-            <SubmitButton
-              formAction={signUp}
-              className="bg-background rounded-full text-sm font-semibold px-6 py-3 text-foreground mb-2 border hover:bg-green-700 hover:text-background"
-              pendingText="Бүртгэж байна..."
-            >
-              Бүртгүүлэх
-            </SubmitButton>
-            {searchParams?.message && (
-              <p className="mt-4 p-4 bg-foreground/10 text-foreground text-center">
-                {searchParams.message}
-              </p>
-            )}
           </form>
       </Card>
     </div>
