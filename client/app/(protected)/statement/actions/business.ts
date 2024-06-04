@@ -1,14 +1,15 @@
 'use server'
 
-import { cookies } from "next/headers"
 import { z } from "zod";
 import { BusinessTypeSchema } from "../validations";
+import { auth } from "@/auth";
 
 export const getBusinessTypes = async () => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const session = await auth()
+
     const res = await fetch(`${process.env.API_BASE_URL}/business-types`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': `Bearer ${session?.user.access_token}`
         },
         method: 'GET',
         cache: 'no-store',
@@ -23,6 +24,7 @@ export const getBusinessTypes = async () => {
         }
     }
 
+    console.log(z.array(BusinessTypeSchema).default([]).parse(data))
     return {
         data: z.array(BusinessTypeSchema).default([]).parse(data),
         error: null

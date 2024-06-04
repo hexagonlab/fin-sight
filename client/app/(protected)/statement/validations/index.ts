@@ -95,8 +95,8 @@ export const LabelSummarySchema = z.object({
 
 export const GetStatementResponseSchema = z.object({
     statement: StatementSchema,
-    expenses: z.array(LabelSummarySchema),
-    incomes: z.array(LabelSummarySchema),
+    expenses: z.array(LabelSummarySchema).default([]),
+    incomes: z.array(LabelSummarySchema).default([]),
     transaction_date_range: TxnDateRangeSchema.optional(),
     bank_accounts: z.array(BankAccountSchema).default([]),
 })
@@ -105,7 +105,8 @@ export const BusinessTypeSchema = z.object({
     id: z.number(),
     main_category: z.string(),
     sub_category: z.string(),
-    is_enabled: z.boolean()
+    is_enabled: z.boolean(),
+    created_at: z.string(),
 })
 
 export const ListStatementResponseSchema = z.array(StatementSchema)

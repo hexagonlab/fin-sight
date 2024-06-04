@@ -55,6 +55,8 @@ export const getStatement = async (id: number) => {
         }
     }
 
+  
+
     return {
         data: GetStatementResponseSchema.parse(data),
         error: null
@@ -63,19 +65,16 @@ export const getStatement = async (id: number) => {
 
 export const getStatements = async () => {
     const session = await auth()
-
+    
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
             'Authorization': `Bearer ${session?.user.access_token}`
         },
         method: 'GET',
-        next: {
-            revalidate: 60
-        }
+        cache: 'no-store',
     }
     )
     const data = await res.json();
-
     if (!res.ok) {
         return {
             data: [],
