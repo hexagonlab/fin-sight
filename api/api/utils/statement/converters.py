@@ -1279,6 +1279,7 @@ def categorize_and_convert(pdf_file_paths):
 
     return results
 
+
 def type_2_bolon_danshoorond(df):
     def remove_dawhardsan_guilgee(df):
         cleaned_df = df.drop_duplicates()
@@ -1290,18 +1291,18 @@ def type_2_bolon_danshoorond(df):
       merged_df['transaction_type'] = np.where(merged_df['transfer_account'].isin(uuriin_accountuud),
                                              'Өөрийн данс хооронд гүйлгээ',
                                              'Өөрийн данс хооронд бус гүйлгээ')
-    
+
       # Creating the full name by combining first name and last name
       merged_df['full_name'] = merged_df['first_name'] + ' ' + merged_df['last_name']
-    
+
       # Applying the additional condition to update the 'transaction_type' column
       merged_df['transaction_type'] = np.where(merged_df['full_name'] == merged_df['transfer_account_name'],
                                              'Өөрийн данс хооронд гүйлгээ',
                                              merged_df['transaction_type'])
-    
+
     # Dropping the 'full_name' column as it's no longer needed
       merged_df.drop(columns=['full_name'], inplace=True)
-    
+
       return merged_df
 
     removed_duplicates = remove_dawhardsan_guilgee(df)
@@ -1324,8 +1325,14 @@ def type_2_bolon_danshoorond(df):
         WHEN description LIKE '%НОГДОЛ АШИГ%' THEN 'Хувьцаа, ногдол ашиг'
         WHEN description LIKE '%цалин%' THEN 'Цалин Орлого'
         WHEN description LIKE '%зээл%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%zeel%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%Zeel%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%ZEEL%' THEN 'Зээлийн Орлого'
         WHEN description LIKE '%Зээл%' THEN 'Зээлийн Орлого'
         WHEN description LIKE '%ЗЭЭЛ%' THEN 'Зээлийн Орлого'
+        WHEN description LIKE '%turees%' THEN 'Түрээсийн Орлого'
+        WHEN description LIKE '%bairnii mungu%' THEN 'Түрээсийн Орлого'
+        WHEN description LIKE '%rent%' THEN 'Түрээсийн Орлого'
         WHEN transaction_type LIKE '%Өөрийн данс хооронд гүйлгээ%' THEN 'Өөрийн данс хооронд орлого'
         WHEN description LIKE '%Merchant haalt:%' OR description LIKE '%Картын хаалт :%' OR description LIKE '%SETTLEMENT%' THEN 'POS Орлого'
         WHEN description LIKE '%НӨАТ-ЫН БУЦААН%' THEN 'НӨАТ буцаан олголт'
@@ -1335,8 +1342,11 @@ def type_2_bolon_danshoorond(df):
       END AS type_2
     FROM income
     """
-    
     income_delgerengui = sqldf(income_delgerengui_query)
+
+    zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
+    zeeliin_account = sqldf(zeeliin_accounts)
+    print(zeeliin_account)
 
     expense_query = """
         SELECT * FROM df
@@ -1348,6 +1358,7 @@ def type_2_bolon_danshoorond(df):
         CASE
             WHEN description LIKE '%ХУРААМЖ%' OR description LIKE '%ШИМТГЭЛ%' OR description LIKE '%шимтгэл%' OR description LIKE '%хураамж%' OR description LIKE '%ХАДГАЛАМЖ/ДАНС/ХОЛ/ХУРААМЖ%' THEN 'Шимтгэл хураамжийн зарлага'
             WHEN branch_no = 5119 THEN 'Хадгаламж зарлага'
+            WHEN transfer_account IN (SELECT * FROM zeeliin_account) THEN 'Зээл төлөлт зарлага'
             WHEN description LIKE '%ЗЭЭЛ АВТО ТӨЛӨЛТ%' THEN 'Зээл төлөлт зарлага'
             WHEN branch_no = '5046' THEN 'Зээл төлөлт зарлага'
             WHEN description LIKE 'TRF=%MT%' THEN 'Шатахууны зарлага'
@@ -1357,7 +1368,7 @@ def type_2_bolon_danshoorond(df):
             WHEN description LIKE '%ХУРИМТЛАЛ%' THEN 'Хадгаламж руу зарлага'
             WHEN description LIKE '%fb.me%' THEN 'FB Ad зарлага'
             WHEN description LIKE '%turees%' OR description LIKE '%түрээс%' THEN 'Түрээсийн зарлага'
-            WHEN description LIKE '%orlogo%' THEN 'Орлогоо зарлагадав'
+            WHEN description LIKE '%orlogo%' THEN 'Орлогоо бусад банкны өөрийн дансруу зарлагадав'
             WHEN description LIKE '%zeel%' OR description LIKE '%зээл%' THEN 'Зээл төлөлт зарлага'
             WHEN description LIKE '%tsalin%' OR description LIKE '%цалин%' THEN 'Цалингийн зарлага'
             WHEN description LIKE '%unitel%' OR description LIKE '%mobicom%' OR description LIKE '%gmobile%' OR description LIKE '%skytel%' OR description LIKE '%ondo%' THEN 'Үүрэн холбооны зарлага'
@@ -1376,9 +1387,8 @@ def type_2_bolon_danshoorond(df):
 
     rule_finalised_dataframe = pd.concat([expense_delgerengui, income_delgerengui], ignore_index=True)
     busad_orlogo = rule_finalised_dataframe[rule_finalised_dataframe['type_2'] == 'Бусад орлого']
-    percentile_97 = busad_orlogo['txn_amount'].quantile(0.97)
+    percentile_97 = busad_orlogo['txn_amount'].quantile(0.99)
     rule_finalised_dataframe.loc[(rule_finalised_dataframe['type_2'] == 'Бусад орлого') & (rule_finalised_dataframe['txn_amount'] <= percentile_97), 'type_2'] = 'Бизнес орлого'
-
     return rule_finalised_dataframe
 
 
