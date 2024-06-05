@@ -2013,11 +2013,11 @@ def type_2_bolon_danshoorond(df):
     )
     df = adding_type_2_column
 
-    # income_query = """
-    #     SELECT * FROM df
-    #     WHERE type_1 = 'Income'
-    # """
-    # income = sqldf(income_query)
+    income_query = """
+        SELECT * FROM df
+        WHERE type_1 = 'Income'
+    """
+    sqldf(income_query)
 
     income_delgerengui_query = """SELECT *,
       CASE
@@ -2043,14 +2043,14 @@ def type_2_bolon_danshoorond(df):
     """
     income_delgerengui = sqldf(income_delgerengui_query)
 
-    # zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
-    # zeeliin_account = sqldf(zeeliin_accounts)
+    zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
+    sqldf(zeeliin_accounts)
 
-    # expense_query = """
-    #     SELECT * FROM df
-    #     WHERE type_1 = 'Expense'
-    # """
-    # expense = sqldf(expense_query)
+    expense_query = """
+        SELECT * FROM df
+        WHERE type_1 = 'Expense'
+    """
+    sqldf(expense_query)
 
     expense_delgerengui_query = """SELECT *,
         CASE
