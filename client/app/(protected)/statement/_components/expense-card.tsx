@@ -4,18 +4,20 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
-import { Expense } from "../validations"
+import { Expense, IncomeFrequency } from "../validations"
 import { calculateAvgTxnAmount, tugrikFormatter } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { groupBy, orderBy, sum } from "lodash"
+import { FrequencyCard } from "./frequency-card"
 
 type ExpenseCardProps = {
     data: Expense[]
+    frequencyData: IncomeFrequency[]
 }
 
-export default function ExpenseCard({ data }: ExpenseCardProps) {
-    
+export default function ExpenseCard({ data, frequencyData }: ExpenseCardProps) {
+
     const groupedByTxnLabel = groupBy(data, ({ txn_label }) => txn_label)
     const avgTxnAmountsOfTxnLabels = Object.entries(groupedByTxnLabel).map(([k, v]) => {
         return {
@@ -36,7 +38,7 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
             <CardContent >
                 <div className="text-2xl font-bold">{tugrikFormatter(totalExpense)}</div>
             </CardContent>
-            <Separator /> 
+            <Separator />
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium ">
                     Сарын дундаж зарлага
@@ -44,15 +46,17 @@ export default function ExpenseCard({ data }: ExpenseCardProps) {
             </CardHeader>
             <CardContent >
                 <div className="text-2xl font-bold">{tugrikFormatter(totalAvgExpense)}</div>
-                <Separator className="my-4"/> 
+                <Separator className="my-4" />
                 <div className="flex flex-col gap-4 text-xs">
-                    {orderBy(avgTxnAmountsOfTxnLabels, ['avgTxnAmount'], ['desc']).map(({ label, avgTxnAmount }, idx) => 
+                    {orderBy(avgTxnAmountsOfTxnLabels, ['avgTxnAmount'], ['desc']).map(({ label, avgTxnAmount }, idx) =>
                         <div key={`eg-${idx}`} className="flex justify-between items-center">
                             <Badge variant={'outline'} >{label}</Badge>
                             <div className="font-medium">{tugrikFormatter(avgTxnAmount)}</div>
                         </div>
                     )}
                 </div>
+                <Separator className="my-4" />
+                <FrequencyCard title="Давтамжит зарлага" data={frequencyData} />
             </CardContent>
         </Card>
     )
