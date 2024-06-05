@@ -270,106 +270,134 @@ def fill_index(dfs):
   dfs = dfs.sort_values(by=['index'])
   return dfs
 
-def kb_kiosk_convert(pdf_path, type='KB'):
-    if type == 'KB':
-        columns1 = ['index', 'transaction_date', 'branch_no', 'journal_no',
-                    'transfer_account', 'transaction_time', 'description', 'income',
-                    'expense', 'balance', 'transaction_date2']
-        columns2 = ['index', 'transaction_date', 'branch_no', 'journal_no',
-                    'transfer_account', 'transaction_time', 'description',
-                    'expense', 'balance', 'transaction_date2']
-        columns3 = ['index', 'transaction_date', 'branch_no', 'journal_no',
-                    'transaction_time', 'description', 'income',
-                    'expense', 'balance', 'transaction_date2']
-        columns4 = ['index', 'transaction_date', 'branch_no', 'journal_no',
-                    'transaction_time', 'description', 'expense', 'balance', 'transaction_date2']
+def indexer(dfs):
+  dfs['isnull'] = 1
+  dfs['shifted_forward'] = dfs['index'].shift(1)
+  dfs['shifted_back'] = dfs['index'].shift(-1)
+  dfs['num_missing']= dfs[['shifted_forward','shifted_back']].isnull().sum(axis=1)
+  dfs.loc[dfs['num_missing'] !=2, 'isnull'] = 1
+  dfs.loc[dfs['num_missing'] ==2, 'isnull'] = 2
+  dfs['isnull'] = dfs['isnull'].diff()
 
-        dfs = tabula.read_pdf(pdf_path, pages='all', stream=True,
-                              encoding='utf-8', pandas_options={'header': None},
-                              multiple_tables=True, silent=True)
+  return dfs
 
-        data = []
-        for i, df in enumerate(dfs):
-            if i == 0:
-                df = tabula.read_pdf(pdf_path, pages=0, stream=True,
-                                     encoding='utf-8', pandas_options={'header': None},
-                                     multiple_tables=True, silent=True,
-                                     area=(160.00, 20.00, 820.00, 600.00),
-                                     relative_area=False)[0]
+def fill_index(dfs):
+  cols = ['index','transaction_date','branch_no','journal_no',
+          'transfer_account','transaction_time','description','income',
+          'expense','balance','transaction_date2']
+  dfs = indexer(dfs)
 
-            if df.shape[1] == len(columns1):
-                df.columns = columns1
-            elif df.shape[1] == len(columns1) - 1:
-                if len(str(df[4].dropna().values[0])) == 5:
-                    df.columns = columns3
-                    df['transfer_account'] = np.nan
-                else:
-                    df.columns = columns2
-                    df['income'] = np.nan
-            elif df.shape[1] == len(columns1) - 2:
-                df.columns = columns4
-                df['transfer_account'] = np.nan
-                df['income'] = np.nan
+  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] ==-1, 'shifted_forward']
+  dfs['index_filled'] = dfs['index'].fillna(dfs['shifted_back'])
+  dfs['count'] = dfs.groupby(['index_filled'])['index_filled'].transform('count')
 
-            data.append(df[columns1])
-        dfs = pd.concat(data, axis=0)
+  dfs['count_diff'] = dfs['count'].diff()
 
-        dfs = fill_index(dfs)
+  temp = dfs.loc[(dfs['count_diff'] ==-1) & (dfs['count'] ==2)]
+  dfs= dfs.loc[(dfs['count_diff'] !=-1) & (dfs['count'] !=2), cols].reset_index(drop=True)
 
-        dfs['income'] = dfs['income'].apply(lambda x: str(x).replace(",", "")).astype('float32')
-        dfs['expense'] = dfs['expense'].apply(lambda x: str(x).replace(",", "")).astype('float32')
-        dfs['balance'] = dfs['balance'].apply(lambda x: str(x).replace(",", "")).astype('float32')
+  dfs = indexer(dfs[cols])
+  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] == -1, 'shifted_forward']
+  dfs['index'] = dfs['index'].fillna(dfs['shifted_back'])
+  dfs['count'] = dfs.groupby(['index'])['index'].transform('count')
 
-        # Handle invalid dates
-        def parse_date(date_str):
-            try:
-                return pd.to_datetime(date_str, errors='coerce')
-            except (ValueError, OverflowError):
-                return pd.NaT
+  dfs['description'] = dfs['description'].astype('str')
+  dfs['text'] = (dfs.groupby(['index'])['description'].transform(lambda x: ' '.join(x).replace("nan ", "")))
+  dfs['description'] = dfs['text']
+  dfs = dfs.dropna(subset=['transaction_date']).reset_index(drop=True)
 
-        dfs['transaction_date'] = dfs['transaction_date'].apply(parse_date)
-        dfs['transaction_time'] = pd.to_datetime(dfs['transaction_time'], format='%H:%M', errors='coerce').dt.time
+  dfs = pd.concat([dfs[cols], temp[cols]]).reset_index(drop=True)
+  dfs['index'] = dfs['index'].astype('float')
+  dfs = dfs.sort_values(by=['index'])
+  return dfs
 
-        dfs['datetime_column'] = pd.to_datetime(dfs['transaction_date'].dt.strftime('%Y-%m-%d') + ' ' + dfs['transaction_time'].astype(str), errors='coerce')
-        dfs['branch_no'].fillna(0, inplace=True)
-        dfs['branch_no'] = dfs['branch_no'].astype(int)
-        dfs['journal_no'].fillna(0, inplace=True)
-        dfs['journal_no'] = dfs['journal_no'].astype(int)
-        dfs['transfer_account'].fillna(0, inplace=True)
-        dfs['income'].fillna(0, inplace=True)
-        dfs['expense'].fillna(0, inplace=True)
-        dfs['transfer_account'] = dfs['transfer_account'].astype(int)
-        dfs['txn_amount'] = dfs['income'] + dfs['expense']
-        dfs['type_1'] = np.where(dfs['txn_amount'] <= 0, 'Expense', 'Income')
-        dfs['txn_amount'] = dfs['txn_amount'].apply(lambda x: x if x > 0 else x * -1)
-
-        columns_to_drop = ['income', 'expense', 'transaction_date', 'transaction_date2', 'transaction_time', 'journal_no', 'index']
-        dfs.drop(columns=columns_to_drop, inplace=True)
-        dfs['transfer_account_name'] = np.nan
-        dfs['transfer_account_name'] = dfs['transfer_account_name'].astype(str)
-        desired_columns = ['datetime_column', 'branch_no', 'transfer_account', 'transfer_account_name', 'description', 'balance', 'txn_amount', 'type_1']
-        dfs = dfs[desired_columns]
-
-        # Update 'transfer_account_name' column
-        dfs['new_transfer_account_name'] = dfs['description'].apply(extract_transfer_account_name)
-        dfs['transfer_account_name'] = dfs.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-        dfs.drop(columns=['new_transfer_account_name'], inplace=True)
-        dfs['transfer_account_name'] = dfs['transfer_account_name'].str.upper()
-
-        constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                                             pandas_options={'header': None}, area=(0.00, 00.00, 80.00, 820.00),
-                                             multiple_tables=True, silent=True)
-        df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-        user_name = df_constant_values.iloc[0, 1]
-        last_name, first_name = user_name.split(" ")
-        account_number = df_constant_values.iloc[4, 1]
-        dfs['user_account_no'] = account_number
-        dfs['last_name'] = last_name
-        dfs['first_name'] = first_name
-        dfs['bank_name'] = "ХААН БАНК"
-        dfs['user_account_no'] = dfs['user_account_no'].astype('int64')
-
-    return dfs
+def kb_kiosk_convert(pdf_path, type = 'KB'):
+  if type == 'KB':
+    columns1 = ['index','transaction_date','branch_no','journal_no',
+          'transfer_account','transaction_time','description','income',
+          'expense','balance','transaction_date2']
+    columns2 = ['index','transaction_date','branch_no','journal_no',
+          'transfer_account','transaction_time','description',
+          'expense','balance','transaction_date2']
+    columns3 = ['index','transaction_date','branch_no','journal_no',
+          'transaction_time','description','income',
+          'expense','balance','transaction_date2']
+    columns4 = ['index','transaction_date','branch_no','journal_no',
+          'transaction_time','description','expense','balance','transaction_date2']
+    dfs = tabula.read_pdf(pdf_path, pages = 'all', stream=True,
+                          encoding = 'utf-8', pandas_options={'header': None},
+                          multiple_tables=True, silent=True)
+                          #area=(160.00,20.00,820.00,600.00),
+                          #relative_area = False
+    data = []
+    for i, df in enumerate(dfs):
+      if i == 0:
+        df = tabula.read_pdf(pdf_path, pages = 0,stream = True,
+                             encoding = 'utf-8', pandas_options = {'header': None},
+                             multiple_tables=True, silent=True,
+                             area=(160.00,20.00,820.00,600.00),
+                             relative_area = False)[0]
+      if df.shape[1]==len(columns1):
+        df.columns = columns1
+      elif df.shape[1]==len(columns1)-1:
+        if len(str(df[4].dropna().values[0])) == 5:
+          df.columns = columns3
+          df['transfer_account'] = np.nan
+        else:
+          df.columns = columns2
+          df['income'] = np.nan
+      elif df.shape[1] == len(columns1)-2:
+        df.columns = columns4
+        df['transfer_account'] = np.nan
+        df['income'] = np.nan
+      data.append(df[columns1])
+    dfs = pd.concat(data, axis = 0)
+    dfs = fill_index(dfs)
+    dfs.to_excel('df.xlsx', index =False)
+    #dfs = dfs.drop(['isnull', 'shifted_forward', 'num_missing', 'shifted_back']. axis =1)
+    dfs['income'] = dfs['income'].apply(lambda x: str(x).replace(",","")).astype('float32')
+    dfs['expense'] = dfs['expense'].apply(lambda x: str(x).replace(",","")).astype('float32')
+    dfs['balance'] = dfs['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
+    dfs['transaction_date'] = pd.to_datetime(dfs['transaction_date'])
+    dfs['transaction_time'] = pd.to_datetime(dfs['transaction_time'], format='%H:%M').dt.time
+    dfs['datetime_column'] = pd.to_datetime(dfs['transaction_date'].dt.strftime('%Y-%m-%d') + ' ' + dfs['transaction_time'].astype(str))
+    dfs['branch_no'].fillna(0, inplace=True)
+    dfs['branch_no'] = dfs['branch_no'].astype(int)
+    dfs['journal_no'].fillna(0, inplace=True)
+    dfs['journal_no'] = dfs['journal_no'].astype(int)
+    dfs['transfer_account'].fillna(0, inplace=True)
+    dfs['income'].fillna(0, inplace=True)
+    dfs['expense'].fillna(0, inplace=True)
+    dfs['transfer_account'] = dfs['transfer_account'].astype(int)
+    dfs['txn_amount'] = dfs['income'] + dfs['expense']
+    dfs['type_1'] = np.where(dfs['txn_amount'] <= 0, 'Expense', 'Income')
+    dfs['txn_amount'] = dfs['txn_amount'].apply(lambda x: x if x > 0 else x * -1)
+    columns_to_drop = ['income', 'expense', 'transaction_date', 'transaction_date2', 'transaction_time','journal_no','index']
+    dfs.drop(columns=columns_to_drop, inplace=True)
+    dfs['transfer_account_name'] = np.nan
+    dfs['transfer_account_name'] = dfs['transfer_account_name'].astype(str)
+    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    dfs = dfs[desired_columns]
+    # Update 'transfer_account_name' column
+    dfs['new_transfer_account_name'] = dfs['description'].apply(extract_transfer_account_name)
+    dfs['transfer_account_name'] = dfs.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
+    dfs.drop(columns=['new_transfer_account_name'], inplace=True)
+    dfs['transfer_account_name'] = dfs['transfer_account_name'].str.upper()
+    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
+                     pandas_options={'header': None}, area=(0.00,00.00,80.00,820.00),
+                     multiple_tables=True, silent=True)
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[0, 1]
+    last_name, first_name = user_name.split(" ")
+    account_number = df_constant_values.iloc[4, 1]
+    dfs['user_account_no'] = account_number
+    dfs['last_name'] = last_name
+    dfs['first_name'] = first_name
+    dfs['bank_name'] = "kb"
+    # label type_2 column
+    #dfs['type_2'] = dfs.apply(label_type, axis=1)
+    #dfs['type_2'] = dfs.apply(update_type, axis=1)
+  return dfs
 
 
 def xac_ib_convert(pdf_path):
