@@ -1,19 +1,27 @@
 import copy
 import re
 from typing import BinaryIO
-from fastapi import UploadFile
+
 import pandas as pd
-from pydantic import BaseModel
 import tabula
+from fastapi import UploadFile
+from pydantic import BaseModel
 
 from api.utils.statement.converters import categorize_bankpdf
 
+
 def categorize_bank(pdf):
     label = None
-    df = tabula.read_pdf(pdf, pages=1, stream=True,
-                             encoding='utf-8', pandas_options={'header': None},
-                             area=(00.00,0.00,100.00,820.00),
-                             multiple_tables=True, silent=True)
+    df = tabula.read_pdf(
+        pdf,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(00.00, 0.00, 100.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df = pd.concat(df, ignore_index=True)
 
     num_rows, num_cols = df.shape
@@ -35,6 +43,7 @@ def categorize_bank(pdf):
             label = "xac"
     return label
 
+
 class StatementMetaData(BaseModel):
     bank: str
     filename: str
@@ -42,19 +51,21 @@ class StatementMetaData(BaseModel):
     end_date: str
     username: str | None
 
+
 class StatementValidationResponse(BaseModel):
     valid: bool
     message: str
     data: StatementMetaData
+
 
 def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
     filename = uploadFile.filename
     pdf = uploadFile.file
 
     banks = categorize_bankpdf([pdf])
-    
+
     if len(banks) == 0:
-        
+
         return StatementValidationResponse(
             valid=False,
             message="Unknown bank",
@@ -63,8 +74,8 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
                 filename=filename,
                 start_date="",
                 end_date="",
-                username=None
-            )
+                username=None,
+            ),
         )
 
     username = extract_user_name(copy.deepcopy(pdf), banks[0])
@@ -76,17 +87,24 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             filename=filename,
             start_date="2024-01-01",
             end_date="2024-12-31",
-            username=username
-        )
+            username=username,
+        ),
     )
 
+
 def extract_user_name(pdf: BinaryIO, bank: str):
-    df = tabula.read_pdf(pdf, pages=1, stream=True,
-                            encoding='utf-8', pandas_options={'header': None},
-                            area=(00.00,0.00,170.00,820.00),
-                            multiple_tables=True, silent=True)
+    df = tabula.read_pdf(
+        pdf,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(00.00, 0.00, 170.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df = pd.concat(df, ignore_index=True)
-    
+
     if bank == "kb_ib":
         return str(df.iloc[2, 1])
     if bank == "kb_kiosk":
@@ -97,16 +115,12 @@ def extract_user_name(pdf: BinaryIO, bank: str):
         return str(df.iloc[4, 1])
     if bank == "tdb":
         tmp = df.iloc[2, 0]
-        if type(tmp) == str and tmp.startswith("Харилцагч"):
-            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+        if isinstance(tmp, str) and tmp.startswith("Харилцагч"):
+            match = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", tmp)
             return f"{match.group(1)} {match.group(2)}"
-        
+
         tmp = df.iloc[5, 0] or ""
-        if type(tmp) == str and tmp.startswith("Харилцагч"):
-            match = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', tmp)
+        if isinstance(tmp, str) == str and tmp.startswith("Харилцагч"):
+            match = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", tmp)
             return f"{match.group(1)} {match.group(2)}"
     return None
-
-
-
-

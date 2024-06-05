@@ -1,14 +1,16 @@
-import numpy as np
-import tabula
-import pandas as pd
 import re
+
+import numpy as np
+import pandas as pd
 import PyPDF2
+import tabula
 from pandasql import sqldf
 
+
 def label_type(row):
-    if isinstance(row['description'], str) and "ШИМТГЭЛ" in row['description'].upper():
-        return 'fee'
-    elif isinstance(row['description'], str) and row['description'] in [
+    if isinstance(row["description"], str) and "ШИМТГЭЛ" in row["description"].upper():
+        return "fee"
+    elif isinstance(row["description"], str) and row["description"] in [
         "Хуулга хэвлэсний хураамж",
         "Ухаалаг банкны гүйлгээний хураамж",
         "Данс хөтөлсний хураамж",
@@ -21,43 +23,44 @@ def label_type(row):
         "КАРТЫН ШИЛЖҮҮЛГИЙН ХУРААМЖ",
         "Мобайл банкны гүйлгээний хураамж",
         "Шилжүүлгийн гүйлгээний хураамж",
-        "Апп-р хийсэн гүйлгээний хураамж"
+        "Апп-р хийсэн гүйлгээний хураамж",
     ]:
-        return 'fee'
-    elif isinstance(row['description'], str) and ("КАРТЫН ЖИЛИЙН ХУРААМЖ" in row['description'] or "ХАДГАЛАМЖ/ДАНС/ХОЛ/ХУРААМЖ" in row['description']):
-        return 'fee'
-    elif row['type_1'] == 'Income':
-        return 'Other Income'
-    elif row['type_1'] == 'Expense':
-        return 'Other Expense'
+        return "fee"
+    elif isinstance(row["description"], str) and (
+        "КАРТЫН ЖИЛИЙН ХУРААМЖ" in row["description"]
+        or "ХАДГАЛАМЖ/ДАНС/ХОЛ/ХУРААМЖ" in row["description"]
+    ):
+        return "fee"
+    elif row["type_1"] == "Income":
+        return "Other Income"
+    elif row["type_1"] == "Expense":
+        return "Other Expense"
     else:
-        return row['type_1']
+        return row["type_1"]
+
 
 def update_type(row):
-    description = row['description']
-    if isinstance(description, str) and re.match(r"\d{2}/\d{2}/\d{4} SETTLEMENT", description):
-        return 'Pos Income'
+    description = row["description"]
+    if isinstance(description, str) and re.match(
+        r"\d{2}/\d{2}/\d{4} SETTLEMENT", description
+    ):
+        return "Pos Income"
     else:
-        return row['type_2']  # Return existing value if condition not met
-        
+        return row["type_2"]  # Return existing value if condition not me
 
-def count_pdf_pages(pdf):
-    pdf_reader = PyPDF2.PdfReader(pdf)
-    num_pages = len(pdf_reader.pages)
-    return num_pages
-    
 
 def extract_transfer_account_name(description):
     if isinstance(description, float):
         return None  # Return None if the description is not a string
-    if 'ХААНААС: ' in description:
+    if "ХААНААС: " in description:
         words = description.split()
-        index = words.index('ХААНААС:') + 1
+        index = words.index("ХААНААС:") + 1
         while index < len(words) and not words[index].isalpha():
             index += 1
             if index < len(words):
-                return ' '.join(words[index:index+2])
+                return " ".join(words[index : index + 2])
     return None
+
 
 def count_pdf_pages(pdf):
     pdf_reader = PyPDF2.PdfReader(pdf)
@@ -78,13 +81,31 @@ def kb_ib_convert(pdf_path):
         if page_number == 1:
 
             # For the first page, specify the area
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(160.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(160.00, 0.00, 1200.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
             # Delete the last row of the first page
             if len(df) > 0:
                 df[0] = df[0].iloc[:-1]
         else:
             # For other pages, extract the whole page by default
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(35.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(35.00, 0.00, 1200.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
             # Delete the first and last rows of other pages
             if len(df) > 0:
                 df[0] = df[0].iloc[1:-1]
@@ -95,14 +116,16 @@ def kb_ib_convert(pdf_path):
 
     # Concatenate all DataFrames into a single DataFrame
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
 
     def combine_rows(df):
         result = []
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -111,44 +134,81 @@ def kb_ib_convert(pdf_path):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] += " " + row[col]  # Concatenate values with space separation
+                                temp_row[col] += (
+                                    " " + row[col]
+                                )  # Concatenate values with space separation
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
         return pd.DataFrame(result)
 
     cleaned_df = combine_rows(final_df)
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'branch_no',
-                                            'column4':'expense','column5':'income','column6':'balance','column7':'description',
-                                            'column8':'transfer_account'})
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].str.replace(r'\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b', '00:00', regex=True)
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column2": "branch_no",
+            "column4": "expense",
+            "column5": "income",
+            "column6": "balance",
+            "column7": "description",
+            "column8": "transfer_account",
+        }
+    )
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].str.replace(
+        r"\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b", "00:00", regex=True
+    )
 
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y/%m/%d  %H:%M')
-    cleaned_df['income'] = cleaned_df['income'].str.replace(',', '').astype(float)
-    cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '').astype(float)
-    cleaned_df['branch_no'].fillna(0, inplace=True)
-    cleaned_df['branch_no'] = cleaned_df['branch_no'].astype(int)
-    cleaned_df['transfer_account'].fillna(0, inplace=True)
-    cleaned_df['income'].fillna(0, inplace=True)
-    cleaned_df['expense'].fillna(0, inplace=True)
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
-    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
-    cleaned_df['type_1'] = np.where(cleaned_df['txn_amount'] <= 0, 'Expense', 'Income')
-    cleaned_df['txn_amount'] = cleaned_df['txn_amount'].apply(lambda x: x if x > 0 else x * -1)
-    columns_to_drop = ['column3','income', 'expense',]
+    cleaned_df["datetime_column"] = pd.to_datetime(
+        cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M"
+    )
+    cleaned_df["income"] = cleaned_df["income"].str.replace(",", "").astype(float)
+    cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "").astype(float)
+    cleaned_df["branch_no"].fillna(0, inplace=True)
+    cleaned_df["branch_no"] = cleaned_df["branch_no"].astype(int)
+    cleaned_df["transfer_account"].fillna(0, inplace=True)
+    cleaned_df["income"].fillna(0, inplace=True)
+    cleaned_df["expense"].fillna(0, inplace=True)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
+    cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
+    cleaned_df["type_1"] = np.where(cleaned_df["txn_amount"] <= 0, "Expense", "Income")
+    cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(
+        lambda x: x if x > 0 else x * -1
+    )
+    columns_to_drop = [
+        "column3",
+        "income",
+        "expense",
+    ]
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
-    cleaned_df['transfer_account_name'] = np.nan
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
-    cleaned_df['balance'] = cleaned_df['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    cleaned_df["transfer_account_name"] = np.nan
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
+    cleaned_df["balance"] = (
+        cleaned_df["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+    )
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], errors='coerce')
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].apply(lambda x: x if pd.notnull(x) else pd.NaT)
-    cleaned_df['datetime_column'] = cleaned_df['datetime_column'].fillna(method='ffill')
+    cleaned_df["datetime_column"] = pd.to_datetime(
+        cleaned_df["datetime_column"], errors="coerce"
+    )
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
+        lambda x: x if pd.notnull(x) else pd.NaT
+    )
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].fillna(method="ffill")
 
     # Define a function to check if a string is a valid account number
     def is_valid_account_number(s):
-        if len(s) == 10 and s.isdigit() and s.startswith('5'):
+        if len(s) == 10 and s.isdigit() and s.startswith("5"):
             return True
         else:
             return False
@@ -159,245 +219,371 @@ def kb_ib_convert(pdf_path):
         if len(words) > 0:
             last_word = words[-1]
             if is_valid_account_number(last_word):
-                return last_word, ' '.join(words[:-1])
+                return last_word, " ".join(words[:-1])
         return transfer_account, description
 
     # Function to process description column
     def process_description(description):
-        match = re.search(r'(?<=\s)\d{10}(?=\s)|(?<=\s)\d{12}(?=\s)', description)
+        match = re.search(r"(?<=\s)\d{10}(?=\s)|(?<=\s)\d{12}(?=\s)", description)
         if match:
             return match.group()
         return None
+
     # Function to extract desired words from description
     def extract_transfer_account_name(description):
-        if 'ХААНААС: ' in description:
+        if "ХААНААС: " in description:
             words = description.split()
-            index = words.index('ХААНААС:') + 1
+            index = words.index("ХААНААС:") + 1
             while index < len(words) and not words[index].isalpha():
                 index += 1
             if index < len(words):
-                return ' '.join(words[index:index+2])
+                return " ".join(words[index : index + 2])
         return None
 
     # Apply the function to the DataFrame
-    cleaned_df['transfer_account'], cleaned_df['description'] = zip(*cleaned_df.apply(lambda row: update_transfer_account_and_description(row['description'], row['transfer_account']), axis=1))
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
+    cleaned_df["transfer_account"], cleaned_df["description"] = zip(
+        *cleaned_df.apply(
+            lambda row: update_transfer_account_and_description(
+                row["description"], row["transfer_account"]
+            ),
+            axis=1,
+        )
+    )
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
     # Apply the process_description function to description column
-    cleaned_df['transfer_account_new'] = cleaned_df['description'].apply(process_description)
+    cleaned_df["transfer_account_new"] = cleaned_df["description"].apply(
+        process_description
+    )
     # Replace transfer_account values only where condition is met
-    cleaned_df['transfer_account'] = cleaned_df.apply(lambda x: x['transfer_account_new'] if x['transfer_account_new'] else x['transfer_account'], axis=1)
+    cleaned_df["transfer_account"] = cleaned_df.apply(
+        lambda x: (
+            x["transfer_account_new"]
+            if x["transfer_account_new"]
+            else x["transfer_account"]
+        ),
+        axis=1,
+    )
     # Clean the description column
-    cleaned_df['description'] = cleaned_df.apply(lambda x: re.sub(r'(?<=\s)\d{10}(?=\s)|(?<=\s)\d{12}(?=\s)', '', x['description']).strip() if x['transfer_account_new'] else x['description'], axis=1)
+    cleaned_df["description"] = cleaned_df.apply(
+        lambda x: (
+            re.sub(
+                r"(?<=\s)\d{10}(?=\s)|(?<=\s)\d{12}(?=\s)", "", x["description"]
+            ).strip()
+            if x["transfer_account_new"]
+            else x["description"]
+        ),
+        axis=1,
+    )
     # Drop the temporary column
-    cleaned_df.drop(columns=['transfer_account_new'], inplace=True)
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
+    cleaned_df.drop(columns=["transfer_account_new"], inplace=True)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
 
     # Apply the function to create a new column 'new_transfer_account_name'
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
 
     # Update 'transfer_account_name' column and remove the extracted part from 'description'
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df['description'] = cleaned_df['description'].apply(lambda desc: desc.replace('ХААНААС: ', '') if 'ХААНААС: ' in desc else desc)
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df["description"] = cleaned_df["description"].apply(
+        lambda desc: desc.replace("ХААНААС: ", "") if "ХААНААС: " in desc else desc
+    )
 
     # Drop 'new_transfer_account_name' column
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 1]
     last_name, first_name = user_name.split(" ")
     account_number = df_constant_values.iloc[3, 1]
     account_number = account_number.replace(" (MNT)", "")
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХААН БАНК"
-    cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "ХААН БАНК"
+    cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
 
 
+def fill_index(dfs):
+    cols = [
+        "index",
+        "transaction_date",
+        "branch_no",
+        "journal_no",
+        "transfer_account",
+        "transaction_time",
+        "description",
+        "income",
+        "expense",
+        "balance",
+        "transaction_date2",
+    ]
+    dfs = indexer(dfs)
+
+    dfs.loc[dfs["isnull"] == -1, "index"] = dfs.loc[
+        dfs["isnull"] == -1, "shifted_forward"
+    ]
+    dfs["index_filled"] = dfs["index"].fillna(dfs["shifted_back"])
+    dfs["count"] = dfs.groupby(["index_filled"])["index_filled"].transform("count")
+
+    dfs["count_diff"] = dfs["count"].diff()
+
+    temp = dfs.loc[(dfs["count_diff"] == -1) & (dfs["count"] == 2)]
+    dfs = dfs.loc[(dfs["count_diff"] != -1) & (dfs["count"] != 2), cols].reset_index(
+        drop=True
+    )
+
+    dfs = indexer(dfs[cols])
+    dfs.loc[dfs["isnull"] == -1, "index"] = dfs.loc[
+        dfs["isnull"] == -1, "shifted_forward"
+    ]
+    dfs["index"] = dfs["index"].fillna(dfs["shifted_back"])
+    dfs["count"] = dfs.groupby(["index"])["index"].transform("count")
+
+    dfs["description"] = dfs["description"].astype("str")
+    dfs["text"] = dfs.groupby(["index"])["description"].transform(
+        lambda x: " ".join(x).replace("nan ", "")
+    )
+    dfs["description"] = dfs["text"]
+    dfs = dfs.dropna(subset=["transaction_date"]).reset_index(drop=True)
+
+    dfs = pd.concat([dfs[cols], temp[cols]]).reset_index(drop=True)
+    dfs["index"] = dfs["index"].astype("float")
+    dfs = dfs.sort_values(by=["index"])
+    return dfs
+
 
 def indexer(dfs):
-  dfs['isnull'] = 1
-  dfs['shifted_forward'] = dfs['index'].shift(1)
-  dfs['shifted_back'] = dfs['index'].shift(-1)
-  dfs['num_missing']= dfs[['shifted_forward','shifted_back']].isnull().sum(axis=1)
-  dfs.loc[dfs['num_missing'] !=2, 'isnull'] = 1
-  dfs.loc[dfs['num_missing'] ==2, 'isnull'] = 2
-  dfs['isnull'] = dfs['isnull'].diff()
+    dfs["isnull"] = 1
+    dfs["shifted_forward"] = dfs["index"].shift(1)
+    dfs["shifted_back"] = dfs["index"].shift(-1)
+    dfs["num_missing"] = dfs[["shifted_forward", "shifted_back"]].isnull().sum(axis=1)
+    dfs.loc[dfs["num_missing"] != 2, "isnull"] = 1
+    dfs.loc[dfs["num_missing"] == 2, "isnull"] = 2
+    dfs["isnull"] = dfs["isnull"].diff()
 
-  return dfs
+    return dfs
 
-def fill_index(dfs):
-  cols = ['index','transaction_date','branch_no','journal_no',
-          'transfer_account','transaction_time','description','income',
-          'expense','balance','transaction_date2']
-  dfs = indexer(dfs)
 
-  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] ==-1, 'shifted_forward']
-  dfs['index_filled'] = dfs['index'].fillna(dfs['shifted_back'])
-  dfs['count'] = dfs.groupby(['index_filled'])['index_filled'].transform('count')
-
-  dfs['count_diff'] = dfs['count'].diff()
-
-  temp = dfs.loc[(dfs['count_diff'] ==-1) & (dfs['count'] ==2)]
-  dfs= dfs.loc[(dfs['count_diff'] !=-1) & (dfs['count'] !=2), cols].reset_index(drop=True)
-
-  dfs = indexer(dfs[cols])
-  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] == -1, 'shifted_forward']
-  dfs['index'] = dfs['index'].fillna(dfs['shifted_back'])
-  dfs['count'] = dfs.groupby(['index'])['index'].transform('count')
-
-  dfs['description'] = dfs['description'].astype('str')
-  dfs['text'] = (dfs.groupby(['index'])['description'].transform(lambda x: ' '.join(x).replace("nan ", "")))
-  dfs['description'] = dfs['text']
-  dfs = dfs.dropna(subset=['transaction_date']).reset_index(drop=True)
-
-  dfs = pd.concat([dfs[cols], temp[cols]]).reset_index(drop=True)
-  dfs['index'] = dfs['index'].astype('float')
-  dfs = dfs.sort_values(by=['index'])
-  return dfs
-
-def indexer(dfs):
-  dfs['isnull'] = 1
-  dfs['shifted_forward'] = dfs['index'].shift(1)
-  dfs['shifted_back'] = dfs['index'].shift(-1)
-  dfs['num_missing']= dfs[['shifted_forward','shifted_back']].isnull().sum(axis=1)
-  dfs.loc[dfs['num_missing'] !=2, 'isnull'] = 1
-  dfs.loc[dfs['num_missing'] ==2, 'isnull'] = 2
-  dfs['isnull'] = dfs['isnull'].diff()
-
-  return dfs
-
-def fill_index(dfs):
-  cols = ['index','transaction_date','branch_no','journal_no',
-          'transfer_account','transaction_time','description','income',
-          'expense','balance','transaction_date2']
-  dfs = indexer(dfs)
-
-  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] ==-1, 'shifted_forward']
-  dfs['index_filled'] = dfs['index'].fillna(dfs['shifted_back'])
-  dfs['count'] = dfs.groupby(['index_filled'])['index_filled'].transform('count')
-
-  dfs['count_diff'] = dfs['count'].diff()
-
-  temp = dfs.loc[(dfs['count_diff'] ==-1) & (dfs['count'] ==2)]
-  dfs= dfs.loc[(dfs['count_diff'] !=-1) & (dfs['count'] !=2), cols].reset_index(drop=True)
-
-  dfs = indexer(dfs[cols])
-  dfs.loc[dfs['isnull'] == -1, 'index'] = dfs.loc[dfs['isnull'] == -1, 'shifted_forward']
-  dfs['index'] = dfs['index'].fillna(dfs['shifted_back'])
-  dfs['count'] = dfs.groupby(['index'])['index'].transform('count')
-
-  dfs['description'] = dfs['description'].astype('str')
-  dfs['text'] = (dfs.groupby(['index'])['description'].transform(lambda x: ' '.join(x).replace("nan ", "")))
-  dfs['description'] = dfs['text']
-  dfs = dfs.dropna(subset=['transaction_date']).reset_index(drop=True)
-
-  dfs = pd.concat([dfs[cols], temp[cols]]).reset_index(drop=True)
-  dfs['index'] = dfs['index'].astype('float')
-  dfs = dfs.sort_values(by=['index'])
-  return dfs
-
-def kb_kiosk_convert(pdf_path, type = 'KB'):
-  if type == 'KB':
-    columns1 = ['index','transaction_date','branch_no','journal_no',
-          'transfer_account','transaction_time','description','income',
-          'expense','balance','transaction_date2']
-    columns2 = ['index','transaction_date','branch_no','journal_no',
-          'transfer_account','transaction_time','description',
-          'expense','balance','transaction_date2']
-    columns3 = ['index','transaction_date','branch_no','journal_no',
-          'transaction_time','description','income',
-          'expense','balance','transaction_date2']
-    columns4 = ['index','transaction_date','branch_no','journal_no',
-          'transaction_time','description','expense','balance','transaction_date2']
-    dfs = tabula.read_pdf(pdf_path, pages = 'all', stream=True,
-                          encoding = 'utf-8', pandas_options={'header': None},
-                          multiple_tables=True, silent=True)
-                          #area=(160.00,20.00,820.00,600.00),
-                          #relative_area = False
-    data = []
-    for i, df in enumerate(dfs):
-      if i == 0:
-        df = tabula.read_pdf(pdf_path, pages = 0,stream = True,
-                             encoding = 'utf-8', pandas_options = {'header': None},
-                             multiple_tables=True, silent=True,
-                             area=(160.00,20.00,820.00,600.00),
-                             relative_area = False)[0]
-      if df.shape[1]==len(columns1):
-        df.columns = columns1
-      elif df.shape[1]==len(columns1)-1:
-        if len(str(df[4].dropna().values[0])) == 5:
-          df.columns = columns3
-          df['transfer_account'] = np.nan
-        else:
-          df.columns = columns2
-          df['income'] = np.nan
-      elif df.shape[1] == len(columns1)-2:
-        df.columns = columns4
-        df['transfer_account'] = np.nan
-        df['income'] = np.nan
-      data.append(df[columns1])
-    dfs = pd.concat(data, axis = 0)
-    dfs = fill_index(dfs)
-    dfs.to_excel('df.xlsx', index =False)
-    #dfs = dfs.drop(['isnull', 'shifted_forward', 'num_missing', 'shifted_back']. axis =1)
-    dfs['income'] = dfs['income'].apply(lambda x: str(x).replace(",","")).astype('float32')
-    dfs['expense'] = dfs['expense'].apply(lambda x: str(x).replace(",","")).astype('float32')
-    dfs['balance'] = dfs['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
-    dfs['transaction_date'] = pd.to_datetime(dfs['transaction_date'])
-    dfs['transaction_time'] = pd.to_datetime(dfs['transaction_time'], format='%H:%M').dt.time
-    dfs['datetime_column'] = pd.to_datetime(dfs['transaction_date'].dt.strftime('%Y-%m-%d') + ' ' + dfs['transaction_time'].astype(str))
-    dfs['branch_no'].fillna(0, inplace=True)
-    dfs['branch_no'] = dfs['branch_no'].astype(int)
-    dfs['journal_no'].fillna(0, inplace=True)
-    dfs['journal_no'] = dfs['journal_no'].astype(int)
-    dfs['transfer_account'].fillna(0, inplace=True)
-    dfs['income'].fillna(0, inplace=True)
-    dfs['expense'].fillna(0, inplace=True)
-    dfs['transfer_account'] = dfs['transfer_account'].astype(int)
-    dfs['txn_amount'] = dfs['income'] + dfs['expense']
-    dfs['type_1'] = np.where(dfs['txn_amount'] <= 0, 'Expense', 'Income')
-    dfs['txn_amount'] = dfs['txn_amount'].apply(lambda x: x if x > 0 else x * -1)
-    columns_to_drop = ['income', 'expense', 'transaction_date', 'transaction_date2', 'transaction_time','journal_no','index']
-    dfs.drop(columns=columns_to_drop, inplace=True)
-    dfs['transfer_account_name'] = np.nan
-    dfs['transfer_account_name'] = dfs['transfer_account_name'].astype(str)
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
-    dfs = dfs[desired_columns]
-    # Update 'transfer_account_name' column
-    dfs['new_transfer_account_name'] = dfs['description'].apply(extract_transfer_account_name)
-    dfs['transfer_account_name'] = dfs.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    dfs.drop(columns=['new_transfer_account_name'], inplace=True)
-    dfs['transfer_account_name'] = dfs['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,80.00,820.00),
-                     multiple_tables=True, silent=True)
-    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-    user_name = df_constant_values.iloc[0, 1]
-    last_name, first_name = user_name.split(" ")
-    account_number = df_constant_values.iloc[4, 1]
-    dfs['user_account_no'] = account_number
-    dfs['last_name'] = last_name
-    dfs['first_name'] = first_name
-    dfs['bank_name'] = "kb"
-    # label type_2 column
-    #dfs['type_2'] = dfs.apply(label_type, axis=1)
-    #dfs['type_2'] = dfs.apply(update_type, axis=1)
-  return dfs
+def kb_kiosk_convert(pdf_path, type="KB"):
+    if type == "KB":
+        columns1 = [
+            "index",
+            "transaction_date",
+            "branch_no",
+            "journal_no",
+            "transfer_account",
+            "transaction_time",
+            "description",
+            "income",
+            "expense",
+            "balance",
+            "transaction_date2",
+        ]
+        columns2 = [
+            "index",
+            "transaction_date",
+            "branch_no",
+            "journal_no",
+            "transfer_account",
+            "transaction_time",
+            "description",
+            "expense",
+            "balance",
+            "transaction_date2",
+        ]
+        columns3 = [
+            "index",
+            "transaction_date",
+            "branch_no",
+            "journal_no",
+            "transaction_time",
+            "description",
+            "income",
+            "expense",
+            "balance",
+            "transaction_date2",
+        ]
+        columns4 = [
+            "index",
+            "transaction_date",
+            "branch_no",
+            "journal_no",
+            "transaction_time",
+            "description",
+            "expense",
+            "balance",
+            "transaction_date2",
+        ]
+        dfs = tabula.read_pdf(
+            pdf_path,
+            pages="all",
+            stream=True,
+            encoding="utf-8",
+            pandas_options={"header": None},
+            multiple_tables=True,
+            silent=True,
+        )
+        # area=(160.00,20.00,820.00,600.00),
+        # relative_area = False
+        data = []
+        for i, df in enumerate(dfs):
+            if i == 0:
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=0,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    multiple_tables=True,
+                    silent=True,
+                    area=(160.00, 20.00, 820.00, 600.00),
+                    relative_area=False,
+                )[0]
+            if df.shape[1] == len(columns1):
+                df.columns = columns1
+            elif df.shape[1] == len(columns1) - 1:
+                if len(str(df[4].dropna().values[0])) == 5:
+                    df.columns = columns3
+                    df["transfer_account"] = np.nan
+                else:
+                    df.columns = columns2
+                    df["income"] = np.nan
+            elif df.shape[1] == len(columns1) - 2:
+                df.columns = columns4
+                df["transfer_account"] = np.nan
+                df["income"] = np.nan
+            data.append(df[columns1])
+        dfs = pd.concat(data, axis=0)
+        dfs = fill_index(dfs)
+        # dfs = dfs.drop(['isnull', 'shifted_forward', 'num_missing', 'shifted_back']. axis =1)
+        dfs["income"] = (
+            dfs["income"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+        )
+        dfs["expense"] = (
+            dfs["expense"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+        )
+        dfs["balance"] = (
+            dfs["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+        )
+        dfs["transaction_date"] = pd.to_datetime(dfs["transaction_date"])
+        dfs["transaction_time"] = pd.to_datetime(
+            dfs["transaction_time"], format="%H:%M"
+        ).dt.time
+        dfs["datetime_column"] = pd.to_datetime(
+            dfs["transaction_date"].dt.strftime("%Y-%m-%d")
+            + " "
+            + dfs["transaction_time"].astype(str)
+        )
+        dfs["branch_no"].fillna(0, inplace=True)
+        dfs["branch_no"] = dfs["branch_no"].astype(int)
+        dfs["journal_no"].fillna(0, inplace=True)
+        dfs["journal_no"] = dfs["journal_no"].astype(int)
+        dfs["transfer_account"].fillna(0, inplace=True)
+        dfs["income"].fillna(0, inplace=True)
+        dfs["expense"].fillna(0, inplace=True)
+        dfs["transfer_account"] = dfs["transfer_account"].astype(int)
+        dfs["txn_amount"] = dfs["income"] + dfs["expense"]
+        dfs["type_1"] = np.where(dfs["txn_amount"] <= 0, "Expense", "Income")
+        dfs["txn_amount"] = dfs["txn_amount"].apply(lambda x: x if x > 0 else x * -1)
+        columns_to_drop = [
+            "income",
+            "expense",
+            "transaction_date",
+            "transaction_date2",
+            "transaction_time",
+            "journal_no",
+            "index",
+        ]
+        dfs.drop(columns=columns_to_drop, inplace=True)
+        dfs["transfer_account_name"] = np.nan
+        dfs["transfer_account_name"] = dfs["transfer_account_name"].astype(str)
+        desired_columns = [
+            "datetime_column",
+            "branch_no",
+            "transfer_account",
+            "transfer_account_name",
+            "description",
+            "balance",
+            "txn_amount",
+            "type_1",
+        ]
+        dfs = dfs[desired_columns]
+        # Update 'transfer_account_name' column
+        dfs["new_transfer_account_name"] = dfs["description"].apply(
+            extract_transfer_account_name
+        )
+        dfs["transfer_account_name"] = dfs.apply(
+            lambda row: (
+                row["new_transfer_account_name"]
+                if row["new_transfer_account_name"]
+                else row["transfer_account_name"]
+            ),
+            axis=1,
+        )
+        dfs.drop(columns=["new_transfer_account_name"], inplace=True)
+        dfs["transfer_account_name"] = dfs["transfer_account_name"].str.upper()
+        constant_values_df = tabula.read_pdf(
+            pdf_path,
+            pages=1,
+            stream=True,
+            encoding="utf-8",
+            pandas_options={"header": None},
+            area=(0.00, 00.00, 80.00, 820.00),
+            multiple_tables=True,
+            silent=True,
+        )
+        df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+        user_name = df_constant_values.iloc[0, 1]
+        last_name, first_name = user_name.split(" ")
+        account_number = df_constant_values.iloc[4, 1]
+        dfs["user_account_no"] = account_number
+        dfs["last_name"] = last_name
+        dfs["first_name"] = first_name
+        dfs["bank_name"] = "kb"
+        # label type_2 column
+        # dfs['type_2'] = dfs.apply(label_type, axis=1)
+        # dfs['type_2'] = dfs.apply(update_type, axis=1)
+    return dfs
 
 
 def xac_ib_convert(pdf_path):
@@ -406,7 +592,7 @@ def xac_ib_convert(pdf_path):
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -415,11 +601,14 @@ def xac_ib_convert(pdf_path):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] += " " + row[col]  # Concatenate values with space separation
+                                temp_row[col] += (
+                                    " " + row[col]
+                                )  # Concatenate values with space separation
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
         return pd.DataFrame(result)
+
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
 
@@ -427,16 +616,43 @@ def xac_ib_convert(pdf_path):
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
             # For the first page, specify the area
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(195.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(195.00, 0.00, 1200.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
         else:
             if page_number == number_of_pages:
                 # For the last page, remove the last 3 rows
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(80.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(80.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
                 if len(df) > 0:
                     df[0] = df[0].iloc[:-3]
             elif page_number <= number_of_pages:
                 # For other pages within the range of existing pages, extract the whole page by default
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(80.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(80.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
 
         # Check if df is not None before appending
         if df is not None:
@@ -444,119 +660,203 @@ def xac_ib_convert(pdf_path):
 
     # Concatenate all DataFrames into a single DataFrame
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
 
     cleaned_df = combine_rows(final_df)
 
     # Creating masks for rows where values are moved from column6 to column7
-    mask_column5 = cleaned_df['column6'].isna() & cleaned_df['column5'].notna()
+    mask_column5 = cleaned_df["column6"].isna() & cleaned_df["column5"].notna()
 
     # Moving values from column6 to column7
-    cleaned_df.loc[mask_column5, 'column6'] = cleaned_df.loc[mask_column5, 'column5']
+    cleaned_df.loc[mask_column5, "column6"] = cleaned_df.loc[mask_column5, "column5"]
     # Filling NaN values in column6 only for the rows where values are moved
-    cleaned_df.loc[mask_column5, 'column5'] = np.nan
+    cleaned_df.loc[mask_column5, "column5"] = np.nan
 
-    cleaned_df['column5'] = cleaned_df['column5'].fillna(0)
-    cleaned_df['column6'] = cleaned_df['column6'].fillna(0)
-    cleaned_df['column7'] = cleaned_df['column7'].fillna(0)
-    columns_to_fillna = ['column5', 'column6', 'column7']
-    cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace('-', '0')
-    cleaned_df['column5'] = cleaned_df['column5'].str.replace(',', '').astype(float)
-    cleaned_df['column7'] = cleaned_df['column7'].str.replace(',', '').astype(float)
-    cleaned_df['column6'] = cleaned_df['column6'].str.replace('-', '').str.replace(',', '').astype(float)
-    cleaned_df['column5'] = cleaned_df['column5'].fillna(0)
+    cleaned_df["column5"] = cleaned_df["column5"].fillna(0)
+    cleaned_df["column6"] = cleaned_df["column6"].fillna(0)
+    cleaned_df["column7"] = cleaned_df["column7"].fillna(0)
+    columns_to_fillna = ["column5", "column6", "column7"]
+    cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace("-", "0")
+    cleaned_df["column5"] = cleaned_df["column5"].str.replace(",", "").astype(float)
+    cleaned_df["column7"] = cleaned_df["column7"].str.replace(",", "").astype(float)
+    cleaned_df["column6"] = (
+        cleaned_df["column6"].str.replace("-", "").str.replace(",", "").astype(float)
+    )
+    cleaned_df["column5"] = cleaned_df["column5"].fillna(0)
 
-    cleaned_df['transfer_account'] = cleaned_df['column3'].apply(lambda x: x.split("БАНК-")[1] if "БАНК-" in x else "")
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: ' '.join(row['column3'].split()[:2]) if "БАНК-" in row['column3'] else "", axis=1)
+    cleaned_df["transfer_account"] = cleaned_df["column3"].apply(
+        lambda x: x.split("БАНК-")[1] if "БАНК-" in x else ""
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            " ".join(row["column3"].split()[:2]) if "БАНК-" in row["column3"] else ""
+        ),
+        axis=1,
+    )
 
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'description',
-                                            'column3':'branch_no','column5':'income','column6':'expense','column7':'balance'})
-    cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
-                            np.where(cleaned_df['expense'] == 0, 'Income', 'Other'))
-    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
-    columns_to_drop = ['column4','income','expense']
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column2": "description",
+            "column3": "branch_no",
+            "column5": "income",
+            "column6": "expense",
+            "column7": "balance",
+        }
+    )
+    cleaned_df["type_1"] = np.where(
+        cleaned_df["income"] == 0,
+        "Expense",
+        np.where(cleaned_df["expense"] == 0, "Income", "Other"),
+    )
+    cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
+    columns_to_drop = ["column4", "income", "expense"]
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y-%m-%d')
-    cleaned_df['balance'] = cleaned_df['balance'].apply(lambda x: str(x).replace(",","")).astype('float32')
-    cleaned_df['transfer_account_name'].replace('', float('nan'), inplace=True)
-    cleaned_df['transfer_account'].replace('', '0', inplace=True)
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    cleaned_df["datetime_column"] = pd.to_datetime(
+        cleaned_df["datetime_column"], format="%Y-%m-%d"
+    )
+    cleaned_df["balance"] = (
+        cleaned_df["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+    )
+    cleaned_df["transfer_account_name"].replace("", float("nan"), inplace=True)
+    cleaned_df["transfer_account"].replace("", "0", inplace=True)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8', 
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00), 
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[1, 1]
     first_name, last_name = user_name.split(" ")
     account_number = df_constant_values.iloc[3, 1]
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "xac"
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "xac"
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
 
 def golomt_convert(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
 
     for page_number in range(1, number_of_pages + 1):
-      if page_number == 1:
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(180.00,0.00,1200.00,850.00), multiple_tables=True, silent=True)
-      else:
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(33.00,0.00,1200.00,850.00), multiple_tables=True, silent=True)
+        if page_number == 1:
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(180.00, 0.00, 1200.00, 850.00),
+                multiple_tables=True,
+                silent=True,
+            )
+        else:
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(33.00, 0.00, 1200.00, 850.00),
+                multiple_tables=True,
+                silent=True,
+            )
 
-      if df is not None:
+        if df is not None:
             dfs.extend(df)
 
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
 
-    if 'column5' in final_df.columns:
-        final_df[['column4', 'column5']] = final_df[['column4', 'column5']].fillna('')
-        final_df['column6'] = final_df['column4'] + '' + final_df['column5']
-        final_df.drop(['column4', 'column5'], axis=1, inplace=True)
+    if "column5" in final_df.columns:
+        final_df[["column4", "column5"]] = final_df[["column4", "column5"]].fillna("")
+        final_df["column6"] = final_df["column4"] + "" + final_df["column5"]
+        final_df.drop(["column4", "column5"], axis=1, inplace=True)
     else:
-        final_df[['column4']] = final_df[['column4']].fillna('')
-        final_df['column6'] = final_df['column4']
-        final_df.drop(['column4'], axis=1, inplace=True)
+        final_df[["column4"]] = final_df[["column4"]].fillna("")
+        final_df["column6"] = final_df["column4"]
+        final_df.drop(["column4"], axis=1, inplace=True)
 
-    values_to_drop = ["ӨДРИЙН ОРЛОГО", "ӨДРИЙН ЗАРЛАГА", "ӨДРИЙН ҮЛДЭГДЭЛ","НИЙТ ОРЛОГО","НИЙТ ЗАРЛАГА"]
-    pattern = r'\b(?:{})\b'.format('|'.join(map(re.escape, values_to_drop)))
-    final_df = final_df[~final_df['column6'].str.contains(pattern)]
+    values_to_drop = [
+        "ӨДРИЙН ОРЛОГО",
+        "ӨДРИЙН ЗАРЛАГА",
+        "ӨДРИЙН ҮЛДЭГДЭЛ",
+        "НИЙТ ОРЛОГО",
+        "НИЙТ ЗАРЛАГА",
+    ]
+    pattern = r"\b(?:{})\b".format("|".join(map(re.escape, values_to_drop)))
+    final_df = final_df[~final_df["column6"].str.contains(pattern)]
 
-    filtered_row1 = final_df[final_df['column6'] == 'ЭХНИЙ ҮЛДЭГДЭЛ']
-    filtered_row2 = final_df[final_df['column6'] == 'ЭЦСИЙН ҮЛДЭГДЭЛ']
+    filtered_row1 = final_df[final_df["column6"] == "ЭХНИЙ ҮЛДЭГДЭЛ"]
+    filtered_row2 = final_df[final_df["column6"] == "ЭЦСИЙН ҮЛДЭГДЭЛ"]
 
-    beginning_balance = filtered_row1['column2'].iloc[0] if not filtered_row1.empty else None
-    ending_balance = filtered_row2['column2'].iloc[0] if not filtered_row2.empty else None
+    beginning_balance = (
+        filtered_row1["column2"].iloc[0] if not filtered_row1.empty else None
+    )
+    ending_balance = (
+        filtered_row2["column2"].iloc[0] if not filtered_row2.empty else None
+    )
 
     final_df = final_df.drop(final_df.index[0])
     final_df = final_df.drop(final_df.index[-1])
-    final_df['column1'] = final_df['column1'].fillna(method='ffill')
-    final_df['column6'] = final_df['column6'].replace('', np.nan)
-    final_df.dropna(subset=['column2', 'column3', 'column6'], how='all', inplace=True)
+    final_df["column1"] = final_df["column1"].fillna(method="ffill")
+    final_df["column6"] = final_df["column6"].replace("", np.nan)
+    final_df.dropna(subset=["column2", "column3", "column6"], how="all", inplace=True)
 
-    nan_rows = final_df[(final_df['column2'].isna()) & (final_df['column3'].isna())]
-    final_df.loc[nan_rows.index, 'column1'] = np.nan
+    nan_rows = final_df[(final_df["column2"].isna()) & (final_df["column3"].isna())]
+    final_df.loc[nan_rows.index, "column1"] = np.nan
 
     def combine_rows(df):
         result = []
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -572,86 +872,141 @@ def golomt_convert(pdf_path):
         return pd.DataFrame(result)
 
     cleaned_df = combine_rows(final_df)
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'txn_amount',
-                                            'column3':'type_1','column6':'description'})
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column2": "txn_amount",
+            "column3": "type_1",
+            "column6": "description",
+        }
+    )
 
-    replace_dict = {'ОРЛОГО': 'Income', 'ЗАРЛАГА': 'Expense'}
-    cleaned_df['type_1'] = cleaned_df['type_1'].replace(replace_dict)
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'], format='%Y.%m.%d')
-    
-    cleaned_df['txn_amount'] = cleaned_df['txn_amount'].str.replace(',', '').astype(float)
+    replace_dict = {"ОРЛОГО": "Income", "ЗАРЛАГА": "Expense"}
+    cleaned_df["type_1"] = cleaned_df["type_1"].replace(replace_dict)
+    cleaned_df["datetime_column"] = pd.to_datetime(
+        cleaned_df["datetime_column"], format="%Y.%m.%d"
+    )
 
-    cleaned_df = cleaned_df.assign(balance=np.nan, transfer_account=np.nan, transfer_account_name=np.nan, branch_no=np.nan)
+    cleaned_df["txn_amount"] = (
+        cleaned_df["txn_amount"].str.replace(",", "").astype(float)
+    )
 
-    beginning_balance = float(beginning_balance.replace(',', ''))
-    ending_balance = float(ending_balance.replace(',', ''))
+    cleaned_df = cleaned_df.assign(
+        balance=np.nan,
+        transfer_account=np.nan,
+        transfer_account_name=np.nan,
+        branch_no=np.nan,
+    )
+
+    beginning_balance = float(beginning_balance.replace(",", ""))
+    ending_balance = float(ending_balance.replace(",", ""))
 
     first_row_index = cleaned_df.index[0]
-    type_1_first_row = cleaned_df.at[first_row_index, 'type_1']
+    type_1_first_row = cleaned_df.at[first_row_index, "type_1"]
 
     if type_1_first_row == "Expense":
-        cleaned_df.at[first_row_index, 'balance'] = beginning_balance - cleaned_df.at[first_row_index, 'txn_amount']
+        cleaned_df.at[first_row_index, "balance"] = (
+            beginning_balance - cleaned_df.at[first_row_index, "txn_amount"]
+        )
     elif type_1_first_row == "Income":
-        cleaned_df.at[first_row_index, 'balance'] = beginning_balance + cleaned_df.at[first_row_index, 'txn_amount']
+        cleaned_df.at[first_row_index, "balance"] = (
+            beginning_balance + cleaned_df.at[first_row_index, "txn_amount"]
+        )
 
-    previous_balance = cleaned_df.at[cleaned_df.index[0], 'balance']
+    previous_balance = cleaned_df.at[cleaned_df.index[0], "balance"]
 
     for index, row in cleaned_df.iloc[1:].iterrows():
-        if row['type_1'] == 'Expense':
-            previous_balance -= row['txn_amount']
-        elif row['type_1'] == 'Income':
-            previous_balance += row['txn_amount']
+        if row["type_1"] == "Expense":
+            previous_balance -= row["txn_amount"]
+        elif row["type_1"] == "Income":
+            previous_balance += row["txn_amount"]
 
-        cleaned_df.at[index, 'balance'] = previous_balance
+        cleaned_df.at[index, "balance"] = previous_balance
 
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].fillna(0)
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
-    cleaned_df['branch_no'] = cleaned_df['branch_no'].fillna(0)
-    cleaned_df['branch_no'] = cleaned_df['branch_no'].astype(int)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].fillna(0)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
+    cleaned_df["branch_no"] = cleaned_df["branch_no"].fillna(0)
+    cleaned_df["branch_no"] = cleaned_df["branch_no"].astype(int)
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
 
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,170.00,820.00),
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 170.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[4, 1]
     account_number = df_constant_values.iloc[3, 1]
-    account_number = re.sub(r'\D', '', account_number)
-    match = re.match(r'(.+)\((.+)\)', user_name)
+    account_number = re.sub(r"\D", "", account_number)
+    match = re.match(r"(.+)\((.+)\)", user_name)
     if match:
-      name = match.group(1).strip()
+        name = match.group(1).strip()
     last_name, first_name = name.split(" ")
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "golomt"
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "golomt"
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
 
 
 def tdb_web_convert(pdf_path):
-    dfs = tabula.read_pdf(pdf_path, pages='all', stream=True,
-                          encoding='utf-8', pandas_options={'header': None},
-                          multiple_tables=True, guess=False, silent=True)
+    dfs = tabula.read_pdf(
+        pdf_path,
+        pages="all",
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        multiple_tables=True,
+        guess=False,
+        silent=True,
+    )
 
     def combine_rows(df):
         result = []
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -665,13 +1020,13 @@ def tdb_web_convert(pdf_path):
                                 temp_row[col] = row[col]
         result.append(temp_row)
         return pd.DataFrame(result)
+
     # Processing individual dataframes
     concatenated_dfs = []
 
     for df in dfs:
         df.drop([0, df.index[-1]], inplace=True)
     dfs[-1].drop(df.index[-1], inplace=True)
-
 
     dfs_dict = {}
     for df in dfs:
@@ -680,7 +1035,6 @@ def tdb_web_convert(pdf_path):
             dfs_dict[num_columns] = [df]
         else:
             dfs_dict[num_columns].append(df)
-
 
     for num_columns, dfs_list in dfs_dict.items():
         if len(dfs_list) > 1:
@@ -700,92 +1054,126 @@ def tdb_web_convert(pdf_path):
 
         if name == "df1":
 
-            mask1 = cleaned_df['column2'].str.contains('AM|PM')
-            cleaned_df.loc[mask1, 'column1'] += ' ' + cleaned_df.loc[mask1, 'column2']
-            cleaned_df.loc[mask1, 'column2'] = cleaned_df.loc[mask1, 'column3']
-            cleaned_df.loc[mask1, 'column3'] = cleaned_df.loc[mask1, 'column4']
-            cleaned_df.loc[mask1, 'column4'] = np.nan
-            mask_nan = cleaned_df['column5'].isna()
-            cleaned_df.loc[mask_nan, 'column5'] = cleaned_df.loc[mask_nan, 'column6']
-            cleaned_df.loc[mask_nan, 'column6'] = np.nan
-            cleaned_df = cleaned_df.dropna(axis=1, how='all')
-            mask_nan1 = cleaned_df['column7'].isna()
-            cleaned_df.loc[mask_nan1, 'column7'] = cleaned_df.loc[mask_nan1, 'column8']
-            cleaned_df.loc[mask_nan1, 'column8'] = np.nan
-            cleaned_df.rename(columns={'column1': 'date', 'column2': 'branch_no', 'column3': 'income',
-                                       'column5': 'expense', 'column7': 'currency',
-                                       'column8': 'trf_acct_no', 'column9': 'trf_acct_name',
-                                       'column10': 'balance', 'column11': 'txn_description'}, inplace=True)
+            mask1 = cleaned_df["column2"].str.contains("AM|PM")
+            cleaned_df.loc[mask1, "column1"] += " " + cleaned_df.loc[mask1, "column2"]
+            cleaned_df.loc[mask1, "column2"] = cleaned_df.loc[mask1, "column3"]
+            cleaned_df.loc[mask1, "column3"] = cleaned_df.loc[mask1, "column4"]
+            cleaned_df.loc[mask1, "column4"] = np.nan
+            mask_nan = cleaned_df["column5"].isna()
+            cleaned_df.loc[mask_nan, "column5"] = cleaned_df.loc[mask_nan, "column6"]
+            cleaned_df.loc[mask_nan, "column6"] = np.nan
+            cleaned_df = cleaned_df.dropna(axis=1, how="all")
+            mask_nan1 = cleaned_df["column7"].isna()
+            cleaned_df.loc[mask_nan1, "column7"] = cleaned_df.loc[mask_nan1, "column8"]
+            cleaned_df.loc[mask_nan1, "column8"] = np.nan
+            cleaned_df.rename(
+                columns={
+                    "column1": "date",
+                    "column2": "branch_no",
+                    "column3": "income",
+                    "column5": "expense",
+                    "column7": "currency",
+                    "column8": "trf_acct_no",
+                    "column9": "trf_acct_name",
+                    "column10": "balance",
+                    "column11": "txn_description",
+                },
+                inplace=True,
+            )
         elif name == "df2":
 
             for index, row in cleaned_df.iterrows():
-                if not pd.isnull(row['column2']):
-                    cleaned_df.at[index, 'column1'] += " " + str(row['column2'])
-                    cleaned_df.at[index, 'column2'] = np.nan
-                if pd.isnull(row['column6']):
-                    cleaned_df.at[index, 'column6'] = row['column7']
-                    cleaned_df.at[index, 'column7'] = np.nan
+                if not pd.isnull(row["column2"]):
+                    cleaned_df.at[index, "column1"] += " " + str(row["column2"])
+                    cleaned_df.at[index, "column2"] = np.nan
+                if pd.isnull(row["column6"]):
+                    cleaned_df.at[index, "column6"] = row["column7"]
+                    cleaned_df.at[index, "column7"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column7']):
-                    cleaned_df.at[index, 'column7'] = row['column8']
-                    cleaned_df.at[index, 'column8'] = np.nan
+                if pd.isnull(row["column7"]):
+                    cleaned_df.at[index, "column7"] = row["column8"]
+                    cleaned_df.at[index, "column8"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column12']):
-                    cleaned_df.at[index, 'column12'] = row['column11']
-                    cleaned_df.at[index, 'column11'] = np.nan
+                if pd.isnull(row["column12"]):
+                    cleaned_df.at[index, "column12"] = row["column11"]
+                    cleaned_df.at[index, "column11"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column11']):
-                    cleaned_df.at[index, 'column11'] = row['column10']
-                    cleaned_df.at[index, 'column10'] = np.nan
+                if pd.isnull(row["column11"]):
+                    cleaned_df.at[index, "column11"] = row["column10"]
+                    cleaned_df.at[index, "column10"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column8']):
-                    cleaned_df.at[index, 'column8'] = row['column9']
-                    cleaned_df.at[index, 'column9'] = np.nan
+                if pd.isnull(row["column8"]):
+                    cleaned_df.at[index, "column8"] = row["column9"]
+                    cleaned_df.at[index, "column9"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column9']):
-                    cleaned_df.at[index, 'column9'] = row['column10']
-                    cleaned_df.at[index, 'column10'] = np.nan
-            cleaned_df = cleaned_df.dropna(axis=1, how='all')
-            cleaned_df.rename(columns={'column1': 'date', 'column3': 'branch_no', 'column4': 'income',
-                                       'column6': 'expense', 'column7': 'currency',
-                                       'column8': 'trf_acct_no', 'column9': 'trf_acct_name',
-                                       'column11': 'balance', 'column12': 'txn_description'}, inplace=True)
+                if pd.isnull(row["column9"]):
+                    cleaned_df.at[index, "column9"] = row["column10"]
+                    cleaned_df.at[index, "column10"] = np.nan
+            cleaned_df = cleaned_df.dropna(axis=1, how="all")
+            cleaned_df.rename(
+                columns={
+                    "column1": "date",
+                    "column3": "branch_no",
+                    "column4": "income",
+                    "column6": "expense",
+                    "column7": "currency",
+                    "column8": "trf_acct_no",
+                    "column9": "trf_acct_name",
+                    "column11": "balance",
+                    "column12": "txn_description",
+                },
+                inplace=True,
+            )
         elif name == "df3":
 
             for index, row in cleaned_df.iterrows():
-                if not pd.isnull(row['column2']):
-                    cleaned_df.at[index, 'column1'] += " " + str(row['column2'])
-                    cleaned_df.at[index, 'column2'] = np.nan
+                if not pd.isnull(row["column2"]):
+                    cleaned_df.at[index, "column1"] += " " + str(row["column2"])
+                    cleaned_df.at[index, "column2"] = np.nan
             for index, row in cleaned_df.iterrows():
-                if pd.isnull(row['column6']):
-                    cleaned_df.at[index, 'column6'] = row['column7']
-                    cleaned_df.at[index, 'column7'] = np.nan
-            cleaned_df = cleaned_df.dropna(axis=1, how='all')
-            cleaned_df.rename(columns={'column1': 'date', 'column3': 'branch_no', 'column4': 'income',
-                                       'column6': 'expense', 'column8': 'currency',
-                                       'column9': 'trf_acct_no', 'column10': 'trf_acct_name',
-                                       'column11': 'balance', 'column12': 'txn_description'}, inplace=True)
+                if pd.isnull(row["column6"]):
+                    cleaned_df.at[index, "column6"] = row["column7"]
+                    cleaned_df.at[index, "column7"] = np.nan
+            cleaned_df = cleaned_df.dropna(axis=1, how="all")
+            cleaned_df.rename(
+                columns={
+                    "column1": "date",
+                    "column3": "branch_no",
+                    "column4": "income",
+                    "column6": "expense",
+                    "column8": "currency",
+                    "column9": "trf_acct_no",
+                    "column10": "trf_acct_name",
+                    "column11": "balance",
+                    "column12": "txn_description",
+                },
+                inplace=True,
+            )
 
         merged_dfs.append(cleaned_df)
 
     merged_df = pd.concat(merged_dfs, ignore_index=True)
 
-    merged_df['date'] = pd.to_datetime(merged_df['date'], format='%Y.%m.%d %I:%M:%S%p')
-    merged_df['income'] = merged_df['income'].str.replace(',', '').astype(float)
-    merged_df['expense'] = merged_df['expense'].str.replace(',', '').astype(float)
-    merged_df['type_1'] = np.where(merged_df['income'] == 0, 'Expense',
-                        np.where(merged_df['expense'] == 0, 'Income', 'Other'))
+    merged_df["date"] = pd.to_datetime(merged_df["date"], format="%Y.%m.%d %I:%M:%S%p")
+    merged_df["income"] = merged_df["income"].str.replace(",", "").astype(float)
+    merged_df["expense"] = merged_df["expense"].str.replace(",", "").astype(float)
+    merged_df["type_1"] = np.where(
+        merged_df["income"] == 0,
+        "Expense",
+        np.where(merged_df["expense"] == 0, "Income", "Other"),
+    )
 
+    merged_df["txn_amount"] = merged_df["income"] + merged_df["expense"]
+    merged_df = merged_df.drop(columns=["income", "expense", "currency"])
+    merged_df["trf_acct_no"] = merged_df["trf_acct_no"].astype(str)
+    numeric_mask = merged_df["trf_acct_no"].str.isnumeric()
 
-    merged_df['txn_amount'] = merged_df['income'] + merged_df['expense']
-    merged_df = merged_df.drop(columns=['income', 'expense','currency'])
-    merged_df['trf_acct_no'] = merged_df['trf_acct_no'].astype(str)
-    numeric_mask = merged_df['trf_acct_no'].str.isnumeric()
+    split_values = merged_df["trf_acct_no"].str.split(" ", n=1, expand=True)
+    merged_df["trf_acct_name"] = (
+        merged_df["trf_acct_name"] + " " + split_values[1].fillna("")
+    )
+    merged_df.loc[~numeric_mask, "trf_acct_no"] = split_values[0]
 
-
-    split_values = merged_df['trf_acct_no'].str.split(" ", n=1, expand=True)
-    merged_df['trf_acct_name'] = merged_df['trf_acct_name'] + ' ' + split_values[1].fillna('')
-    merged_df.loc[~numeric_mask, 'trf_acct_no'] = split_values[0]
     def is_float(s):
         try:
             float(s)
@@ -793,56 +1181,89 @@ def tdb_web_convert(pdf_path):
         except ValueError:
             return False
 
-    non_numeric_mask = ~merged_df['trf_acct_no'].apply(is_float)
+    non_numeric_mask = ~merged_df["trf_acct_no"].apply(is_float)
+
     def update_trf_acct_name(row):
         if non_numeric_mask[row.name]:
-            if pd.isna(row['trf_acct_no']):
-                return row['trf_acct_name']
+            if pd.isna(row["trf_acct_no"]):
+                return row["trf_acct_name"]
             else:
-               return '{} {}'.format(row['trf_acct_name'], row['trf_acct_no'])
+                return "{} {}".format(row["trf_acct_name"], row["trf_acct_no"])
         else:
-            return row['trf_acct_name']
-    merged_df['trf_acct_name'] = merged_df.apply(update_trf_acct_name, axis=1)
-    merged_df.loc[non_numeric_mask, 'trf_acct_no'] = np.nan
-    merged_df['trf_acct_no'] = pd.to_numeric(merged_df['trf_acct_no'], errors='coerce')
-    merged_df['trf_acct_no'].fillna(0, inplace=True)
-    merged_df['trf_acct_no'] = merged_df['trf_acct_no'].astype(str)
-    merged_df['balance'] = merged_df['balance'].str.replace(',', '').astype('float32')
-    merged_df = merged_df.rename(columns={'date': 'datetime_column', 'trf_acct_no': 'transfer_account', 'trf_acct_name': 'transfer_account_name',
-                                      'txn_description':'description'})
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+            return row["trf_acct_name"]
+
+    merged_df["trf_acct_name"] = merged_df.apply(update_trf_acct_name, axis=1)
+    merged_df.loc[non_numeric_mask, "trf_acct_no"] = np.nan
+    merged_df["trf_acct_no"] = pd.to_numeric(merged_df["trf_acct_no"], errors="coerce")
+    merged_df["trf_acct_no"].fillna(0, inplace=True)
+    merged_df["trf_acct_no"] = merged_df["trf_acct_no"].astype(str)
+    merged_df["balance"] = merged_df["balance"].str.replace(",", "").astype("float32")
+    merged_df = merged_df.rename(
+        columns={
+            "date": "datetime_column",
+            "trf_acct_no": "transfer_account",
+            "trf_acct_name": "transfer_account_name",
+            "txn_description": "description",
+        }
+    )
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     merged_df = merged_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    merged_df['new_transfer_account_name'] = merged_df['description'].apply(extract_transfer_account_name)
-    merged_df['transfer_account_name'] = merged_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    merged_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    merged_df['transfer_account_name'] = merged_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                     multiple_tables=True, silent=True)
+    merged_df["new_transfer_account_name"] = merged_df["description"].apply(
+        extract_transfer_account_name
+    )
+    merged_df["transfer_account_name"] = merged_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    merged_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    merged_df["transfer_account_name"] = merged_df["transfer_account_name"].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     account_number = df_constant_values.iloc[3, 0]
-    match2 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    match2 = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", user_name)
     if match2:
-      first_name = match2.group(1)
-      last_name = match2.group(2)
+        first_name = match2.group(1)
+        last_name = match2.group(2)
 
     # Extracting account number using regex
-    match1 = re.search(r'\b\d+\b', account_number)
+    match1 = re.search(r"\b\d+\b", account_number)
     if match1:
-      account_number = match1.group(0)
+        account_number = match1.group(0)
 
-    merged_df['user_account_no'] = account_number
-    merged_df['last_name'] = last_name
-    merged_df['first_name'] = first_name
-    merged_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
-    merged_df['user_account_no'] = merged_df['user_account_no'].astype('int64')
+    merged_df["user_account_no"] = account_number
+    merged_df["last_name"] = last_name
+    merged_df["first_name"] = first_name
+    merged_df["bank_name"] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    merged_df["user_account_no"] = merged_df["user_account_no"].astype("int64")
 
     # label type_2 column
-    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    # merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    # merged_df['type_2'] = merged_df.apply(update_type, axis=1)
 
     return merged_df
 
@@ -853,56 +1274,93 @@ def tdb_qr_convert(pdf):
 
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
-            df = tabula.read_pdf(pdf, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(190.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+            df = tabula.read_pdf(
+                pdf,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(190.00, 0.00, 1200.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
         else:
             if page_number == number_of_pages:
-                df = tabula.read_pdf(pdf, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(20.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+                df = tabula.read_pdf(
+                    pdf,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(20.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
                 if len(df) > 0:
                     df[0] = df[0].iloc[:-13]
             elif page_number <= number_of_pages:
-                df = tabula.read_pdf(pdf, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(80.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
+                df = tabula.read_pdf(
+                    pdf,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(80.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
 
         if df is not None:
             dfs.extend(df)
 
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
 
     # Define a function to check if a value can be converted to float
     def is_float(value):
         try:
-            float(value.replace(',', ''))
+            float(value.replace(",", ""))
             return True
         except ValueError:
             return False
 
     # Check if values in column6 can be converted to float
-    is_float_value = final_df['column6'].apply(lambda x: isinstance(x, str) and is_float(x))
+    is_float_value = final_df["column6"].apply(
+        lambda x: isinstance(x, str) and is_float(x)
+    )
 
     # Move float values from column6 to column7
-    final_df.loc[is_float_value, 'column7'] = final_df.loc[is_float_value, 'column6']
+    final_df.loc[is_float_value, "column7"] = final_df.loc[is_float_value, "column6"]
 
     # Set the moved values in column6 to NaN
-    final_df.loc[is_float_value, 'column6'] = np.nan
+    final_df.loc[is_float_value, "column6"] = np.nan
 
-    final_df['column6'] = final_df['column6'].astype(str)
+    final_df["column6"] = final_df["column6"].astype(str)
 
     # Check if values in column6 consist of two words separated by space
-    is_two_words = final_df['column6'].apply(lambda x: isinstance(x, str) and len(x.split()) == 2)
+    is_two_words = final_df["column6"].apply(
+        lambda x: isinstance(x, str) and len(x.split()) == 2
+    )
 
     # Move second word from column6 to column7
-    final_df.loc[is_two_words, 'column7'] = final_df.loc[is_two_words, 'column6'].apply(lambda x: x.split()[1])
+    final_df.loc[is_two_words, "column7"] = final_df.loc[is_two_words, "column6"].apply(
+        lambda x: x.split()[1]
+    )
     # Remove the second word from column6
-    final_df.loc[is_two_words, 'column6'] = final_df.loc[is_two_words, 'column6'].apply(lambda x: x.split()[0])
+    final_df.loc[is_two_words, "column6"] = final_df.loc[is_two_words, "column6"].apply(
+        lambda x: x.split()[0]
+    )
 
-    final_df['column6'] = final_df['column6'].replace('nan', np.nan)
+    final_df["column6"] = final_df["column6"].replace("nan", np.nan)
 
     def combine_rows(df):
         result = []
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column7']):
+            if pd.notna(row["column7"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -911,7 +1369,9 @@ def tdb_qr_convert(pdf):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])  # Convert to strings before concatenating
+                                temp_row[col] = (
+                                    str(temp_row[col]) + " " + str(row[col])
+                                )  # Convert to strings before concatenating
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
@@ -919,66 +1379,110 @@ def tdb_qr_convert(pdf):
 
     cleaned_df = combine_rows(final_df)
 
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column8': 'description','column6': 'transfer_account',
-                                            'column2':'branch_no','column3':'income','column4':'expense','column7':'balance'})
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column8": "description",
+            "column6": "transfer_account",
+            "column2": "branch_no",
+            "column3": "income",
+            "column4": "expense",
+            "column7": "balance",
+        }
+    )
 
     # Convert 'transfer_account' column to numeric (float), coerce errors to NaN
-    cleaned_df['transfer_account'] = pd.to_numeric(cleaned_df['transfer_account'], errors='coerce')
+    cleaned_df["transfer_account"] = pd.to_numeric(
+        cleaned_df["transfer_account"], errors="coerce"
+    )
 
     # Replace NaN values with 0 and convert to integers
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].fillna(0).astype(int)
+    cleaned_df["transfer_account"] = (
+        cleaned_df["transfer_account"].fillna(0).astype(int)
+    )
 
+    cleaned_df["type_1"] = np.where(
+        cleaned_df["income"] == 0,
+        "Expense",
+        np.where(cleaned_df["expense"] == 0, "Income", "Other"),
+    )
 
-    cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
-                                np.where(cleaned_df['expense'] == 0, 'Income', 'Other'))
+    cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
 
-    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
-
-    columns_to_drop = ['income', 'expense', 'column5']
+    columns_to_drop = ["income", "expense", "column5"]
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
 
     # Convert 'datetime_column' to datetime format
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
+    cleaned_df["datetime_column"] = pd.to_datetime(cleaned_df["datetime_column"])
 
-    cleaned_df['transfer_account_name'] = float('nan')
+    cleaned_df["transfer_account_name"] = float("nan")
 
-    cleaned_df['balance'] = cleaned_df['balance'].str.replace(',', '').astype(float)
+    cleaned_df["balance"] = cleaned_df["balance"].str.replace(",", "").astype(float)
 
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
 
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     df_constant_values
     user_name = df_constant_values.iloc[5, 0]
     account_number = df_constant_values.iloc[6, 0]
-    match3 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    match3 = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", user_name)
     if match3:
-      first_name = match3.group(1)
-      last_name = match3.group(2)
-# Extracting account number using regex
-      match4 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
+        first_name = match3.group(1)
+        last_name = match3.group(2)
+        # Extracting account number using regex
+        match4 = re.search(r"Дансны дугаар:\s*(\d+)", account_number)
     if match4:
-      account_number = match4.group(1)
+        account_number = match4.group(1)
 
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
-    cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
 
@@ -989,7 +1493,7 @@ def tdb_convert_extra_1(pdf_path):
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -998,117 +1502,195 @@ def tdb_convert_extra_1(pdf_path):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])  # Concatenate values when combining rows
+                                temp_row[col] = (
+                                    str(temp_row[col]) + " " + str(row[col])
+                                )  # Concatenate values when combining rows
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
         return pd.DataFrame(result)
 
     def concatenate_columns(row):
-        if pd.notna(row['column2']):
-            return row['column1'] + ' ' + str(row['column2'])
+        if pd.notna(row["column2"]):
+            return row["column1"] + " " + str(row["column2"])
         else:
-            return row['column1']
+            return row["column1"]
+
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                 encoding='utf-8', pandas_options={'header': None},
-                                 area=(156.00, 0.00, 1200.00, 820.00), multiple_tables=True,
-                                 silent=True)
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(156.00, 0.00, 1200.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
         else:
             if page_number == number_of_pages:
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                     encoding='utf-8', pandas_options={'header': None},
-                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
-                                     silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(40.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
                 if len(df) > 0:
                     df[0] = df[0].iloc[:-2]
             elif page_number <= number_of_pages:
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                     encoding='utf-8', pandas_options={'header': None},
-                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
-                                     silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(40.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
         if df is not None:
             dfs.extend(df)
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
     cleaned_df = combine_rows(final_df)
-    cleaned_df['column1'] = cleaned_df.apply(concatenate_columns, axis=1)
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column10': 'description','column7': 'transfer_account',
-                                            'column8': 'transfer_account_name','column3':'branch_no','column4':'income','column5':'expense','column9':'balance'})
+    cleaned_df["column1"] = cleaned_df.apply(concatenate_columns, axis=1)
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column10": "description",
+            "column7": "transfer_account",
+            "column8": "transfer_account_name",
+            "column3": "branch_no",
+            "column4": "income",
+            "column5": "expense",
+            "column9": "balance",
+        }
+    )
     # Step 1: Make a copy of the 'balance' column to 'balance_cleaned'
-    cleaned_df['balance_cleaned'] = cleaned_df['balance']
+    cleaned_df["balance_cleaned"] = cleaned_df["balance"]
 
-# Step 2: Remove commas and try converting 'balance' to float
-    cleaned_df['balance'] = cleaned_df['balance'].apply(lambda x: x.replace(',', '') if isinstance(x, str) else x)
-    cleaned_df['balance'] = pd.to_numeric(cleaned_df['balance'], errors='coerce')
+    # Step 2: Remove commas and try converting 'balance' to float
+    cleaned_df["balance"] = cleaned_df["balance"].apply(
+        lambda x: x.replace(",", "") if isinstance(x, str) else x
+    )
+    cleaned_df["balance"] = pd.to_numeric(cleaned_df["balance"], errors="coerce")
 
-# Step 3: Identify rows where conversion failed
-    conversion_failed = cleaned_df['balance'].isnull()
-    cleaned_df.loc[conversion_failed, 'balance'] = cleaned_df.loc[conversion_failed, 'transfer_account_name']
-    cleaned_df['description'] = cleaned_df['description'].fillna(cleaned_df['balance_cleaned'])
-    cleaned_df.loc[conversion_failed, 'transfer_account_name'] = ''
-# Step 6: Drop the 'balance_cleaned' column as it's no longer needed
-    cleaned_df.drop(columns=['balance_cleaned'], inplace=True)
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(str)
-    numeric_mask = cleaned_df['transfer_account'].str.isnumeric()
-    split_values = cleaned_df['transfer_account'].str.split(" ", n=1, expand=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'] + ' ' + split_values[1].fillna('')
-    cleaned_df.loc[~numeric_mask, 'transfer_account'] = split_values[0]
-    cleaned_df['transfer_account'] = pd.to_numeric(cleaned_df['transfer_account'], errors='coerce')
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].fillna(0).astype(int)
+    # Step 3: Identify rows where conversion failed
+    conversion_failed = cleaned_df["balance"].isnull()
+    cleaned_df.loc[conversion_failed, "balance"] = cleaned_df.loc[
+        conversion_failed, "transfer_account_name"
+    ]
+    cleaned_df["description"] = cleaned_df["description"].fillna(
+        cleaned_df["balance_cleaned"]
+    )
+    cleaned_df.loc[conversion_failed, "transfer_account_name"] = ""
+    # Step 6: Drop the 'balance_cleaned' column as it's no longer needed
+    cleaned_df.drop(columns=["balance_cleaned"], inplace=True)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(str)
+    numeric_mask = cleaned_df["transfer_account"].str.isnumeric()
+    split_values = cleaned_df["transfer_account"].str.split(" ", n=1, expand=True)
+    cleaned_df["transfer_account_name"] = (
+        cleaned_df["transfer_account_name"] + " " + split_values[1].fillna("")
+    )
+    cleaned_df.loc[~numeric_mask, "transfer_account"] = split_values[0]
+    cleaned_df["transfer_account"] = pd.to_numeric(
+        cleaned_df["transfer_account"], errors="coerce"
+    )
+    cleaned_df["transfer_account"] = (
+        cleaned_df["transfer_account"].fillna(0).astype(int)
+    )
 
-    cleaned_df['income'] = cleaned_df['income'].str.replace(',', '')
-    cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '')
+    cleaned_df["income"] = cleaned_df["income"].str.replace(",", "")
+    cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "")
 
-    cleaned_df['income'] = pd.to_numeric(cleaned_df['income'], errors='coerce')
-    cleaned_df['expense'] = pd.to_numeric(cleaned_df['expense'], errors='coerce')
-    cleaned_df['income'].fillna(0, inplace=True)
-    cleaned_df['expense'].fillna(0, inplace=True)
-    cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
-                                    np.where(cleaned_df['expense'] == 0, 'Income', 'Other'))
+    cleaned_df["income"] = pd.to_numeric(cleaned_df["income"], errors="coerce")
+    cleaned_df["expense"] = pd.to_numeric(cleaned_df["expense"], errors="coerce")
+    cleaned_df["income"].fillna(0, inplace=True)
+    cleaned_df["expense"].fillna(0, inplace=True)
+    cleaned_df["type_1"] = np.where(
+        cleaned_df["income"] == 0,
+        "Expense",
+        np.where(cleaned_df["expense"] == 0, "Income", "Other"),
+    )
 
-    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
-    cleaned_df['balance'] = cleaned_df['balance'].str.replace(',', '').astype(float)
-    columns_to_drop = ['income', 'expense','column2','column11','column6' ]
+    cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
+    cleaned_df["balance"] = cleaned_df["balance"].str.replace(",", "").astype(float)
+    columns_to_drop = ["income", "expense", "column2", "column11", "column6"]
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    cleaned_df["datetime_column"] = pd.to_datetime(cleaned_df["datetime_column"])
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     account_number = df_constant_values.iloc[3, 0]
-    match5 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    match5 = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", user_name)
     if match5:
-      first_name = match5.group(1)
-      last_name = match5.group(2)
-    match6 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
+        first_name = match5.group(1)
+        last_name = match5.group(2)
+    match6 = re.search(r"Дансны дугаар:\s*(\d+)", account_number)
     if match6:
-      account_number = match6.group(1)
+        account_number = match6.group(1)
 
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
-    cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
 
 def tdb_convert_extra(pdf_path):
 
@@ -1117,7 +1699,7 @@ def tdb_convert_extra(pdf_path):
         temp_row = None
 
         for index, row in df.iterrows():
-            if pd.notna(row['column1']):
+            if pd.notna(row["column1"]):
                 if temp_row is not None:
                     result.append(temp_row)
                 temp_row = row.copy()
@@ -1126,99 +1708,168 @@ def tdb_convert_extra(pdf_path):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])  # Concatenate values when combining rows
+                                temp_row[col] = (
+                                    str(temp_row[col]) + " " + str(row[col])
+                                )  # Concatenate values when combining rows
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
         return pd.DataFrame(result)
 
     def concatenate_columns(row):
-        if pd.notna(row['column2']):
-            return row['column1'] + ' ' + str(row['column2'])
+        if pd.notna(row["column2"]):
+            return row["column1"] + " " + str(row["column2"])
         else:
-            return row['column1']
+            return row["column1"]
 
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
-            df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                 encoding='utf-8', pandas_options={'header': None},
-                                 area=(156.00, 0.00, 765.00, 820.00), multiple_tables=True,
-                                 silent=True)
+            df = tabula.read_pdf(
+                pdf_path,
+                pages=page_number,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(156.00, 0.00, 765.00, 820.00),
+                multiple_tables=True,
+                silent=True,
+            )
         else:
             if page_number == number_of_pages:
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                     encoding='utf-8', pandas_options={'header': None},
-                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
-                                     silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(40.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
                 if len(df) > 0:
                     df[0] = df[0].iloc[:-2]
             elif page_number <= number_of_pages:
-                df = tabula.read_pdf(pdf_path, pages=page_number, stream=True,
-                                     encoding='utf-8', pandas_options={'header': None},
-                                     area=(40.00, 0.00, 1200.00, 820.00), multiple_tables=True,
-                                     silent=True)
+                df = tabula.read_pdf(
+                    pdf_path,
+                    pages=page_number,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(40.00, 0.00, 1200.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
         if df is not None:
             dfs.extend(df)
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+    )
     cleaned_df = combine_rows(final_df)
-    cleaned_df['column1'] = cleaned_df.apply(concatenate_columns, axis=1)
-    cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column10': 'description','column7': 'transfer_account',
-                                            'column8': 'transfer_account_name','column3':'branch_no','column4':'income','column5':'expense','column9':'balance'})
-    cleaned_df['transfer_account'] = pd.to_numeric(cleaned_df['transfer_account'], errors='coerce')
-    cleaned_df['transfer_account'] = cleaned_df['transfer_account'].fillna(0).astype(int)
+    cleaned_df["column1"] = cleaned_df.apply(concatenate_columns, axis=1)
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column10": "description",
+            "column7": "transfer_account",
+            "column8": "transfer_account_name",
+            "column3": "branch_no",
+            "column4": "income",
+            "column5": "expense",
+            "column9": "balance",
+        }
+    )
+    cleaned_df["transfer_account"] = pd.to_numeric(
+        cleaned_df["transfer_account"], errors="coerce"
+    )
+    cleaned_df["transfer_account"] = (
+        cleaned_df["transfer_account"].fillna(0).astype(int)
+    )
 
-    cleaned_df['income'] = cleaned_df['income'].str.replace(',', '')
-    cleaned_df['expense'] = cleaned_df['expense'].str.replace(',', '')
+    cleaned_df["income"] = cleaned_df["income"].str.replace(",", "")
+    cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "")
 
-    cleaned_df['income'] = pd.to_numeric(cleaned_df['income'], errors='coerce')
-    cleaned_df['expense'] = pd.to_numeric(cleaned_df['expense'], errors='coerce')
-    cleaned_df['income'].fillna(0, inplace=True)
-    cleaned_df['expense'].fillna(0, inplace=True)
-    cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
-                                    np.where(cleaned_df['expense'] == 0, 'Income', 'Other'))
+    cleaned_df["income"] = pd.to_numeric(cleaned_df["income"], errors="coerce")
+    cleaned_df["expense"] = pd.to_numeric(cleaned_df["expense"], errors="coerce")
+    cleaned_df["income"].fillna(0, inplace=True)
+    cleaned_df["expense"].fillna(0, inplace=True)
+    cleaned_df["type_1"] = np.where(
+        cleaned_df["income"] == 0,
+        "Expense",
+        np.where(cleaned_df["expense"] == 0, "Income", "Other"),
+    )
 
-    cleaned_df['txn_amount'] = cleaned_df['income'] + cleaned_df['expense']
-    cleaned_df['balance'] = cleaned_df['balance'].str.replace(',', '').astype(float)
-    columns_to_drop = ['income', 'expense','column2','column11','column6' ]
+    cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
+    cleaned_df["balance"] = cleaned_df["balance"].str.replace(",", "").astype(float)
+    columns_to_drop = ["income", "expense", "column2", "column11", "column6"]
     cleaned_df.drop(columns=columns_to_drop, inplace=True)
-    cleaned_df['datetime_column'] = pd.to_datetime(cleaned_df['datetime_column'])
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].astype(str)
-    desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
+    cleaned_df["datetime_column"] = pd.to_datetime(cleaned_df["datetime_column"])
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
 
     # Update 'transfer_account_name' column
-    cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
-    cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
-    cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
-    cleaned_df['transfer_account_name'] = cleaned_df['transfer_account_name'].str.upper()
-    constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                     pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                     multiple_tables=True, silent=True)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
+    cleaned_df["transfer_account_name"] = cleaned_df.apply(
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
+        axis=1,
+    )
+    cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     account_number = df_constant_values.iloc[3, 0]
-    match5 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+    match5 = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", user_name)
     if match5:
-      first_name = match5.group(1)
-      last_name = match5.group(2)
-    match6 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
+        first_name = match5.group(1)
+        last_name = match5.group(2)
+    match6 = re.search(r"Дансны дугаар:\s*(\d+)", account_number)
     if match6:
-      account_number = match6.group(1)
+        account_number = match6.group(1)
 
-    cleaned_df['user_account_no'] = account_number
-    cleaned_df['last_name'] = last_name
-    cleaned_df['first_name'] = first_name
-    cleaned_df['bank_name'] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
-    cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
+    cleaned_df["user_account_no"] = account_number
+    cleaned_df["last_name"] = last_name
+    cleaned_df["first_name"] = first_name
+    cleaned_df["bank_name"] = "ХУДАЛДАА ХӨГЖЛИЙН БАНК"
+    cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     # label type_2 column
-    #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
+    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
 
     return cleaned_df
+
 
 def tdb_process_pdf(pdf):
     try:
@@ -1239,20 +1890,27 @@ def tdb_process_pdf(pdf):
                 try:
                     result = tdb_qr_convert(pdf)
                 except Exception as e:
-                    print(f"Error encountered while processing with tdb_qr_convert: {e}")
+                    print(
+                        f"Error encountered while processing with tdb_qr_convert: {e}"
+                    )
                     result = None
     return result
-
 
 
 def categorize_bankpdf(pdf_file_paths):
     labels = []
 
     for pdf_file_path in pdf_file_paths:
-        df = tabula.read_pdf(pdf_file_path, pages=1, stream=True,
-                             encoding='utf-8', pandas_options={'header': None},
-                             area=(00.00,0.00,100.00,820.00),
-                             multiple_tables=True, silent=True)
+        df = tabula.read_pdf(
+            pdf_file_path,
+            pages=1,
+            stream=True,
+            encoding="utf-8",
+            pandas_options={"header": None},
+            area=(00.00, 0.00, 100.00, 820.00),
+            multiple_tables=True,
+            silent=True,
+        )
         df = pd.concat(df, ignore_index=True)
 
         num_rows, num_cols = df.shape
@@ -1264,17 +1922,17 @@ def categorize_bankpdf(pdf_file_paths):
         elif num_rows == 1:
             label = "sbm"
         elif num_rows == 3 and num_cols == 3:
-          if df.iloc[1, 0] == 'Депозит дансны хуулга - Иргэн':
-            label = "tdb"
-          else:
-            label = "kb_ib"
+            if df.iloc[1, 0] == "Депозит дансны хуулга - Иргэн":
+                label = "tdb"
+            else:
+                label = "kb_ib"
         elif num_rows == 2 and num_cols == 4:
             if df.iloc[0, 0] == "ГОЛОМТ БАНК":
                 label = "golomt"
             elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
                 label = "xac"
         elif num_rows == 3 and num_cols == 4:
-            if df.iloc[1, 2] == 'Депозит дансны хуулга - Иргэн':
+            if df.iloc[1, 2] == "Депозит дансны хуулга - Иргэн":
                 label = "kb_ib"
             else:
                 label = "tdb"
@@ -1284,6 +1942,7 @@ def categorize_bankpdf(pdf_file_paths):
         labels.append(label)
 
     return labels
+
 
 def categorize_and_convert(pdf_file_paths):
     results = []
@@ -1314,39 +1973,51 @@ def type_2_bolon_danshoorond(df):
         return cleaned_df
 
     def dans_hoorond_guilgee_ylgah(merged_df):
-      uuriin_accountuud = merged_df['user_account_no'].unique()
-      # Determine initial transaction_type based on transfer_account
-      merged_df['transaction_type'] = np.where(merged_df['transfer_account'].isin(uuriin_accountuud),
-                                             'Өөрийн данс хооронд гүйлгээ',
-                                             'Өөрийн данс хооронд бус гүйлгээ')
+        uuriin_accountuud = merged_df["user_account_no"].unique()
+        # Determine initial transaction_type based on transfer_account
+        merged_df["transaction_type"] = np.where(
+            merged_df["transfer_account"].isin(uuriin_accountuud),
+            "Өөрийн данс хооронд гүйлгээ",
+            "Өөрийн данс хооронд бус гүйлгээ",
+        )
 
-      # Creating the full name by combining first name and last name
-      merged_df['full_name'] = merged_df['first_name'] + ' ' + merged_df['last_name']
+        # Creating the full name by combining first name and last name
+        merged_df["full_name"] = merged_df["first_name"] + " " + merged_df["last_name"]
 
-      # Applying the additional condition to update the 'transaction_type' column
-      merged_df['transaction_type'] = np.where(merged_df['full_name'] == merged_df['transfer_account_name'],
-                                             'Өөрийн данс хооронд гүйлгээ',
-                                             merged_df['transaction_type'])
+        # Applying the additional condition to update the 'transaction_type' column
+        merged_df["transaction_type"] = np.where(
+            merged_df["full_name"] == merged_df["transfer_account_name"],
+            "Өөрийн данс хооронд гүйлгээ",
+            merged_df["transaction_type"],
+        )
 
-    # Dropping the 'full_name' column as it's no longer needed
-      merged_df.drop(columns=['full_name'], inplace=True)
+        # Dropping the 'full_name' column as it's no longer needed
+        merged_df.drop(columns=["full_name"], inplace=True)
 
-      return merged_df
+        return merged_df
 
     removed_duplicates = remove_dawhardsan_guilgee(df)
     adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates)
-    adding_type_2_column['datetime_column'] = adding_type_2_column['datetime_column'].replace('NaT', np.nan)
-    adding_type_2_column = adding_type_2_column.dropna(subset=['datetime_column'])
-    adding_type_2_column['datetime_column'] = adding_type_2_column['datetime_column'].astype(str)
-    adding_type_2_column['user_account_no'] = adding_type_2_column['user_account_no'].astype(int)
-    adding_type_2_column['transfer_account'] = adding_type_2_column['transfer_account'].round().astype(int)
+    adding_type_2_column["datetime_column"] = adding_type_2_column[
+        "datetime_column"
+    ].replace("NaT", np.nan)
+    adding_type_2_column = adding_type_2_column.dropna(subset=["datetime_column"])
+    adding_type_2_column["datetime_column"] = adding_type_2_column[
+        "datetime_column"
+    ].astype(str)
+    adding_type_2_column["user_account_no"] = adding_type_2_column[
+        "user_account_no"
+    ].astype(int)
+    adding_type_2_column["transfer_account"] = (
+        adding_type_2_column["transfer_account"].round().astype(int)
+    )
     df = adding_type_2_column
 
-    income_query = """
-        SELECT * FROM df
-        WHERE type_1 = 'Income'
-    """
-    income = sqldf(income_query)
+    # income_query = """
+    #     SELECT * FROM df
+    #     WHERE type_1 = 'Income'
+    # """
+    # income = sqldf(income_query)
 
     income_delgerengui_query = """SELECT *,
       CASE
@@ -1372,15 +2043,14 @@ def type_2_bolon_danshoorond(df):
     """
     income_delgerengui = sqldf(income_delgerengui_query)
 
-    zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
-    zeeliin_account = sqldf(zeeliin_accounts)
-    print(zeeliin_account)
+    # zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
+    # zeeliin_account = sqldf(zeeliin_accounts)
 
-    expense_query = """
-        SELECT * FROM df
-        WHERE type_1 = 'Expense'
-    """
-    expense = sqldf(expense_query)
+    # expense_query = """
+    #     SELECT * FROM df
+    #     WHERE type_1 = 'Expense'
+    # """
+    # expense = sqldf(expense_query)
 
     expense_delgerengui_query = """SELECT *,
         CASE
@@ -1413,10 +2083,18 @@ def type_2_bolon_danshoorond(df):
     FROM expense"""
     expense_delgerengui = sqldf(expense_delgerengui_query)
 
-    rule_finalised_dataframe = pd.concat([expense_delgerengui, income_delgerengui], ignore_index=True)
-    busad_orlogo = rule_finalised_dataframe[rule_finalised_dataframe['type_2'] == 'Бусад орлого']
-    percentile_97 = busad_orlogo['txn_amount'].quantile(0.99)
-    rule_finalised_dataframe.loc[(rule_finalised_dataframe['type_2'] == 'Бусад орлого') & (rule_finalised_dataframe['txn_amount'] <= percentile_97), 'type_2'] = 'Бизнес орлого'
+    rule_finalised_dataframe = pd.concat(
+        [expense_delgerengui, income_delgerengui], ignore_index=True
+    )
+    busad_orlogo = rule_finalised_dataframe[
+        rule_finalised_dataframe["type_2"] == "Бусад орлого"
+    ]
+    percentile_97 = busad_orlogo["txn_amount"].quantile(0.99)
+    rule_finalised_dataframe.loc[
+        (rule_finalised_dataframe["type_2"] == "Бусад орлого")
+        & (rule_finalised_dataframe["txn_amount"] <= percentile_97),
+        "type_2",
+    ] = "Бизнес орлого"
     return rule_finalised_dataframe
 
 
@@ -1427,47 +2105,8 @@ def run_convertors(pdf_file_paths):
     # Merge results into one big dataframe
     negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
 
-    #type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan ashiglahaa boliloo
-    #merged_df['type_2'] = merged_df.apply(label_type, axis=1)
-    #merged_df['type_2'] = merged_df.apply(update_type, axis=1)
+    # type_2 label fucntionoo buh banknii huulga unshigdaj duussani daraa songogdson deer unshuuldag bwl zgr sanagdsan ashiglahaa boliloo
+    # merged_df['type_2'] = merged_df.apply(label_type, axis=1)
+    # merged_df['type_2'] = merged_df.apply(update_type, axis=1)
     result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
     return result
-
-#   dawtamj table 
-
-
-zardal_dawtamj = """
-SELECT 
-    transfer_account, 
-    MIN(transfer_account_name) AS transfer_account_name, 
-    SUM(txn_amount) AS total_amount, 
-    COUNT(*) AS transaction_frequency
-FROM rule_finalised_dataframe
-WHERE type_1 = 'Expense' 
-    AND transfer_account != 0
-    AND type_2 = 'Дижитал шилжүүлгийн бусад зарлага'
-GROUP BY transfer_account
-HAVING COUNT(*) > 5
-ORDER BY transaction_frequency DESC
-"""
-#
-zardal_dawtamj_table = sqldf(zardal_dawtamj)
-
-
-orlogo_dawtamj = """
-SELECT 
-    transfer_account, 
-    MIN(transfer_account_name) AS transfer_account_name, 
-    SUM(txn_amount) AS total_amount, 
-    COUNT(*) AS transaction_frequency
-FROM rule_finalised_dataframe
-WHERE type_1 = 'Income' 
-    AND transfer_account != 0
-    AND type_2 in ('Бусад орлого', 'Бизнес орлого')
-GROUP BY transfer_account
-HAVING COUNT(*) > 2
-ORDER BY transaction_frequency DESC
-"""
-#
-orlogo_dawtamj_table = sqldf(orlogo_dawtamj)
-orlogo_dawtamj_table
