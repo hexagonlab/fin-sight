@@ -127,8 +127,6 @@ def read_statement(
             income_frequency = crud.get_income_frequency(db, statement_id)
             content["income_frequency"] = jsonable_encoder(income_frequency) or []
 
-            print(f" Length: {len(expense_frequency)}")
-
         return JSONResponse(status_code=200, content=content)
     except Exception as e:
         print(str(e))
