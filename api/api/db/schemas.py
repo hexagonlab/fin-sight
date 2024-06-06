@@ -1,8 +1,10 @@
 from datetime import datetime
 from typing import Optional
+
 from pydantic import BaseModel, field_serializer
 
 # tables
+
 
 class BusinessType(BaseModel):
     id: int
@@ -14,9 +16,10 @@ class BusinessType(BaseModel):
 
     class Config:
         from_attributes = True
-        json_encoders={
+        json_encoders = {
             datetime: lambda v: v.strftime(r"%Y-%m-%d %H:%M"),
         }
+
 
 class TransactionBase(BaseModel):
     txn_date: datetime
@@ -34,8 +37,10 @@ class TransactionBase(BaseModel):
     first_name: Optional[str]
     txn_self: Optional[str]
 
+
 class TransactionCreate(TransactionBase):
     pass
+
 
 class Transaction(TransactionBase):
     id: int
@@ -44,9 +49,10 @@ class Transaction(TransactionBase):
 
     class Config:
         from_attributes = True
-        json_encoders={
+        json_encoders = {
             datetime: lambda v: v.strftime(r"%Y-%m-%d %H:%M"),
         }
+
 
 class StatementBase(BaseModel):
     name: str
@@ -54,8 +60,10 @@ class StatementBase(BaseModel):
     files: list[dict]
     status: str
 
+
 class StatementCreate(StatementBase):
     pass
+
 
 class Statement(StatementBase):
     id: int
@@ -65,12 +73,12 @@ class Statement(StatementBase):
 
     class Config:
         from_attributes = True
-        json_encoders={
+        json_encoders = {
             datetime: lambda v: v.strftime(r"%Y-%m-%d %H:%M"),
         }
 
 
-# views        
+# views
 class BankAccount(BaseModel):
     statement_id: int
     user_id: str
@@ -81,6 +89,7 @@ class BankAccount(BaseModel):
 
     class Config:
         from_attributes = True
+
 
 class LabelSummary(BaseModel):
     user_id: str
@@ -94,6 +103,7 @@ class LabelSummary(BaseModel):
     class Config:
         from_attributes = True
 
+
 class TransactionDateRange(BaseModel):
     user_id: str
     statement_id: int
@@ -102,6 +112,28 @@ class TransactionDateRange(BaseModel):
 
     class Config:
         from_attributes = True
-        json_encoders={
+        json_encoders = {
             datetime: lambda v: v.strftime(r"%Y-%m-%d %H:%M"),
         }
+
+
+class ExpenseFrequency(BaseModel):
+    statement_id: int
+    transfer_acc_no: Optional[str]
+    transfer_acc_name: Optional[str]
+    total_amount: Optional[float]
+    transaction_frequency: Optional[int]
+
+    class Config:
+        from_attributes = True
+
+
+class IncomeFrequency(BaseModel):
+    statement_id: int
+    transfer_acc_no: Optional[str]
+    transfer_acc_name: Optional[str]
+    total_amount: Optional[float]
+    transaction_frequency: Optional[int]
+
+    class Config:
+        from_attributes = True

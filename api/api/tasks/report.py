@@ -1,17 +1,19 @@
 import math
 from typing import List
-from fastapi import UploadFile
-import numpy as np
 
+import numpy as np
+from fastapi import UploadFile
+from sqlalchemy.orm import Session
+
+from api.db.crud import (create_statement, create_transactions,
+                         update_statement_status)
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
-from sqlalchemy.orm import Session
-from api.db.crud import create_statement, create_transactions, update_statement_status
+
 
 def process_report(files: List[UploadFile], name: str, business_type: str, statement_id: id, db: Session):
-    
     print("Processing report...")
 
     try:
@@ -19,29 +21,30 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
 
         df = run_convertors(pdf_files)
         # replace df columns with the correct column names
-        df = df.rename(columns={
-            "datetime_column": "txn_date",
-            "description": "txn_description",
-            "txn_amount": "txn_amount",
-            "transaction_type": "txn_self",
-            "type_1": "txn_type",
-            "type_2": "txn_label",
-            "balance": "balance",
-            "transfer_account": "transfer_acc_no",
-            "transfer_account_name": "transfer_acc_name",
-            "branch_no": "branch_no",
-            "bank_name": "bank",
-            "user_account_no": "user_account_no",
-            "last_name": "last_name",
-            "first_name": "first_name"
-        })
+        df = df.rename(
+            columns={
+                "datetime_column": "txn_date",
+                "description": "txn_description",
+                "txn_amount": "txn_amount",
+                "transaction_type": "txn_self",
+                "type_1": "txn_type",
+                "type_2": "txn_label",
+                "balance": "balance",
+                "transfer_account": "transfer_acc_no",
+                "transfer_account_name": "transfer_acc_name",
+                "branch_no": "branch_no",
+                "bank_name": "bank",
+                "user_account_no": "user_account_no",
+                "last_name": "last_name",
+                "first_name": "first_name",
+            }
+        )
 
         df = df.assign(statement_id=statement_id)
         df["transfer_acc_no"] = df["transfer_acc_no"].astype(str)
         df["branch_no"] = df["branch_no"].astype(str)
         df["user_account_no"] = df["user_account_no"].astype(str)
-        
-        list_df = np.array_split(df, math.ceil(len(df)/ 1000))
+        list_df = np.array_split(df, math.ceil(len(df) / 1000))
 
         counter = 0
         for d in list_df:
@@ -50,7 +53,6 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
             print(f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions")
             counter += len(d)
 
-        
         update_statement_status(db, statement_id, "PROCESSED")
         print(f"Succesfully updated statement. ID: {statement_id}")
 
@@ -60,7 +62,7 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
         print(str(e))
         update_statement_status(db, statement_id, "FAILED")
         print(f"Failed to process report: {name} - {business_type}")
-        
+
     return
 
 
@@ -85,8 +87,10 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
         jsonb_files.append(tmp)
 
     if len(username_set) != 1:
-        raise Exception("Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу")
-    
+        raise Exception(
+            "Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу"
+        )
+
     insert_data = {
         "name": name,
         "business_type": business_type,
@@ -99,7 +103,6 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
     new_statement = create_statement(db, statement_data, user_uuid)
 
     print(f"Succesfully inserted statement. ID: {new_statement.id}")
-    
     print(f"Report created: {name} - {business_type}")
 
     return new_statement.id

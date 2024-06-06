@@ -77,51 +77,57 @@ def read_statements(
         )
 
 
-@app.get("/statement/{statement_id}")
+@app.get("/statement/{statement_id}/{slug}")
 def read_statement(
     token_data: Annotated[dict, Depends(valid_access_token)],
     statement_id: int,
+    slug: str,
     db: Session = Depends(get_db),
 ):
     user_id = token_data["sub"]
-    content = {
-        "statement": None,
-        "expenses": [],
-        "incomes": [],
-        "transaction_date_range": None,
-        "bank_accounts": [],
-    }
-
+    content = None
     try:
-        statement = crud.get_statement(db, statement_id, user_id)
+        if slug == "statement":
+            content = {
+                "statement": None
+            }
+            statement = crud.get_statement(db, statement_id, user_id)
+            if statement:
+                content["statement"] = jsonable_encoder(statement)
+        elif slug == "label_summary":
+            content = {
+                "expenses": [],
+                "incomes": []
+            }
+            expenses = crud.get_label_summary_by_txn_type(db, user_id, statement_id, "Expense")
+            content["expenses"] = jsonable_encoder(expenses) or []
+            incomes = crud.get_label_summary_by_txn_type(db, user_id, statement_id, "Income")
+            content["incomes"] = jsonable_encoder(incomes) or []
+        elif slug == "transaction_date_range":
+            content = {
+                "transaction_date_range": None
+            }
+            transaction_date_range = crud.get_transaction_date_range(db, user_id, statement_id)
 
-        if statement:
-            content["statement"] = jsonable_encoder(statement)
+            if transaction_date_range:
+                content["transaction_date_range"] = jsonable_encoder(transaction_date_range)
+        elif slug == "bank_accounts":
+            content = {
+                "bank_accounts": []
+            }
+            bank_accounts = crud.get_bank_accounts(db, user_id, statement_id, skip=0, limit=100)
+            content["bank_accounts"] = jsonable_encoder(bank_accounts) or []
+        elif slug == "frequency":
+            content = {
+                "expense_frequency": [],
+                "income_frequency": []
+            }
+            expense_frequency = crud.get_expense_frequency(db, statement_id)
+            content["expense_frequency"] = jsonable_encoder(expense_frequency) or []
+            income_frequency = crud.get_income_frequency(db, statement_id)
+            content["income_frequency"] = jsonable_encoder(income_frequency) or []
 
-        expenses = crud.get_label_summary_by_txn_type(
-            db, user_id, statement_id, "Expense"
-        )
-
-        content["expenses"] = jsonable_encoder(expenses) or []
-
-        incomes = crud.get_label_summary_by_txn_type(
-            db, user_id, statement_id, "Income"
-        )
-
-        content["incomes"] = jsonable_encoder(incomes) or []
-
-        transaction_date_range = crud.get_transaction_date_range(
-            db, user_id, statement_id
-        )
-
-        if transaction_date_range:
-            content["transaction_date_range"] = jsonable_encoder(transaction_date_range)
-
-        bank_accounts = crud.get_bank_accounts(
-            db, user_id, statement_id, skip=0, limit=100
-        )
-
-        content["bank_accounts"] = jsonable_encoder(bank_accounts) or []
+            print(f" Length: {len(expense_frequency)}")
 
         return JSONResponse(status_code=200, content=content)
     except Exception as e:

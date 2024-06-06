@@ -1,7 +1,8 @@
 'use server'
 
-import { GetStatementResponseSchema, ListStatementResponseSchema } from "../validations"
+import { BankAccountSchema, FrequencySchema, LabelSummarySchema, ListStatementResponseSchema, StatementSchema, TxnDateRangeSchema } from "../validations"
 import { revalidatePath } from "next/cache"
+import { z } from 'zod'
 import { auth } from "@/auth"
 
 export const analyzeStatement = async (formData: FormData) => {
@@ -36,10 +37,10 @@ export const analyzeStatement = async (formData: FormData) => {
     }
 }
 
-export const getStatement = async (id: number) => {
+export const getStatement = async (id: number, slug: string) => {
 
     const session = await auth()
-    const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}`, {
+    const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}/${slug}`, {
         headers: {
             'Authorization': `Bearer ${session?.user.access_token}`
         },
@@ -48,6 +49,8 @@ export const getStatement = async (id: number) => {
     )
     const data = await res.json();
 
+    console.log(data)
+
     if (!res.ok) {
         return {
             data: data,
@@ -55,17 +58,54 @@ export const getStatement = async (id: number) => {
         }
     }
 
-  
+    if (slug == 'statement') {
+        return {
+            data: z.object({
+                statement: StatementSchema
+            }).parse(data),
+            error: null
+        }
+    } else if (slug == 'label_summary') {
+        return {
+            data: z.object({
+                expenses: z.array(LabelSummarySchema),
+                incomes: z.array(LabelSummarySchema),
+            }).parse(data),
+            error: null
+        }
+    } else if (slug == 'transaction_date_range') {
+        return {
+            data: z.object({
+                transaction_date_range: TxnDateRangeSchema.optional(),
+            }).parse(data),
+            error: null
+        }
+    } else if (slug == 'bank_accounts') {
+        return {
+            data: z.object({
+                bank_accounts: z.array(BankAccountSchema).default([]),
+            }).parse(data),
+            error: null
+        }
+    } else if (slug == 'frequency') {
+        return {
+            data: z.object({
+                expense_frequency: z.array(FrequencySchema).default([]),
+                income_frequency: z.array(FrequencySchema).default([]),
+            }).parse(data),
+            error: null
+        }
+    }
 
     return {
-        data: GetStatementResponseSchema.parse(data),
-        error: null
+        data: null,
+        error: 'wrong slug or empty'
     }
 }
 
 export const getStatements = async () => {
     const session = await auth()
-    
+
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
             'Authorization': `Bearer ${session?.user.access_token}`

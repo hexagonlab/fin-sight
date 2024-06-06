@@ -33,6 +33,7 @@ psycopg2 = "^2.9.9"
 flake8 = "^7.0.0"
 mypy = "^1.9.0"
 black = "^24.4.0"
+flake8-unused-arguments = "^0.0.13"
 
 [build-system]
 requires = ["poetry-core"]

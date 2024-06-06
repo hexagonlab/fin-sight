@@ -93,12 +93,21 @@ export const LabelSummarySchema = z.object({
     txn_year: z.number(),
 })
 
+export const FrequencySchema = z.object({
+    transfer_acc_no: z.string(),
+    transfer_acc_name: z.string(),
+    total_amount: z.number(),
+    transaction_frequency: z.number()
+})
+
 export const GetStatementResponseSchema = z.object({
     statement: StatementSchema,
     expenses: z.array(LabelSummarySchema).default([]),
     incomes: z.array(LabelSummarySchema).default([]),
     transaction_date_range: TxnDateRangeSchema.optional(),
     bank_accounts: z.array(BankAccountSchema).default([]),
+    expense_frequency: z.array(FrequencySchema).default([]),
+    income_frequency: z.array(FrequencySchema).default([]),
 })
 
 export const BusinessTypeSchema = z.object({
@@ -123,3 +132,6 @@ export type TxnDateRange = z.infer<typeof TxnDateRangeSchema>
 export type BankAccount = z.infer<typeof BankAccountSchema>
 export type StatementFile = z.infer<typeof StatementFileSchema>
 export type BusinessType = z.infer<typeof BusinessTypeSchema>
+export type Frequency = z.infer<typeof FrequencySchema>
+export type IncomeFrequency = z.infer<typeof FrequencySchema>
+export type ExpenseFrequency = z.infer<typeof FrequencySchema>
