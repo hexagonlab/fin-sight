@@ -50,5 +50,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       session.user.access_token = token.access_token as string
       return session
     }
-  }
+  },
+  trustHost: true
 })
