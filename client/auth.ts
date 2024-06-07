@@ -30,29 +30,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     token: `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`,
     userinfo: `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/userinfo`,
   })],
-  callbacks: {
-    jwt({ token, user, profile, account }) {
-      if (account && account.access_token) {
-        token.access_token = account.access_token
-      }
-      if (profile && profile.group_membership) {
-        token.group_membership = profile.group_membership
-      }
-      if (user && user.id) { // User is available during sign-in
-        token.id = user.id
-      }
-      return token
-    },
-    session({ session, token }) {
-      session.user.id = token.sub as string ?? ''
-      session.user.group_membership = token.group_membership as string[] ?? []
-      session.user.access_token = token.access_token as string ?? ''
+  // callbacks: {
+  //   jwt({ token, user, profile, account }) {
+  //     if (account && account.access_token) {
+  //       token.access_token = account.access_token
+  //     }
+  //     if (profile && profile.group_membership) {
+  //       token.group_membership = profile.group_membership
+  //     }
+  //     if (user && user.id) { // User is available during sign-in
+  //       token.id = user.id
+  //     }
+  //     return token
+  //   },
+  //   session({ session, token }) {
+  //     session.user.id = token.sub as string ?? ''
+  //     session.user.group_membership = token.group_membership as string[] ?? []
+  //     session.user.access_token = token.access_token as string ?? ''
 
-      console.log("Session: ")
-      console.log(session)
-      return session
-    }
-  },
+  //     console.log("Session: ")
+  //     console.log(session)
+  //     return session
+  //   }
+  // },
   trustHost: true,
   debug: true,
   logger: {
