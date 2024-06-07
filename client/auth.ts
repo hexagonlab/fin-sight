@@ -25,11 +25,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     clientId: process.env.AUTH_KEYCLOAK_ID,
     clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
     issuer: process.env.AUTH_KEYCLOAK_ISSUER,
-    authorization: {
-      params: {
-        scope: 'openid profile email'
-      }
-    },
   })],
   callbacks: {
     jwt({ token, user, profile, account }) {
@@ -52,4 +47,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }
   },
   trustHost: true,
+  debug: true,
+  logger: {
+    error(code, ...message) {
+      console.error(`NEXAUTH - ${code}`, message)
+    },
+    warn(code, ...message) {
+      console.warn(`NEXAUTH - ${code}`, message)
+    },
+    debug(code, ...message) {
+      console.debug(`NEXAUTH - ${code}`, message)
+    },
+  },
 })
