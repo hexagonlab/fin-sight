@@ -25,6 +25,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     clientId: process.env.AUTH_KEYCLOAK_ID,
     clientSecret: process.env.AUTH_KEYCLOAK_SECRET,
     issuer: process.env.AUTH_KEYCLOAK_ISSUER,
+    authorization: `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/auth`,
+    wellKnown: `${process.env.AUTH_KEYCLOAK_ISSUER}/.well-known/openid-configuration`,
+    token: `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/token`,
+    userinfo: `${process.env.AUTH_KEYCLOAK_ISSUER}/protocol/openid-connect/userinfo`,
   })],
   callbacks: {
     jwt({ token, user, profile, account }) {
