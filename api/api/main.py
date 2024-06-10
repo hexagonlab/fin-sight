@@ -1,7 +1,8 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, UploadFile
+from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
+                     UploadFile)
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -12,6 +13,8 @@ from api.db import crud, models
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
 from api.utils.statement.validations import validate_pdf
+
+from .auth.jwt import JWTBearer
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -37,12 +40,12 @@ def get_db():
         db.close()
 
 
-@app.get("/business-types")
+@app.get("/business-types", dependencies=[Depends(JWTBearer())])
 def read_business_types(
-    token_data: Annotated[dict, Depends(valid_access_token)],
+    request: Request,
     db: Session = Depends(get_db),
 ):
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
 
     print(f"user_id {user_id}")
 
@@ -58,12 +61,12 @@ def read_business_types(
         )
 
 
-@app.get("/statement")
+@app.get("/statement", dependencies=[Depends(JWTBearer())])
 def read_statements(
-    token_data: Annotated[dict, Depends(valid_access_token)],
+    request: Request,
     db: Session = Depends(get_db),
 ):
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
 
     try:
 
@@ -77,14 +80,14 @@ def read_statements(
         )
 
 
-@app.get("/statement/{statement_id}/{slug}")
+@app.get("/statement/{statement_id}/{slug}", dependencies=[Depends(JWTBearer())])
 def read_statement(
-    token_data: Annotated[dict, Depends(valid_access_token)],
+    request: Request,
     statement_id: int,
     slug: str,
     db: Session = Depends(get_db),
 ):
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
     content = None
     try:
         if slug == "statement":
@@ -136,13 +139,13 @@ def read_statement(
         )
 
 
-@app.delete("/statement/{statement_id}")
+@app.delete("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
 def delete_statement(
-    token_data: Annotated[dict, Depends(valid_access_token)],
+    request: Request,
     statement_id: int,
     db: Session = Depends(get_db),
 ):
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
 
     try:
         result = crud.delete_statement(db, statement_id, user_id)
@@ -161,11 +164,11 @@ def delete_statement(
         )
 
 
-@app.post("/validate")
+@app.post("/validate", dependencies=[Depends(JWTBearer())])
 def validate_statement(
-    token_data: Annotated[dict, Depends(valid_access_token)], file: UploadFile
+    request: Request, file: UploadFile
 ):
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
     print(f"user_id {user_id}")
     try:
         res = validate_pdf(file)
@@ -179,9 +182,9 @@ def validate_statement(
         )
 
 
-@app.post("/report")
+@app.post("/report", dependencies=[Depends(JWTBearer())])
 def generate(
-    token_data: Annotated[dict, Depends(valid_access_token)],
+    request: Request,
     files: List[UploadFile],
     name: Annotated[str, Form()],
     businessType: Annotated[str, Form()],
@@ -189,7 +192,7 @@ def generate(
     db: Session = Depends(get_db),
 ):
 
-    user_id = token_data["sub"]
+    user_id = request.state.user["uuid"]
     try:
         statement_id = create_report(files, name, businessType, user_id, db)
 

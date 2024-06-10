@@ -45,11 +45,10 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
         const formData = new FormData();
         formData.set('file', values.file[0]);
 
-        validateFile(formData).then(({data, error}) => {
-            console.log({data, error})
+        validateFile(formData).then(({ data, error }) => {
             if (error) {
                 toast.error('Процесс хийх боломжгүй файл байна!')
-            } else{
+            } else {
                 if (data.valid) {
                     const tmp: FType = {
                         fileObject: values.file[0],
@@ -69,8 +68,8 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
             setLoading(false)
         })
 
-        
-        
+
+
     }
 
     return (
@@ -103,9 +102,9 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                 </FormItem>
                             )}
                         />
-                        
+
                         <Button type="submit" loading={loading} className="rounded-3xl px-8 py-5 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
-                        
+
                     </form>
                 </Form>
             </div>

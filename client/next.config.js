@@ -1,10 +1,4 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  experimental: {
-    serverActions: {
-      allowedOrigins: ["myscore.mn", "*.myscore.mn"],
-    },
-  },
-};
+const nextConfig = {};
 
 module.exports = nextConfig;

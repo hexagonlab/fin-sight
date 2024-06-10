@@ -2,18 +2,18 @@
 
 import { BankAccountSchema, FrequencySchema, LabelSummarySchema, ListStatementResponseSchema, StatementSchema, TxnDateRangeSchema } from "../validations"
 import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers"
 import { z } from 'zod'
-import { auth } from "@/auth"
 
 export const analyzeStatement = async (formData: FormData) => {
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const bank = formData.get('bank')
 
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${bank}`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'POST',
         body: formData,
@@ -39,17 +39,15 @@ export const analyzeStatement = async (formData: FormData) => {
 
 export const getStatement = async (id: number, slug: string) => {
 
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}/${slug}`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'GET',
     }
     )
     const data = await res.json();
-
-    console.log(data)
 
     if (!res.ok) {
         return {
@@ -104,11 +102,11 @@ export const getStatement = async (id: number, slug: string) => {
 }
 
 export const getStatements = async () => {
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'GET',
         cache: 'no-store',
@@ -129,11 +127,11 @@ export const getStatements = async () => {
 }
 
 export const validateFile = async (formData: FormData) => {
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/validate`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'POST',
         body: formData,
@@ -158,11 +156,11 @@ export const validateFile = async (formData: FormData) => {
 }
 
 export const generateReport = async (formData: FormData) => {
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/report`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'POST',
         body: formData,
@@ -188,10 +186,10 @@ export const generateReport = async (formData: FormData) => {
 
 export const deleteStatement = async (id: number) => {
 
-    const session = await auth()
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}`, {
         headers: {
-            'Authorization': `Bearer ${session?.user.access_token}`
+            'Authorization': `Bearer ${authCookie}`
         },
         method: 'DELETE',
         cache: 'no-store',

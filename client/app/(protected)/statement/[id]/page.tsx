@@ -8,8 +8,17 @@ import Overview from "../_components/overview";
 import InfoCard from "../_components/info-card";
 import { DataTable } from "../_components/txn-data-table/data-table";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { redirect } from "next/navigation";
+import { createClient } from "@/utils/supabase/server";
 
 export default async function ProtectedPage({ params: { id } }: { params: { id: number } }) {
+  const supabase = createClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return redirect("/login");
+  }
 
   const { data: statementData } = await getStatement(id, 'statement');
   const { data: labelSummaryData } = await getStatement(id, 'label_summary');
