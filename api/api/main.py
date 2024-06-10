@@ -8,7 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
-from api.auth.oauth2 import valid_access_token
 from api.db import crud, models
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
