@@ -1,7 +1,8 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
+from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
+                     UploadFile)
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -35,6 +36,7 @@ app = FastAPI(
     title="Finsight - Дансны хуулгын анализ",
     description="Хиймэл оюунд суурилсан дансны хуулга анализ хийх систем",
     openapi_tags=tags_metadata,
+    root_path_in_servers=False,
 )
 
 app.add_middleware(
