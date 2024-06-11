@@ -5,7 +5,7 @@ run:
 	uvicorn api.main:app --reload --port 8081
 
 run-car:
-	uvicorn car.main:app --reload --port 8083	
+	uvicorn car.main:app --reload --port 8082	
 
 deploy:
 	git pull
@@ -21,7 +21,7 @@ start:
 	pm2 start "uvicorn api.main:app --port 8081" --name back
 
 start-car:
-	pm2 start "uvicorn car.main:app --port 8081" --name back	
+	pm2 start "uvicorn car.main:app --port 8082" --name car
 	
 stop:
 	pm2 stop back
@@ -33,4 +33,4 @@ restart:
 	pm2 restart back
 
 restart-car:
-	pm2 restart back
+	pm2 restart car
