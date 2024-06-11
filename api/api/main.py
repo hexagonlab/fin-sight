@@ -1,17 +1,16 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
-                     UploadFile)
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
-from api.db import crud, models
+from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
-from api.utils.statement.validations import validate_pdf
+from api.utils.statement.validations import StatementValidationResponse, validate_pdf
 
 from .auth.jwt import JWTBearer
 
@@ -61,6 +60,7 @@ def get_db():
     dependencies=[Depends(JWTBearer())],
     tags=["common"],
     name="Бизнессийн төрлүүд татах",
+    response_model=List[schemas.BusinessType],
 )
 def read_business_types(
     request: Request,
@@ -87,6 +87,7 @@ def read_business_types(
     dependencies=[Depends(JWTBearer())],
     tags=["statement"],
     name="Тайлангийн жагсаалт",
+    response_model=List[schemas.Statement],
 )
 def read_statements(
     request: Request,
@@ -174,6 +175,7 @@ def read_statement(
     dependencies=[Depends(JWTBearer())],
     tags=["statement"],
     name="Тайлан устгах",
+    response_model=dto.StatementDeleteOut,
 )
 def delete_statement(
     request: Request,
@@ -204,6 +206,7 @@ def delete_statement(
     dependencies=[Depends(JWTBearer())],
     tags=["statement"],
     name="Хуулга баталгаажуулах",
+    response_model=StatementValidationResponse,
 )
 def validate_statement(request: Request, file: UploadFile):
     user_id = request.state.user["uuid"]
@@ -225,6 +228,7 @@ def validate_statement(request: Request, file: UploadFile):
     dependencies=[Depends(JWTBearer())],
     tags=["report"],
     name="Тайлан үүсгэх",
+    response_model=dto.ReportOut,
 )
 def generate_report(
     request: Request,
