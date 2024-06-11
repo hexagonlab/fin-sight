@@ -21,7 +21,7 @@ start:
 	pm2 start "uvicorn api.main:app --port 8081" --name back
 
 start-car:
-	pm2 start "uvicorn car.main:app --root-path /v2/ --port 8082" --name car
+	pm2 start "uvicorn car.main:app --root-path /v2 --port 8082" --name car
 	
 stop:
 	pm2 stop back
