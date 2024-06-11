@@ -65,7 +65,7 @@ async def lifespan(_: FastAPI):
     await FastAPILimiter.close()
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, title="Finsight - Автомашины үнэлгээ", description="Хиймэл оюунд суурилсан автомашины үнэлгээний систем" )
 
 # CORS middleware
 app.add_middleware(
@@ -85,13 +85,13 @@ def get_db():
         db.close()
 
 
-@app.get("/ping", dependencies=[Depends(RateLimiter(times=10, seconds=60))])
+@app.get("/ping", dependencies=[Depends(RateLimiter(times=10, seconds=60))], tags=["check ping"], include_in_schema=False)
 def read_root(user: Annotated[models.User, Depends(validate_user)]):
 
     return {"message": f"pong {user.name}"}
 
 
-@app.post("/predict", response_model=VehicleOutputData)
+@app.post("/predict", response_model=VehicleOutputData, tags=["Үнэлгээ"])
 async def predict(
     data: VehicleInputData,
     request: Request,
