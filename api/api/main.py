@@ -1,7 +1,8 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
+from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
+                     UploadFile)
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -10,7 +11,8 @@ from starlette.responses import JSONResponse
 from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
-from api.utils.statement.validations import StatementValidationResponse, validate_pdf
+from api.utils.statement.validations import (StatementValidationResponse,
+                                             validate_pdf)
 
 from .auth.jwt import JWTBearer
 
@@ -19,15 +21,15 @@ models.Base.metadata.create_all(bind=engine)
 tags_metadata = [
     {
         "name": "common",
-        "description": "Дансны хуулгатай холбоотой үйлдлүүд",
+        "description": "Түгээмэл үйлдлүүд",
     },
     {
         "name": "statement",
         "description": "Дансны хуулгатай холбоотой үйлдлүүд",
     },
     {
-        "name": "statement",
-        "description": "Дансны хуулгатай холбоотой үйлдлүүд",
+        "name": "report",
+        "description": "Тайлантай холбоотой үйлдлүүд",
     },
 ]
 
@@ -85,7 +87,7 @@ def read_business_types(
 @app.get(
     "/statement",
     dependencies=[Depends(JWTBearer())],
-    tags=["statement"],
+    tags=["report"],
     name="Тайлангийн жагсаалт",
     response_model=List[schemas.Statement],
 )
@@ -110,7 +112,7 @@ def read_statements(
 @app.get(
     "/statement/{statement_id}/{slug}",
     dependencies=[Depends(JWTBearer())],
-    tags=["statement"],
+    tags=["report"],
     name="Тайлангийн задаргаа",
 )
 def read_statement(
@@ -173,7 +175,7 @@ def read_statement(
 @app.delete(
     "/statement/{statement_id}",
     dependencies=[Depends(JWTBearer())],
-    tags=["statement"],
+    tags=["report"],
     name="Тайлан устгах",
     response_model=dto.StatementDeleteOut,
 )
