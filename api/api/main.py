@@ -1,8 +1,7 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
-                     UploadFile)
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -17,14 +16,30 @@ from .auth.jwt import JWTBearer
 
 models.Base.metadata.create_all(bind=engine)
 
+tags_metadata = [
+    {
+        "name": "common",
+        "description": "Дансны хуулгатай холбоотой үйлдлүүд",
+    },
+    {
+        "name": "statement",
+        "description": "Дансны хуулгатай холбоотой үйлдлүүд",
+    },
+    {
+        "name": "statement",
+        "description": "Дансны хуулгатай холбоотой үйлдлүүд",
+    },
+]
 
-app = FastAPI()
-
-origins = ["*"]
+app = FastAPI(
+    title="Finsight - Дансны хуулгын анализ",
+    description="Хиймэл оюунд суурилсан дансны хуулга анализ хийх систем",
+    openapi_tags=tags_metadata,
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -39,7 +54,12 @@ def get_db():
         db.close()
 
 
-@app.get("/business-types", dependencies=[Depends(JWTBearer())])
+@app.get(
+    "/business-types",
+    dependencies=[Depends(JWTBearer())],
+    tags=["common"],
+    name="Бизнессийн төрлүүд татах",
+)
 def read_business_types(
     request: Request,
     db: Session = Depends(get_db),
@@ -60,7 +80,12 @@ def read_business_types(
         )
 
 
-@app.get("/statement", dependencies=[Depends(JWTBearer())])
+@app.get(
+    "/statement",
+    dependencies=[Depends(JWTBearer())],
+    tags=["statement"],
+    name="Тайлангийн жагсаалт",
+)
 def read_statements(
     request: Request,
     db: Session = Depends(get_db),
@@ -79,51 +104,55 @@ def read_statements(
         )
 
 
-@app.get("/statement/{statement_id}/{slug}", dependencies=[Depends(JWTBearer())])
+@app.get(
+    "/statement/{statement_id}/{slug}",
+    dependencies=[Depends(JWTBearer())],
+    tags=["statement"],
+    name="Тайлангийн задаргаа",
+)
 def read_statement(
     request: Request,
     statement_id: int,
-    slug: str,
+    slug: models.StatementSlug,
     db: Session = Depends(get_db),
 ):
     user_id = request.state.user["uuid"]
     content = None
+
     try:
-        if slug == "statement":
-            content = {
-                "statement": None
-            }
+        if slug == models.StatementSlug.statement:
+            content = {"statement": None}
             statement = crud.get_statement(db, statement_id, user_id)
             if statement:
                 content["statement"] = jsonable_encoder(statement)
-        elif slug == "label_summary":
-            content = {
-                "expenses": [],
-                "incomes": []
-            }
-            expenses = crud.get_label_summary_by_txn_type(db, user_id, statement_id, "Expense")
+        elif slug == models.StatementSlug.label_summary:
+            content = {"expenses": [], "incomes": []}
+            expenses = crud.get_label_summary_by_txn_type(
+                db, user_id, statement_id, "Expense"
+            )
             content["expenses"] = jsonable_encoder(expenses) or []
-            incomes = crud.get_label_summary_by_txn_type(db, user_id, statement_id, "Income")
+            incomes = crud.get_label_summary_by_txn_type(
+                db, user_id, statement_id, "Income"
+            )
             content["incomes"] = jsonable_encoder(incomes) or []
-        elif slug == "transaction_date_range":
-            content = {
-                "transaction_date_range": None
-            }
-            transaction_date_range = crud.get_transaction_date_range(db, user_id, statement_id)
+        elif slug == models.StatementSlug.transaction_date_range:
+            content = {"transaction_date_range": None}
+            transaction_date_range = crud.get_transaction_date_range(
+                db, user_id, statement_id
+            )
 
             if transaction_date_range:
-                content["transaction_date_range"] = jsonable_encoder(transaction_date_range)
-        elif slug == "bank_accounts":
-            content = {
-                "bank_accounts": []
-            }
-            bank_accounts = crud.get_bank_accounts(db, user_id, statement_id, skip=0, limit=100)
+                content["transaction_date_range"] = jsonable_encoder(
+                    transaction_date_range
+                )
+        elif slug == models.StatementSlug.bank_accounts:
+            content = {"bank_accounts": []}
+            bank_accounts = crud.get_bank_accounts(
+                db, user_id, statement_id, skip=0, limit=100
+            )
             content["bank_accounts"] = jsonable_encoder(bank_accounts) or []
-        elif slug == "frequency":
-            content = {
-                "expense_frequency": [],
-                "income_frequency": []
-            }
+        elif slug == models.StatementSlug.frequency:
+            content = {"expense_frequency": [], "income_frequency": []}
             expense_frequency = crud.get_expense_frequency(db, statement_id)
             content["expense_frequency"] = jsonable_encoder(expense_frequency) or []
             income_frequency = crud.get_income_frequency(db, statement_id)
@@ -138,7 +167,12 @@ def read_statement(
         )
 
 
-@app.delete("/statement/{statement_id}", dependencies=[Depends(JWTBearer())])
+@app.delete(
+    "/statement/{statement_id}",
+    dependencies=[Depends(JWTBearer())],
+    tags=["statement"],
+    name="Тайлан устгах",
+)
 def delete_statement(
     request: Request,
     statement_id: int,
@@ -163,10 +197,13 @@ def delete_statement(
         )
 
 
-@app.post("/validate", dependencies=[Depends(JWTBearer())])
-def validate_statement(
-    request: Request, file: UploadFile
-):
+@app.post(
+    "/validate",
+    dependencies=[Depends(JWTBearer())],
+    tags=["statement"],
+    name="Хуулга баталгаажуулах",
+)
+def validate_statement(request: Request, file: UploadFile):
     user_id = request.state.user["uuid"]
     print(f"user_id {user_id}")
     try:
@@ -181,8 +218,13 @@ def validate_statement(
         )
 
 
-@app.post("/report", dependencies=[Depends(JWTBearer())])
-def generate(
+@app.post(
+    "/report",
+    dependencies=[Depends(JWTBearer())],
+    tags=["report"],
+    name="Тайлан үүсгэх",
+)
+def generate_report(
     request: Request,
     files: List[UploadFile],
     name: Annotated[str, Form()],

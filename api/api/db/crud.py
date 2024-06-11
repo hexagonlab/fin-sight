@@ -120,9 +120,7 @@ def get_transaction_date_range(db: Session, user_id: str, statement_id: int):
 def get_expense_frequency(db: Session, statement_id: int):
     return (
         db.query(models.ExpenseFrequency)
-        .filter(
-            models.ExpenseFrequency.statement_id == statement_id
-        )
+        .filter(models.ExpenseFrequency.statement_id == statement_id)
         .order_by(models.ExpenseFrequency.transaction_frequency.desc())
         .all()
     )
@@ -131,9 +129,7 @@ def get_expense_frequency(db: Session, statement_id: int):
 def get_income_frequency(db: Session, statement_id: int):
     return (
         db.query(models.IncomeFrequency)
-        .filter(
-            models.IncomeFrequency.statement_id == statement_id
-        )
+        .filter(models.IncomeFrequency.statement_id == statement_id)
         .order_by(models.IncomeFrequency.transaction_frequency.desc())
         .all()
     )

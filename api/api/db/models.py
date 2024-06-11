@@ -1,8 +1,16 @@
 import datetime
 from enum import Enum
 
-from sqlalchemy import (TIMESTAMP, UUID, Boolean, Column, Float, ForeignKey,
-                        Integer, String)
+from sqlalchemy import (
+    TIMESTAMP,
+    UUID,
+    Boolean,
+    Column,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
@@ -15,6 +23,14 @@ class BankEnum(str, Enum):
     tdb = "tdb"
     xac = "xac"
     golomt = "golomt"
+
+
+class StatementSlug(str, Enum):
+    statement = "statement"
+    label_summary = "label_summary"
+    transaction_date_range = "transaction_date_range"
+    bank_accounts = "bank_accounts"
+    frequency = "frequency"
 
 
 class BusinessType(Base):

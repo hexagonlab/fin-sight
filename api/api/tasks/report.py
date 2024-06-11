@@ -5,15 +5,20 @@ import numpy as np
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
-from api.db.crud import (create_statement, create_transactions,
-                         update_statement_status)
+from api.db.crud import create_statement, create_transactions, update_statement_status
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
 
 
-def process_report(files: List[UploadFile], name: str, business_type: str, statement_id: id, db: Session):
+def process_report(
+    files: List[UploadFile],
+    name: str,
+    business_type: str,
+    statement_id: id,
+    db: Session,
+):
     print("Processing report...")
 
     try:
@@ -48,9 +53,13 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
 
         counter = 0
         for d in list_df:
-            transaction_data = [TransactionCreate(**x) for x in d.to_dict(orient='records')]
+            transaction_data = [
+                TransactionCreate(**x) for x in d.to_dict(orient="records")
+            ]
             create_transactions(db, transaction_data, statement_id)
-            print(f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions")
+            print(
+                f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions"
+            )
             counter += len(d)
 
         update_statement_status(db, statement_id, "PROCESSED")
@@ -66,7 +75,9 @@ def process_report(files: List[UploadFile], name: str, business_type: str, state
     return
 
 
-def create_report(files: List[UploadFile], name: str, business_type: str, user_uuid: str, db: Session):
+def create_report(
+    files: List[UploadFile], name: str, business_type: str, user_uuid: str, db: Session
+):
 
     print("Creating report...")
 
@@ -95,7 +106,7 @@ def create_report(files: List[UploadFile], name: str, business_type: str, user_u
         "name": name,
         "business_type": business_type,
         "status": "PROCESSING",
-        "files": jsonb_files
+        "files": jsonb_files,
     }
 
     statement_data = StatementCreate(**insert_data)

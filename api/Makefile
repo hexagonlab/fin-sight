@@ -18,7 +18,7 @@ deploy-car:
 	pm2 restart car
 
 start:
-	pm2 start "uvicorn api.main:app --port 8081" --name back
+	pm2 start "uvicorn api.main:app --root-path /v1 --port 8081" --name back
 
 start-car:
 	pm2 start "uvicorn car.main:app --port 8082" --name car
