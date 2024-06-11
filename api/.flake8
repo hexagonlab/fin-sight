@@ -2,6 +2,7 @@
 extend-ignore = 
     E203
     E501
+    U101
 exclude =
     .git,
     __pycache__,
