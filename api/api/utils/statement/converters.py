@@ -1968,9 +1968,7 @@ def categorize_and_convert(pdf_file_paths):
 
 
 def type_2_bolon_danshoorond(df):
-    def remove_dawhardsan_guilgee(df):
-        cleaned_df = df.drop_duplicates()
-        return cleaned_df
+
 
     def dans_hoorond_guilgee_ylgah(merged_df):
         uuriin_accountuud = merged_df["user_account_no"].unique()
@@ -1996,7 +1994,9 @@ def type_2_bolon_danshoorond(df):
 
         return merged_df
 
-    removed_duplicates = remove_dawhardsan_guilgee(df)
+    
+    df['balance'] = df['balance'].round(1)
+    removed_duplicates = df.drop_duplicates()
     adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates)
     adding_type_2_column["datetime_column"] = adding_type_2_column[
         "datetime_column"
@@ -2067,7 +2067,7 @@ def type_2_bolon_danshoorond(df):
             WHEN description LIKE 'TRF=%SHUNKHLAI%' THEN 'Шатахууны зарлага'
             WHEN description LIKE '%shts%' THEN 'Шатахууны зарлага'
             WHEN description LIKE '%taobao%' THEN 'Taobao зарлага'
-            WHEN description LIKE '%ХУРИМТЛАЛ%' THEN 'Хадгаламж руу зарлага'
+            WHEN description LIKE '%ХУРИМТЛАЛ%' THEN 'Хадгаламж зарлага'
             WHEN description LIKE '%fb.me%' THEN 'FB Ad зарлага'
             WHEN description LIKE '%turees%' OR description LIKE '%түрээс%' THEN 'Түрээсийн зарлага'
             WHEN description LIKE '%orlogo%' THEN 'Орлогоо бусад банкны өөрийн дансруу зарлагадав'
@@ -2080,7 +2080,7 @@ def type_2_bolon_danshoorond(df):
             WHEN branch_no = '5008' AND type_1 = 'Expense' THEN 'Картын бусад зарлага'
             WHEN branch_no = '5000' AND type_1 = 'Expense' THEN 'Дижитал шилжүүлгийн бусад зарлага'
             WHEN branch_no = '5032' AND type_1 = 'Expense' THEN 'Дижитал шилжүүлгийн бусад зарлага'
-            WHEN branch_no = '5026' AND type_1 = 'Expense' THEN 'Хадгаламж руу зарлага'
+            WHEN branch_no = '5026' AND type_1 = 'Expense' THEN 'Хадгаламж зарлага'
             WHEN description LIKE '%TRF=%' THEN 'Картын бусад зарлага'
             ELSE 'Шилжүүлгийн зарлага'
         END AS type_2
