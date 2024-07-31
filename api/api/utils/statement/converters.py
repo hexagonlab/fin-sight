@@ -2113,4 +2113,5 @@ def run_convertors(pdf_file_paths):
     # merged_df['type_2'] = merged_df.apply(label_type, axis=1)
     # merged_df['type_2'] = merged_df.apply(update_type, axis=1)
     result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
+    result['balance'] = result['balance'].round(2).astype(np.float32)
     return result
