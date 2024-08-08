@@ -505,6 +505,8 @@ def kb_ib_convert(pdf_path):
             "column8": "transfer_account",
         }
     )
+
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].astype(str)
     cleaned_df["datetime_column"] = cleaned_df["datetime_column"].str.replace(
         r"\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b", "00:00", regex=True
     )
@@ -512,7 +514,10 @@ def kb_ib_convert(pdf_path):
     cleaned_df["datetime_column"] = pd.to_datetime(
         cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M"
     )
+
+    cleaned_df["income"] = cleaned_df["income"].astype(str)
     cleaned_df["income"] = cleaned_df["income"].str.replace(",", "").astype(float)
+    cleaned_df["expense"] = cleaned_df["expense"].astype(str)
     cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "").astype(float)
     cleaned_df["branch_no"].fillna(0, inplace=True)
     cleaned_df["branch_no"] = cleaned_df["branch_no"].astype(int)
@@ -2040,7 +2045,9 @@ def categorize_bankpdf(pdf_file_paths):
             elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
                 label = "xac"
         elif num_rows == 3 and num_cols == 4:
-            if df.iloc[1, 2] == "Депозит дансны хуулга - Иргэн":
+            if df.iloc[1, 0] == "ГОЛОМТ БАНК":
+                label = "golomt"
+            elif df.iloc[1, 2] == "Депозит дансны хуулга - Иргэн":
                 label = "kb_ib"
             else:
                 label = "tdb"
@@ -2057,6 +2064,7 @@ def categorize_and_convert(pdf_file_paths):
 
     for pdf_file_path in pdf_file_paths:
         label = categorize_bankpdf([pdf_file_path])[0]
+        print(f"label is {label}")
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
