@@ -48,8 +48,8 @@ class JWTBearer(HTTPBearer):
 
         try:
             payload = self.decodeJWT(access_token)
-            self.user = payload["user_metadata"]
-            self.user["uuid"] = payload["user_metadata"]["sub"]
+            self.user = payload
+            self.user["uuid"] = payload["sub"]
         except Exception:
             payload = None
         if payload:
