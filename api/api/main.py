@@ -1,8 +1,7 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import (BackgroundTasks, Depends, FastAPI, Form, Request,
-                     UploadFile)
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -11,8 +10,7 @@ from starlette.responses import JSONResponse
 from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
-from api.utils.statement.validations import (StatementValidationResponse,
-                                             validate_pdf)
+from api.utils.statement.validations import StatementValidationResponse, validate_pdf
 
 from .auth.jwt import JWTBearer
 
@@ -37,7 +35,7 @@ app = FastAPI(
     title="Finsight - Дансны хуулгын анализ",
     description="Хиймэл оюунд суурилсан дансны хуулга анализ хийх систем",
     openapi_tags=tags_metadata,
-    root_path_in_servers=False,
+    # root_path_in_servers=False,
 )
 
 app.add_middleware(
@@ -55,6 +53,11 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@app.get("/app")
+def read_main(request: Request):
+    return {"message": "Hello World", "root_path": request.scope.get("root_path")}
 
 
 @app.get(
