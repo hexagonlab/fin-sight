@@ -235,6 +235,7 @@ def generate_report(
     businessType: Annotated[str, Form()],
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
+    returnurl: str = "",
 ):
 
     user_id = request.state.user["uuid"]
@@ -246,7 +247,13 @@ def generate_report(
             copied_file = copy.deepcopy(f)
             copied_files.append(copied_file)
         background_tasks.add_task(
-            process_report, copied_files, name, businessType, statement_id, db
+            process_report,
+            copied_files,
+            name,
+            businessType,
+            statement_id,
+            returnurl,
+            db,
         )
 
         data = schemas.AccessLogCreate(

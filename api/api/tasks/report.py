@@ -1,7 +1,10 @@
+import json
 import math
+import time
 from typing import List
 
 import numpy as np
+import requests
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
@@ -12,11 +15,37 @@ from api.utils.statement.converters import run_convertors
 from api.utils.statement.validations import validate_pdf
 
 
+def notify(webhook_url, json_body):
+    headers = {"Content-Type": "application/json"}
+
+    try_count = 0
+    while try_count < 3:
+        try:
+            response = requests.post(
+                webhook_url, headers=headers, data=json.dumps(json_body)
+            )
+            response.raise_for_status()  # Raise an exception for HTTP errors
+            print(
+                f"POST request to {webhook_url} successful. Status code: {response.status_code}"
+            )
+            break
+        except requests.exceptions.RequestException as e:
+            print(f"Failed to send POST request to {webhook_url}. Error: {e}")
+            try_count += 1
+            if try_count < 3:
+                print("Retrying in 5 minutes...")
+                time.sleep(300)  # Wait for 5 minutes before retrying
+
+    if try_count == 3:
+        print(f"Failed to send POST request to {webhook_url} after 3 attempts.")
+
+
 def process_report(
     files: List[UploadFile],
     name: str,
     business_type: str,
     statement_id: id,
+    returnurl: str,
     db: Session,
 ):
     print("Processing report...")
@@ -66,6 +95,18 @@ def process_report(
         print(f"Succesfully updated statement. ID: {statement_id}")
 
         print(f"Report processed: {name} - {business_type}")
+
+        # call webhook via POST request to notify the user
+        if returnurl:
+            notify(
+                returnurl,
+                {
+                    "statement_id": statement_id,
+                    "status": "PROCESSED",
+                },
+            )
+        else:
+            print("No returnurl provided. Skipping notification.")
 
     except Exception as e:
         print(str(e))
