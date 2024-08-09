@@ -10,11 +10,36 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
 
 from .database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=func.uuid_generate_v4)
+    name = Column(String, default="")
+    api_key = Column(String, default="")
+    is_enabled = Column(Boolean, default=True)
+    created_at = Column(TIMESTAMP, server_default=func.now())
+    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (UniqueConstraint("name", "api_key", name="name_api_key_unique"),)
+
+
+class AccessLog(Base):
+    __tablename__ = "access_logs"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(UUID(as_uuid=True))
+    ip_address = Column(String)
+    meta_data = Column(JSONB, default={})
+    created_at = Column(TIMESTAMP, server_default=func.now())
 
 
 class BankEnum(str, Enum):

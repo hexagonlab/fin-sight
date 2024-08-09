@@ -7,12 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from starlette.responses import JSONResponse
 
+from api.auth.auth import authorizor
 from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
 from api.utils.statement.validations import StatementValidationResponse, validate_pdf
-
-from .auth.jwt import JWTBearer
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -57,7 +56,7 @@ def get_db():
 
 @app.get(
     "/business-types",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["common"],
     name="Бизнессийн төрлүүд татах",
     response_model=List[schemas.BusinessType],
@@ -84,7 +83,7 @@ def read_business_types(
 
 @app.get(
     "/statement",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["report"],
     name="Тайлангийн жагсаалт",
     response_model=List[schemas.Statement],
@@ -109,7 +108,7 @@ def read_statements(
 
 @app.get(
     "/statement/{statement_id}/{slug}",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["report"],
     name="Тайлангийн задаргаа",
 )
@@ -172,7 +171,7 @@ def read_statement(
 
 @app.delete(
     "/statement/{statement_id}",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["report"],
     name="Тайлан устгах",
     response_model=dto.StatementDeleteOut,
@@ -203,14 +202,13 @@ def delete_statement(
 
 @app.post(
     "/validate",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["statement"],
     name="Хуулга баталгаажуулах",
     response_model=StatementValidationResponse,
 )
-def validate_statement(request: Request, file: UploadFile):
-    user_id = request.state.user["uuid"]
-    print(f"user_id {user_id}")
+def validate_statement(_request: Request, file: UploadFile):
+
     try:
         res = validate_pdf(file)
 
@@ -225,7 +223,7 @@ def validate_statement(request: Request, file: UploadFile):
 
 @app.post(
     "/report",
-    dependencies=[Depends(JWTBearer())],
+    dependencies=[Depends(authorizor)],
     tags=["report"],
     name="Тайлан үүсгэх",
     response_model=dto.ReportOut,
@@ -250,6 +248,15 @@ def generate_report(
         background_tasks.add_task(
             process_report, copied_files, name, businessType, statement_id, db
         )
+
+        data = schemas.AccessLogCreate(
+            user_id=user_id,
+            ip_address=request.client.host,
+            meta_data={
+                "statement_id": statement_id,
+            },
+        )
+        crud.write_access_log(db, data=data)
 
         return JSONResponse(
             status_code=200,

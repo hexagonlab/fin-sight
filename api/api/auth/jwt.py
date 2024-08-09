@@ -13,7 +13,7 @@ JWT_ALGORITHM = "HS256"
 
 
 class JWTBearer(HTTPBearer):
-    def __init__(self, auto_error: bool = True):
+    def __init__(self, auto_error: bool = False):
         super(JWTBearer, self).__init__(auto_error=auto_error)
 
     user = None
@@ -22,22 +22,22 @@ class JWTBearer(HTTPBearer):
         credentials: HTTPAuthorizationCredentials = await super(
             JWTBearer, self
         ).__call__(request)
-        if credentials:
-            if not credentials.scheme == "Bearer":
-                raise HTTPException(
-                    status_code=403, detail="Invalid authentication scheme."
-                )
-            if not self.verify_jwt(credentials.credentials):
-                raise HTTPException(
-                    status_code=403, detail="Invalid token or expired token."
-                )
-            # user = self.get_user_from_JWT(credentials.credentials)
-            if not self.user:
-                raise HTTPException(status_code=403, detail="Invalid token")
-            request.state.user = self.user
-            return credentials.credentials
-        else:
-            raise HTTPException(status_code=403, detail="Invalid authorization code.")
+
+        if not credentials:
+            return None
+
+        if not credentials.scheme == "Bearer":
+            raise HTTPException(
+                status_code=403, detail="Invalid authentication scheme."
+            )
+        if not self.verify_jwt(credentials.credentials):
+            raise HTTPException(
+                status_code=403, detail="Invalid token or expired token."
+            )
+        if not self.user:
+            raise HTTPException(status_code=403, detail="Invalid token")
+        request.state.user = self.user
+        return credentials.credentials
 
     def verify_jwt(self, jwtoken: str) -> bool:
         isTokenValid: bool = False
@@ -48,8 +48,7 @@ class JWTBearer(HTTPBearer):
 
         try:
             payload = self.decodeJWT(access_token)
-            self.user = payload
-            self.user["uuid"] = payload["sub"]
+            self.user = {"uuid": payload["sub"]}
         except Exception:
             payload = None
         if payload:
