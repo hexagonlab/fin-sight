@@ -112,6 +112,9 @@ def extract_user_name(pdf: BinaryIO, bank: str):
     if bank == "xac":
         return str(df.iloc[1, 1])
     if bank == "golomt":
+        num_rows, num_cols = df.shape
+        if num_rows == 6:
+            return str(df.iloc[5, 1])
         return str(df.iloc[4, 1])
     if bank == "tdb":
         tmp = df.iloc[2, 0]

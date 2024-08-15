@@ -112,8 +112,34 @@ def process_report(
         print(str(e))
         update_statement_status(db, statement_id, "FAILED")
         print(f"Failed to process report: {name} - {business_type}")
-
+        # call webhook via POST request to notify the user
+        if returnurl:
+            notify(
+                returnurl,
+                {
+                    "statement_id": statement_id,
+                    "status": "FAILED",
+                },
+            )
+        else:
+            print("No returnurl provided. Skipping notification.")
     return
+
+
+def swap_names(name_string):
+    """Swaps the first and last name in a given string.
+
+    Args:
+      name_string: A string containing the first and last name separated by a space.
+
+    Returns:
+      A string with the last name and first name swapped, separated by a space.
+    """
+
+    names = name_string.split()
+    if len(names) != 2:
+        return name_string  # Handle invalid input
+    return f"{names[1]} {names[0]}"
 
 
 def create_report(
@@ -128,7 +154,10 @@ def create_report(
         print(f"Processing file: {f.filename}")
 
         validated = validate_pdf(f)
-        username_set.add(validated.data.username)
+        name_string = validated.data.username.lower()
+
+        if not swap_names(name_string) in username_set:
+            username_set.add(name_string)
 
         tmp = {
             "file_name": f.filename,
