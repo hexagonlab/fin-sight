@@ -1,7 +1,7 @@
 import copy
 from typing import Annotated, List
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -231,7 +231,7 @@ def validate_statement(_request: Request, file: UploadFile):
 def generate_report(
     request: Request,
     files: List[UploadFile],
-    reportName: Annotated[str, Form()],
+    name: Annotated[str, Form()],
     businessType: Annotated[str, Form()],
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
@@ -240,7 +240,7 @@ def generate_report(
 
     user_id = request.state.user["uuid"]
     try:
-        statement_id = create_report(files, reportName, businessType, user_id, db)
+        statement_id = create_report(files, name, businessType, user_id, db)
 
         copied_files = []
         for f in files:
@@ -249,7 +249,7 @@ def generate_report(
         background_tasks.add_task(
             process_report,
             copied_files,
-            reportName,
+            name,
             businessType,
             statement_id,
             returnurl,
@@ -276,16 +276,3 @@ def generate_report(
         print(str(e))
 
         return JSONResponse(status_code=400, content={"message": str(e)})
-
-
-@app.post("/files/")
-async def create_file(
-    file: Annotated[bytes, File()],
-    fileb: Annotated[UploadFile, File()],
-    token: Annotated[str, Form()],
-):
-    return {
-        "file_size": len(file),
-        "token": token,
-        "fileb_content_type": fileb.content_type,
-    }
