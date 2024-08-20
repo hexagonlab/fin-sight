@@ -1,9 +1,4 @@
-import copy
-import re
-from typing import BinaryIO
 
-import pandas as pd
-import tabula
 from fastapi import UploadFile
 from pydantic import BaseModel
 
@@ -28,9 +23,9 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
     filename = uploadFile.filename
     pdf = uploadFile.file
 
-    banks = categorize_bankpdf([pdf])
+    categories = categorize_bankpdf([pdf])
 
-    if len(banks) == 0:
+    if len(categories) == 0:
 
         return StatementValidationResponse(
             valid=False,
@@ -44,52 +39,18 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             ),
         )
 
-    username = extract_user_name(copy.deepcopy(pdf), banks[0])
+    username = f"{categories[0].get("info").get("last_name", "")} {categories[0].get("info").get("first_name", "")}"
+    start_date = categories[0].get("info").get("start_date")
+    end_date = categories[0].get("info").get("end_date")
+
     return StatementValidationResponse(
         valid=True,
         message="Statement is valid",
         data=StatementMetaData(
-            bank=banks[0],
+            bank=categories[0].get("bank"),
             filename=filename,
-            start_date="2024-01-01",
-            end_date="2024-12-31",
+            start_date=start_date,
+            end_date=end_date,
             username=username,
         ),
     )
-
-
-def extract_user_name(pdf: BinaryIO, bank: str):
-    df = tabula.read_pdf(
-        pdf,
-        pages=1,
-        stream=True,
-        encoding="utf-8",
-        pandas_options={"header": None},
-        area=(00.00, 0.00, 170.00, 820.00),
-        multiple_tables=True,
-        silent=True,
-    )
-    df = pd.concat(df, ignore_index=True)
-
-    if bank == "kb_ib":
-        return str(df.iloc[2, 1])
-    if bank == "kb_kiosk":
-        return str(df.iloc[0, 1])
-    if bank == "xac":
-        return str(df.iloc[1, 1])
-    if bank == "golomt":
-        num_rows, num_cols = df.shape
-        if num_rows == 6:
-            return str(df.iloc[5, 1])
-        return str(df.iloc[4, 1])
-    if bank == "tdb":
-        tmp = df.iloc[2, 0]
-        if isinstance(tmp, str) and tmp.startswith("Харилцагч"):
-            match = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", tmp)
-            return f"{match.group(1)} {match.group(2)}"
-
-        tmp = df.iloc[5, 0] or ""
-        if isinstance(tmp, str) == str and tmp.startswith("Харилцагч"):
-            match = re.search(r"Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)", tmp)
-            return f"{match.group(1)} {match.group(2)}"
-    return None

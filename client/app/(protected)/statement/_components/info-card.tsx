@@ -10,7 +10,7 @@ import { BANKS, BankAccount, StatementFile, TxnDateRange } from "../validations"
 import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Logos } from "@/components/logos"
-import { groupBy } from "lodash";
+import { sortBy } from "lodash";
 
 type InfoCardProps = {
     businessType: string,
@@ -20,15 +20,16 @@ type InfoCardProps = {
 }
 
 export default function InfoCard({ businessType, txnDateRange, bankAccounts, files }: InfoCardProps) {
+
     const { min_txn_date: fromDate, max_txn_date: toDate } = txnDateRange
-    const groupedFiles = groupBy(files, ({ bank }) => bank)
+    const sortedFiles = sortBy(files, ['start_date'])
     return (
         <Card className="rounded-3xl">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-lg font-bold">
                     Дансны хуулгын мэдээлэл
                 </CardTitle>
-                <InfoCircledIcon className="w-4 h-4"/>
+                <InfoCircledIcon className="w-4 h-4" />
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-8 text-sm">
                 <div>
@@ -41,18 +42,21 @@ export default function InfoCard({ businessType, txnDateRange, bankAccounts, fil
                         <div className="font-light">Дуусах огноо</div>
                         <div className="font-medium">{format(new Date(toDate), "yyyy-MM-dd")}</div>
                     </div>
-                    <Separator className="my-3"/>
+                    <Separator className="my-3" />
                     <div className="space-y-3">
-                        <h1 className=" font-semibold text-md mb-1">Файлууд</h1>
-                        {Object.entries(groupedFiles).map(([k, v], idx) => <div key={`f-${idx}`} className="flex items-center justify-between">
+                        <div className=" font-semibold text-md mb-1 flex justify-between">
+                            <span>Файлууд</span>
+                            <span>Хамрах хугацаа</span>
+                        </div>
+                        {sortedFiles.map(({ bank, start_date, end_date }, idx) => <div key={`f-${idx}`} className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Badge variant="outline" className="font-medium text-muted-foreground">{Logos[k as keyof typeof Logos]}</Badge>
-                                <div>{BANKS[k as keyof typeof BANKS]}</div>
+                                <Badge variant="outline" className="font-medium text-muted-foreground">{Logos[bank as keyof typeof Logos]}</Badge>
+                                <div>{BANKS[bank as keyof typeof BANKS]}</div>
                             </div>
-                            <div >{v?.length} ширхэг</div>
+                            <div className="text-xs">{start_date} ~ {end_date}</div>
                         </div>)}
                     </div>
-                    <Separator className="my-3"/>
+                    <Separator className="my-3" />
                     <h1 className=" font-semibold text-md mb-1">Бизнесийн төрөл</h1>
                     <div className="flex justify-between items-center">
                         <Badge variant={'outline'}>{businessType}</Badge>
@@ -61,25 +65,25 @@ export default function InfoCard({ businessType, txnDateRange, bankAccounts, fil
                 <div className="space-y-3">
                     <h1 className=" font-semibold text-md mb-1">Дансны мэдээлэл</h1>
 
-                    {bankAccounts.map(({ bank, user_account_no, last_name, first_name}, idx) => (
+                    {bankAccounts.map(({ bank, user_account_no, last_name, first_name }, idx) => (
                         <div key={`ba-${idx}`} className="p-2 rounded-md border flex gap-2 items-center">
                             <Badge variant="outline" className="font-medium text-muted-foreground">{Logos[bank as keyof typeof Logos]}</Badge>
                             <div>
-                                <div className="font-light">{BANKS[bank as keyof typeof BANKS]}</div>
+                                <div className="font-light capitalize">{bank}</div>
                                 <div className="font-medium">{user_account_no}</div>
-                                
+
                             </div>
                             <div className="grow text-right">
                                 <div className="font-light uppercase text-xs">{last_name}</div>
                                 <div className="font-medium uppercase text-md">{first_name}</div>
                             </div>
-                            
+
                         </div>
-                        
+
                     ))}
-                    
-                    
-                    
+
+
+
                 </div>
             </CardContent>
         </Card>

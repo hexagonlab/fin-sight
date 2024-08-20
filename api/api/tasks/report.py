@@ -78,6 +78,7 @@ def process_report(
         df["transfer_acc_no"] = df["transfer_acc_no"].astype(str)
         df["branch_no"] = df["branch_no"].astype(str)
         df["user_account_no"] = df["user_account_no"].astype(str)
+
         list_df = np.array_split(df, math.ceil(len(df) / 1000))
 
         counter = 0
@@ -111,7 +112,7 @@ def process_report(
     except Exception as e:
         print(str(e))
         update_statement_status(db, statement_id, "FAILED")
-        print(f"Failed to process report: {name} - {business_type}")
+        print(f"Failed to process report: ID - {statement_id}")
         # call webhook via POST request to notify the user
         if returnurl:
             notify(

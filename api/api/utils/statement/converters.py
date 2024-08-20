@@ -680,7 +680,7 @@ def kb_ib_convert(pdf_path):
     )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 1]
-    last_name, first_name = user_name.split(" ")
+    first_name, last_name = user_name.split(" ")
     account_number = df_constant_values.iloc[3, 1]
     account_number = account_number.replace(" (MNT)", "")
     cleaned_df["user_account_no"] = account_number
@@ -773,7 +773,7 @@ def xac_ib_convert(pdf_path):
     final_df.rename(
         columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
     )
-            # 1 huudas huulga bol 3 row ustga
+    # 1 huudas huulga bol 3 row ustga
     if number_of_pages == 1:
         final_df = final_df.iloc[:-3]
 
@@ -881,7 +881,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df["user_account_no"] = account_number
     cleaned_df["last_name"] = last_name
     cleaned_df["first_name"] = first_name
-    cleaned_df["bank_name"] = "xac"
+    cleaned_df["bank_name"] = "ХАС БАНК"
 
     # label type_2 column
     # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
@@ -2046,67 +2046,309 @@ def tdb_process_pdf(pdf):
 
 
 def categorize_bankpdf(pdf_file_paths):
-    labels = []
+    categories = []
 
     for pdf_file_path in pdf_file_paths:
+
+        # анхны утгууд
+        category = {
+            "file_path": pdf_file_path,
+            "bank": None,
+            "df": None,
+            "info": {
+                "account_number": None,
+                "account_name": None,
+                "start_date": None,
+                "end_date": None,
+            },
+        }
+
+        # pdf файл уншиж dataframe болгон хувиргах
         df = tabula.read_pdf(
             pdf_file_path,
             pages=1,
             stream=True,
             encoding="utf-8",
             pandas_options={"header": None},
-            area=(00.00, 0.00, 100.00, 820.00),
-            multiple_tables=True,
+            area=(00.00, 0.00, 200.00, 820.00),
             silent=True,
         )
         df = pd.concat(df, ignore_index=True)
 
+        category["df"] = df
+
+        # мөр, баганын тоо
         num_rows, num_cols = df.shape
 
-        if num_rows > 9:
-            label = "kb_kiosk"
-        elif num_rows == 6:
-            label = "tdb"
-        elif num_rows == 1:
-            label = "sbm"
-        elif num_rows == 3 and num_cols == 3:
-            if df.iloc[1, 0] == "Депозит дансны хуулга - Иргэн":
-                label = "tdb"
-            else:
-                label = "kb_ib"
-        elif num_rows == 2 and num_cols == 4:
-            if df.iloc[0, 0] == "ГОЛОМТ БАНК":
-                label = "golomt"
-            elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
-                label = "xac"
-        elif num_rows == 3 and num_cols == 4:
-            if df.iloc[1, 0] == "ГОЛОМТ БАНК":
-                label = "golomt"
-            elif df.iloc[1, 2] == "Депозит дансны хуулга - Иргэн":
-                label = "kb_ib"
-            else:
-                label = "tdb"
-        else:
-            label = None
+        # хаан банк интернет банк
+        if num_rows == 8 and num_cols == 4:
+            if (
+                str(df.iloc[2, 0]).startswith("Хэрэглэгч:")
+                and str(df.iloc[3, 0]).startswith("Дансны дугаар:")
+                and str(df.iloc[1, 2]).startswith("Депозит дансны хуулга")
+            ):
+                account_number = str(df.iloc[3, 1]).split(" ")[0]
+                first_name = str(df.iloc[2, 1]).split(" ")[-1]
+                last_name = str(df.iloc[2, 1]).split(" ")[-2]
+                start_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 3]))[
+                    0
+                ].replace("/", "-")
+                end_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 3]))[
+                    1
+                ].replace("/", "-")
 
-        labels.append(label)
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
 
-    return labels
+                category["bank"] = "kb_ib"
+
+        # хаан банк киоск
+        if num_rows > 9 and num_cols == 4:
+            if (
+                str(df.iloc[7, 2]).startswith("Депозит дансны дэлгэрэнгүй хуулга")
+                and str(df.iloc[0, 0]).startswith("Харилцагчийн нэр:")
+                and str(df.iloc[4, 0]).startswith("Дансны дугаар:")
+            ):
+                account_number = str(df.iloc[4, 0]).split(" ")[2]
+                first_name = str(df.iloc[0, 0]).split(" ")[-1]
+                last_name = str(df.iloc[0, 0]).split(" ")[-2]
+                start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[10, 0]))[0]
+                end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[10, 2]))[0]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "kb_kiosk"
+
+        # голомт банк цахим гарын үсгээр баталгаажсан
+        if num_rows == 7 and num_cols == 4:
+            if str(df.iloc[1, 1]).startswith("ГОЛОМТ БАНК"):
+                account_number = str(df.iloc[4, 1]).split(" ")[0]
+                first_name = str(df.iloc[5, 1]).split(" ")[0]
+                last_name = str(df.iloc[5, 1]).split(" ")[1]
+                start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 3]))[0]
+                end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 3]))[1]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+                category["bank"] = "golomt_digital"
+
+        # худалдаа хөгжлийн банк QR баталгаажсан
+        if num_rows > 7 and num_cols == 3:
+            if (
+                str(df.iloc[1, 0]).startswith("Депозит дансны хуулга")
+                and str(df.iloc[5, 0]).startswith("Харилцагч:")
+                and str(df.iloc[6, 0]).startswith("Дансны дугаар:")
+            ):
+                account_number = str(df.iloc[6, 0]).split(" ")[2]
+                first_name = str(df.iloc[5, 0]).split(" ")[1]
+                last_name = str(df.iloc[5, 0]).split(" ")[2]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[7, 0]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[7, 0]))[
+                    1
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "tdb_qr"
+
+        # худалдаа хөгжлийн банк
+        if num_rows >= 10 and num_cols == 4:
+            if (
+                str(df.iloc[1, 0]).startswith("Депозит дансны хуулга")
+                and str(df.iloc[2, 0]).startswith("Харилцагч:")
+                and str(df.iloc[3, 0]).startswith("Дансны дугаар:")
+            ):
+                account_number = str(df.iloc[3, 0]).split(" ")[2]
+                first_name = str(df.iloc[2, 0]).split(" ")[1]
+                last_name = str(df.iloc[2, 0]).split(" ")[2]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[4, 0]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[4, 0]))[
+                    1
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "tdb_no_qr"
+
+        # төрийн банк
+        if num_rows >= 5 and num_cols == 6:
+            if (
+                str(df.iloc[1, 2]).startswith("Депозит дансны хуулга")
+                and str(df.iloc[2, 0]).startswith("Харилцагч:")
+                and str(df.iloc[3, 0]).startswith("Дансны нэр:")
+                and str(df.iloc[4, 0]).startswith("Дансны дугаар:")
+            ):
+                account_number = str(df.iloc[4, 0]).split(" ")[2]
+                first_name = str(df.iloc[2, 0]).split(" ")[1]
+                last_name = str(df.iloc[2, 0]).split(" ")[2]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
+                    1
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "sb"
+
+        # төрийн банк мини
+        if num_rows >= 5 and num_cols == 7:
+            if (
+                str(df.iloc[1, 4]).startswith("Депозит дансны хуулга")
+                and str(df.iloc[2, 0]).startswith("Харилцагч:")
+                and str(df.iloc[3, 0]).startswith("Дансны нэр:")
+                and str(df.iloc[4, 0]).startswith("Дансны дугаар:")
+            ):
+                account_number = str(df.iloc[4, 0]).split(" ")[2]
+                first_name = str(df.iloc[2, 0]).split(" ")[1]
+                last_name = str(df.iloc[2, 0]).split(" ")[2]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
+                    1
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "sb_mini"
+
+        # голомт банк
+        if num_rows >= 5 and num_cols == 7:
+            if str(df.iloc[0, 1]).startswith("ГОЛОМТ БАНК"):
+                account_number = str(df.iloc[3, 1]).split("[")[0]
+                first_name = str(df.iloc[4, 1]).split(" ")[1]
+                last_name = str(df.iloc[4, 1]).split(" ")[0]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[4, 4]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[4, 6]))[
+                    0
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+                category["bank"] = "golomt_pos"
+
+        # м-банк
+        if num_rows >= 5 and num_cols == 5:
+            if (
+                str(df.iloc[1, 2]).startswith("Дансны хуулга")
+                and str(df.iloc[2, 0]).startswith("Дансны дугаар:")
+                and str(df.iloc[3, 0]).startswith("Дансны эзэмшигчийн нэр:")
+            ):
+                account_number = str(df.iloc[2, 1]).split(" ")[0]
+                first_name = str(df.iloc[3, 1]).split(" ")[1]
+                last_name = str(df.iloc[3, 1]).split(" ")[0]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[2, 4]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[2, 4]))[
+                    1
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "mbank"
+
+        # хас банк
+        if num_rows >= 6 and num_cols == 6:
+            if (
+                str(df.iloc[0, 2]).startswith("ДАНСНЫ ХУУЛГА")
+                and str(df.iloc[1, 1]).startswith("Үндсэн эзэмшигч")
+                and str(df.iloc[2, 1]).startswith("Хамтран эзэмшигч")
+                and str(df.iloc[3, 1]).startswith("Дансны дугаар")
+            ):
+                account_number = str(df.iloc[3, 2]).strip()
+                first_name = str(df.iloc[1, 2]).split(" ")[0]
+                last_name = str(df.iloc[1, 2]).split(" ")[1]
+                start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[4, 4]))[0]
+                end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 4]))[0]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "xac"
+
+        categories.append(category)
+
+    return categories
 
 
 def categorize_and_convert(pdf_file_paths):
     results = []
 
     for pdf_file_path in pdf_file_paths:
-        label = categorize_bankpdf([pdf_file_path])[0]
+        label = categorize_bankpdf([pdf_file_path])[0].get("bank")
         print(f"label is {label}")
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
             result = kb_kiosk_convert(pdf_file_path)
-        elif label == "tdb":
+        elif label in ["tdb", "tdb_no_qr", "tdb_qr"]:
             result = tdb_process_pdf(pdf_file_path)
-        elif label == "golomt":
+        elif label in ["golomt", "golomt_pos", "golomt_digital"]:
             result = golomt_convert(pdf_file_path)
         elif label == "xac":
             result = xac_ib_convert(pdf_file_path)

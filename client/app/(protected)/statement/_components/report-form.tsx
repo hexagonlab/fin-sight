@@ -45,7 +45,7 @@ type GroupedBusinessType = {
 }
 
 export default function ReportForm({ files, setFiles }: ReportFormProps) {
-    
+
     const [loading, setLoading] = useState(false)
     const [fileEmptyError, setFileEmptyError] = useState<string | null>(null)
     const [businessTypes, setBusinessTypes] = useState<GroupedBusinessType>()
@@ -71,14 +71,13 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
         const formData = new FormData();
         formData.set('name', values.name);
         formData.set('businessType', values.businessType);
-        files.forEach(({fileObject}) => {
+        files.forEach(({ fileObject }) => {
             formData.append('files', fileObject)
         })
 
-        generateReport(formData).then(({ data, error}) => {
-            console.log({data, error })
+        generateReport(formData).then(({ data, error }) => {
             if (error) {
-                toast.error(error)    
+                toast.error(error)
                 return
             }
             toast.success('Тайлан амжилттай үүслээ')
@@ -91,14 +90,14 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
     }
 
     useEffect(() => {
-      if (files.length >= 1 ) {
-        setFileEmptyError(null)
-      } else {
-        setFileEmptyError('Хамгийн багадаа 1 файл оруулах')
-      }
-    
+        if (files.length >= 1) {
+            setFileEmptyError(null)
+        } else {
+            setFileEmptyError('Хамгийн багадаа 1 файл оруулах')
+        }
+
     }, [files])
-    
+
 
     useEffect(() => {
         getBusinessTypes().then(({ data, error }) => {
@@ -107,13 +106,13 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                 return
             }
             const grouped = groupBy(data, 'main_category')
-            
+
             setBusinessTypes(grouped)
         }).catch((err) => {
             toast.error(err)
         })
     }, [])
-    
+
 
     return (
         <Card className="rounded-3xl mt-9 flex gap-8 p-8">
@@ -129,34 +128,34 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
 
                         <Card className="mt-2 shadow-none">
                             <CardContent className="flex flex-col gap-1 h-60 overflow-y-auto p-2 text-xs">
-                            {files.length === 0 ? <div className="flex justify-center items-center flex-1 text-xl font-bold text-gray-400">Хоосон</div> : files.map(({data}, index) => (
-                                <div key={index} className="flex items-start justify-between gap-2 rounded-md p-2 transition-all hover:bg-accent hover:text-accent-foreground">
-                                    <div className="flex items-center">
-                                        {Logos[data.bank as keyof typeof Logos]}
-                                        <div className="space-y-1 text-ellipsis overflow-hidden ml-2">
-                                            <p className="font-medium leading-none text-ellipsis overflow-hidden">{data.filename}</p>
-                                            <p className="text-muted-foreground">
-                                                {data.username}
-                                            </p>
-                                            <p className="text-muted-foreground">
-                                            {data.start_date} ~ {data.end_date}
-                                            </p>
+                                {files.length === 0 ? <div className="flex justify-center items-center flex-1 text-xl font-bold text-gray-400">Хоосон</div> : files.map(({ data }, index) => (
+                                    <div key={index} className="flex items-start justify-between gap-2 rounded-md p-2 transition-all hover:bg-accent hover:text-accent-foreground">
+                                        <div className="flex items-center">
+                                            {Logos[data.bank as keyof typeof Logos]}
+                                            <div className="space-y-1 text-ellipsis overflow-hidden ml-2">
+                                                <p className="font-medium leading-none text-ellipsis overflow-hidden">{data.filename}</p>
+                                                <p className="text-muted-foreground">
+                                                    {data.username}
+                                                </p>
+                                                <p className="text-muted-foreground">
+                                                    {data.start_date} ~ {data.end_date}
+                                                </p>
+                                            </div>
                                         </div>
+                                        <Button variant="outline" size="icon" className="rounded-full border-rose-500" onClick={() => setFiles(files.filter((_, i) => i !== index))}>
+                                            <TrashIcon className="h-4 w-4 text-rose-500 " />
+                                        </Button>
                                     </div>
-                                    <Button variant="outline" size="icon" className="rounded-full border-rose-500" onClick={() => setFiles(files.filter((_, i) => i !== index))}>
-                                        <TrashIcon className="h-4 w-4 text-rose-500 "/>
-                                    </Button>
-                                </div>
-                            ))}
-                                
-                            
+                                ))}
+
+
                             </CardContent>
-                            
+
                         </Card>
                         {fileEmptyError && <Label className="text-red-500 text-xs">{fileEmptyError}</Label>}
                     </div>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8 max-w-xl flex-1">
-                        
+
                         <FormField
                             control={form.control}
                             name="businessType"
@@ -198,13 +197,13 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
                                 </FormItem>
                             )}
                         />
-                        
+
                         <Button type="submit" loading={loading} className="rounded-3xl py-5 px-8 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
-                        
+
                     </form>
                 </Form>
             </div>
-            
+
         </Card>
     )
 }
