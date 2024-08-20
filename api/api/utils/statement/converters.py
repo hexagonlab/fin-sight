@@ -773,6 +773,9 @@ def xac_ib_convert(pdf_path):
     final_df.rename(
         columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
     )
+            # 1 huudas huulga bol 3 row ustga
+    if number_of_pages == 1:
+        final_df = final_df.iloc[:-3]
 
     cleaned_df = combine_rows(final_df)
 
