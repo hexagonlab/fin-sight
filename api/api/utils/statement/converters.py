@@ -822,7 +822,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df["type_1"] = np.where(
         cleaned_df["income"] == 0,
         "Expense",
-        np.where(cleaned_df["expense"] == 0, "Income", "Other"),
+        np.where(cleaned_df["expense"] == 0, "Income", "Income"),
     )
     cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
     columns_to_drop = ["column4", "income", "expense"]
