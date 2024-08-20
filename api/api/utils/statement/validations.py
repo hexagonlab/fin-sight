@@ -10,40 +10,6 @@ from pydantic import BaseModel
 from api.utils.statement.converters import categorize_bankpdf
 
 
-def categorize_bank(pdf):
-    label = None
-    df = tabula.read_pdf(
-        pdf,
-        pages=1,
-        stream=True,
-        encoding="utf-8",
-        pandas_options={"header": None},
-        area=(00.00, 0.00, 100.00, 820.00),
-        multiple_tables=True,
-        silent=True,
-    )
-    df = pd.concat(df, ignore_index=True)
-
-    num_rows, num_cols = df.shape
-
-    if num_rows > 9:
-        label = "kb_kiosk"
-    elif num_rows == 6:
-        label = "tdb_qr"
-    elif num_rows == 1:
-        label = "sbm"
-    elif num_rows == 3 and num_cols == 3:
-        label = "kb_ib"
-    elif num_rows == 3 and num_cols == 4:
-        label = "tdb"
-    elif num_rows == 2 and num_cols == 4:
-        if df.iloc[0, 0] == "ГОЛОМТ БАНК":
-            label = "golomt"
-        elif df.iloc[1, 0] == "Үндсэн эзэмшигч:":
-            label = "xac"
-    return label
-
-
 class StatementMetaData(BaseModel):
     bank: str
     filename: str

@@ -18,7 +18,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
-  } from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog"
 import Link from "next/link"
 import { Logos } from "@/components/logos"
 import { groupBy } from "lodash"
@@ -113,14 +113,14 @@ export const stsColumns: ColumnDef<Statement>[] = [
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                            <AlertDialogTitle>Устгахдаа итгэлтэй байна уу?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Энэ үйлдлийг буцаах боломжгүй.
-                            </AlertDialogDescription>
+                                <AlertDialogTitle>Устгахдаа итгэлтэй байна уу?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Энэ үйлдлийг буцаах боломжгүй.
+                                </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                            <AlertDialogCancel>Цуцлах</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteStatement(row.original.id)}>Устгах</AlertDialogAction>
+                                <AlertDialogCancel>Цуцлах</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteStatement(row.original.id)}>Устгах</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>

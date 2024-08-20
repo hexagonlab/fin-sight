@@ -30,7 +30,12 @@ export function DataTable<TData, TValue>({
     columns,
     data,
 }: DataTableProps<TData, TValue>) {
-    const [sorting, setSorting] = useState<SortingState>([])
+    const [sorting, setSorting] = useState<SortingState>([
+        {
+            id: 'created_at',
+            desc: true
+        }
+    ])
 
     const table = useReactTable({
         data,
@@ -42,6 +47,9 @@ export function DataTable<TData, TValue>({
         state: {
             sorting,
         },
+        initialState: {
+            sorting
+        }
     })
 
     return (
