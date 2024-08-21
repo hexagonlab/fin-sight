@@ -12,6 +12,7 @@ class StatementMetaData(BaseModel):
     end_date: str
     username: str | None
     pages: int = 0
+    account_number: str | None = None
 
 
 class StatementValidationResponse(BaseModel):
@@ -38,6 +39,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
                 end_date="",
                 username=None,
                 pages=0,
+                account_number=None
             ),
         )
 
@@ -55,5 +57,6 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             end_date=end_date,
             username=username,
             pages=categories[0].get("info").get("pages"),
+            account_number=categories[0].get("info").get("account_number")
         ),
     )

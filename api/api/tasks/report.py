@@ -166,6 +166,8 @@ def create_report(
             "start_date": validated.data.start_date,
             "end_date": validated.data.end_date,
             "pages": validated.data.pages,
+            "account_number": validated.data.account_number,
+            "account_name": validated.data.username,
         }
         jsonb_files.append(tmp)
 
