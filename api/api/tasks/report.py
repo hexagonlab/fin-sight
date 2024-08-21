@@ -165,6 +165,7 @@ def create_report(
             "bank": convert_to_bank_group(validated.data.bank),
             "start_date": validated.data.start_date,
             "end_date": validated.data.end_date,
+            "pages": validated.data.pages,
         }
         jsonb_files.append(tmp)
 

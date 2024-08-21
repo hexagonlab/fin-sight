@@ -2060,6 +2060,7 @@ def categorize_bankpdf(pdf_file_paths):
                 "account_name": None,
                 "start_date": None,
                 "end_date": None,
+                "pages": 0,
             },
         }
 
@@ -2331,6 +2332,8 @@ def categorize_bankpdf(pdf_file_paths):
 
                 category["bank"] = "xac"
 
+        number_of_pages = count_pdf_pages(pdf_file_path)
+        category["info"]["pages"] = number_of_pages
         categories.append(category)
 
     return categories
