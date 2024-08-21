@@ -1,6 +1,7 @@
 import copy
 from typing import Annotated, List
 
+import pandas as pd
 from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,7 +129,14 @@ def read_statement(
             if statement:
                 content["statement"] = jsonable_encoder(statement)
         elif slug == models.StatementSlug.label_summary:
-            content = {"expenses": [], "incomes": []}
+            content = {
+                "expenses": [],
+                "incomes": [],
+                "total_expenses": 0,
+                "total_incomes": 0,
+                "total_avg_expenses": 0,
+                "total_avg_incomes": 0,
+            }
             expenses = crud.get_label_summary_by_txn_type(
                 db, user_id, statement_id, "Expense"
             )
@@ -137,6 +145,31 @@ def read_statement(
                 db, user_id, statement_id, "Income"
             )
             content["incomes"] = jsonable_encoder(incomes) or []
+
+            # group expenses by txn_label and find average
+            expenses_df = pd.DataFrame(jsonable_encoder(expenses))
+            grouped_expenses_df = expenses_df.groupby("txn_label", as_index=False).agg(
+                {"txn_amount": ["sum", "mean"]}
+            )
+            grouped_expenses_df.columns = ["txn_label", "sum", "mean"]
+            content["total_avg_expenses"] = grouped_expenses_df["mean"].sum()
+            content["total_expenses"] = grouped_expenses_df["sum"].sum()
+            content["grouped_expenses"] = jsonable_encoder(
+                grouped_expenses_df.to_dict(orient="records")
+            )
+
+            # group incomes by txn_label and find average
+            incomes_df = pd.DataFrame(jsonable_encoder(incomes))
+            grouped_incomes_df = incomes_df.groupby("txn_label", as_index=False).agg(
+                {"txn_amount": ["sum", "mean"]}
+            )
+            grouped_incomes_df.columns = ["txn_label", "sum", "mean"]
+            content["total_avg_incomes"] = grouped_incomes_df["mean"].sum()
+            content["total_incomes"] = grouped_incomes_df["sum"].sum()
+            content["grouped_incomes"] = jsonable_encoder(
+                grouped_incomes_df.to_dict(orient="records")
+            )
+
         elif slug == models.StatementSlug.transaction_date_range:
             content = {"transaction_date_range": None}
             transaction_date_range = crud.get_transaction_date_range(
