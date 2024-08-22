@@ -2061,6 +2061,7 @@ def categorize_bankpdf(pdf_file_paths):
                 "start_date": None,
                 "end_date": None,
                 "pages": 0,
+                "currency": None,
             },
         }
 
@@ -2097,6 +2098,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 3]))[
                     1
                 ].replace("/", "-")
+                currency = re.findall(r"\((.*?)\)", str(df.iloc[3, 1]))[0]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2104,6 +2106,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "kb_ib"
@@ -2124,6 +2127,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 2]))[
                     1
                 ].replace("/", "-")
+                currency = re.findall(r"\((.*?)\)", str(df.iloc[3, 1]))[0]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2131,6 +2135,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "kb_ib"
@@ -2147,6 +2152,7 @@ def categorize_bankpdf(pdf_file_paths):
                 last_name = str(df.iloc[0, 0]).split(" ")[-2]
                 start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[10, 0]))[0]
                 end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[10, 2]))[0]
+                currency = str(df.iloc[2, 0]).split(" ")[-1]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2154,6 +2160,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "kb_kiosk"
@@ -2166,6 +2173,7 @@ def categorize_bankpdf(pdf_file_paths):
                 last_name = str(df.iloc[5, 1]).split(" ")[1]
                 start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 3]))[0]
                 end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 3]))[1]
+                currency = re.findall(r"\[(.*?)\]", str(df.iloc[4, 1]))[0]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2173,6 +2181,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
                 category["bank"] = "golomt_digital"
 
@@ -2192,6 +2201,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[7, 0]))[
                     1
                 ].replace(".", "-")
+                currency = "MNT"
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2199,6 +2209,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "tdb_qr"
@@ -2219,6 +2230,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[4, 0]))[
                     1
                 ].replace(".", "-")
+                currency = str(df.iloc[3, 0]).split(" ")[3]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2226,6 +2238,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "tdb_no_qr"
@@ -2247,6 +2260,9 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
                     1
                 ].replace(".", "-")
+                currency = None
+                if account_number.startswith("MN"):
+                    currency = "MNT"
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2254,6 +2270,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "sb"
@@ -2275,6 +2292,9 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[5, 0]))[
                     1
                 ].replace(".", "-")
+                currency = None
+                if account_number.startswith("MN"):
+                    currency = "MNT"
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2282,6 +2302,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "sb_mini"
@@ -2324,6 +2345,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[2, 4]))[
                     1
                 ].replace(".", "-")
+                currency = str(df.iloc[2, 1]).split(" ")[-1]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2331,6 +2353,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "mbank"
@@ -2348,6 +2371,7 @@ def categorize_bankpdf(pdf_file_paths):
                 last_name = str(df.iloc[1, 2]).split(" ")[1]
                 start_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[4, 4]))[0]
                 end_date = re.findall(r"\d{4}\-\d{2}\-\d{2}", str(df.iloc[5, 4]))[0]
+                currency = str(df.iloc[5, 2])
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2355,11 +2379,12 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "xac"
 
-        # ариг банк
+        # Ариг банк
         if num_rows >= 9 and num_cols == 2:
             if "arigbank" in str(df.iloc[1, 0]):
                 account_number = str(df.iloc[4, 1]).split(" ")[1]
@@ -2371,6 +2396,7 @@ def categorize_bankpdf(pdf_file_paths):
                 end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[8, 1]))[
                     0
                 ].replace(".", "-")
+                currency = str(df.iloc[4, 1]).split(" ")[-1]
 
                 category["info"] = {
                     "account_number": account_number,
@@ -2378,6 +2404,7 @@ def categorize_bankpdf(pdf_file_paths):
                     "last_name": last_name,
                     "start_date": start_date,
                     "end_date": end_date,
+                    "currency": currency,
                 }
 
                 category["bank"] = "arig"

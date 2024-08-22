@@ -58,7 +58,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                     setFiles([...files, tmp])
                     toast.success('Файл нэмэгдлээ')
                 } else {
-                    toast.error('Процесс хийх боломжгүй файл байна!')
+                    toast.error(data.message)
                 }
             }
         }).catch(err => {

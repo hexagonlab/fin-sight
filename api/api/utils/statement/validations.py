@@ -31,9 +31,27 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
 
         return StatementValidationResponse(
             valid=False,
-            message="Unknown bank",
+            message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(
                 bank="Unknown bank",
+                filename=filename,
+                start_date="",
+                end_date="",
+                username=None,
+                pages=0,
+                account_number=None
+            ),
+        )
+
+    currency = categories[0].get("info").get("currency")
+
+    # if currency == "MNT":
+    if currency is None or currency != "MNT":
+        return StatementValidationResponse(
+            valid=False,
+            message="Гадаад валютын дансны хуулга байна. Зөвхөн төгрөгийн дансны хуулга оруулна уу!",
+            data=StatementMetaData(
+                bank=categories[0].get("bank"),
                 filename=filename,
                 start_date="",
                 end_date="",

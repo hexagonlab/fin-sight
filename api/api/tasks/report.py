@@ -155,6 +155,9 @@ def create_report(
         print(f"Processing file: {f.filename}")
 
         validated = validate_pdf(f)
+        if not validated.valid:
+            raise Exception(validated.message)
+
         name_string = validated.data.username.lower()
 
         if not swap_names(name_string) in username_set:
