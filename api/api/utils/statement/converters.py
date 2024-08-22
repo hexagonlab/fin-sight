@@ -2332,6 +2332,29 @@ def categorize_bankpdf(pdf_file_paths):
 
                 category["bank"] = "xac"
 
+        # ариг банк
+        if num_rows >= 9 and num_cols == 2:
+            if "arigbank" in str(df.iloc[1, 0]):
+                account_number = str(df.iloc[4, 1]).split(" ")[1]
+                first_name = str(df.iloc[3, 1]).split(" ")[4]
+                last_name = str(df.iloc[3, 1]).split(" ")[3]
+                start_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[7, 1]))[
+                    0
+                ].replace(".", "-")
+                end_date = re.findall(r"\d{4}\.\d{2}\.\d{2}", str(df.iloc[8, 1]))[
+                    0
+                ].replace(".", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "arig"
+
         number_of_pages = count_pdf_pages(pdf_file_path)
         category["info"]["pages"] = number_of_pages
         categories.append(category)
