@@ -1,6 +1,9 @@
 install:
 	pnpm install
 
+run:
+	pnpm dev
+
 build:
 	pnpm run build
 
