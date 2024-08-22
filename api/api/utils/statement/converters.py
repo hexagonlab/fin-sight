@@ -2081,7 +2081,7 @@ def categorize_bankpdf(pdf_file_paths):
         # мөр, баганын тоо
         num_rows, num_cols = df.shape
 
-        # хаан банк интернет банк
+        # хаан банк интернет банк #1
         if num_rows == 8 and num_cols == 4:
             if (
                 str(df.iloc[2, 0]).startswith("Хэрэглэгч:")
@@ -2095,6 +2095,33 @@ def categorize_bankpdf(pdf_file_paths):
                     0
                 ].replace("/", "-")
                 end_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 3]))[
+                    1
+                ].replace("/", "-")
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                }
+
+                category["bank"] = "kb_ib"
+
+        # хаан банк интернет банк #2
+        if num_rows == 6 and num_cols == 3:
+            if (
+                str(df.iloc[2, 0]).startswith("Хэрэглэгч:")
+                and str(df.iloc[3, 0]).startswith("Дансны дугаар:")
+                and str(df.iloc[1, 1]).startswith("Депозит дансны хуулга")
+            ):
+                account_number = str(df.iloc[3, 1]).split(" ")[0]
+                first_name = str(df.iloc[2, 1]).split(" ")[-1]
+                last_name = str(df.iloc[2, 1]).split(" ")[-2]
+                start_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 2]))[
+                    0
+                ].replace("/", "-")
+                end_date = re.findall(r"\d{4}\/\d{2}\/\d{2}", str(df.iloc[2, 2]))[
                     1
                 ].replace("/", "-")
 
