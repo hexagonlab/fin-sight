@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 from sqlalchemy import (
@@ -26,8 +26,12 @@ class User(Base):
     name = Column(String, default="")
     api_key = Column(String, default="")
     is_enabled = Column(Boolean, default=True)
-    created_at = Column(TIMESTAMP, server_default=func.now())
-    updated_at = Column(TIMESTAMP, server_default=func.now(), onupdate=func.now())
+    created_at = Column(TIMESTAMP, default=lambda: datetime.now(tz=timezone.utc))
+    updated_at = Column(
+        TIMESTAMP,
+        default=lambda: datetime.now(tz=timezone.utc),
+        onupdate=lambda: datetime.now(tz=timezone.utc),
+    )
 
     __table_args__ = (UniqueConstraint("name", "api_key", name="name_api_key_unique"),)
 
@@ -39,7 +43,7 @@ class AccessLog(Base):
     user_id = Column(UUID(as_uuid=True))
     ip_address = Column(String)
     meta_data = Column(JSONB, default={})
-    created_at = Column(TIMESTAMP, server_default=func.now())
+    created_at = Column(TIMESTAMP, default=lambda: datetime.now(tz=timezone.utc))
 
 
 class BankEnum(str, Enum):
@@ -62,7 +66,7 @@ class BusinessType(Base):
     __tablename__ = "business_types"
 
     id = Column(Integer, primary_key=True)
-    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+    created_at = Column(TIMESTAMP, default=lambda: datetime.now(tz=timezone.utc))
 
     main_category = Column(String, default="")
     sub_category = Column(String, default="")
@@ -73,7 +77,7 @@ class Transaction(Base):
     __tablename__ = "transactions"
 
     id = Column(Integer, primary_key=True)
-    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+    created_at = Column(TIMESTAMP, default=lambda: datetime.now(tz=timezone.utc))
 
     txn_date = Column(TIMESTAMP)
     txn_amount = Column(Float)
@@ -100,7 +104,7 @@ class StatementBase(Base):
     __tablename__ = "statements"
 
     id = Column(Integer, primary_key=True)
-    created_at = Column(TIMESTAMP, default=datetime.datetime.now(datetime.UTC))
+    created_at = Column(TIMESTAMP, default=lambda: datetime.now(tz=timezone.utc))
 
     user_id = Column(UUID)
     name = Column(String)
