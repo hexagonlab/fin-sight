@@ -5,8 +5,10 @@ import pandas as pd
 import tabula
 from pandasql import sqldf
 
+from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
+from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 
 
 def label_type(row):
@@ -1753,32 +1755,6 @@ def tdb_convert_extra(pdf_path):
     return cleaned_df
 
 
-def tdb_process_pdf(pdf):
-    try:
-        result = tdb_convert_extra(pdf)
-    except Exception as e:
-        print(f"Error encountered while processing with tdb_convert_extra: {e}")
-        print("Trying with tdb_convert_extra_1...")
-        try:
-            result = tdb_convert_extra_1(pdf)
-        except Exception as e:
-            print(f"Error encountered while processing with tdb_convert_extra_1: {e}")
-            print("Trying with tdb_web_convert...")
-            try:
-                result = tdb_web_convert(pdf)
-            except Exception as e:
-                print(f"Error encountered while processing with tdb_web_convert: {e}")
-                print("Trying with tdb_qr_convert...")
-                try:
-                    result = tdb_qr_convert(pdf)
-                except Exception as e:
-                    print(
-                        f"Error encountered while processing with tdb_qr_convert: {e}"
-                    )
-                    result = None
-    return result
-
-
 def categorize_bankpdf(pdf_file_paths):
     categories = []
 
@@ -2166,6 +2142,8 @@ def categorize_and_convert(pdf_file_paths):
             result = golomt_convert(pdf_file_path)
         elif label == "xac":
             result = xac_ib_convert(pdf_file_path)
+        elif label == "arig":
+            result = arig_convert(pdf_file_path)
         else:
             result = None
 
