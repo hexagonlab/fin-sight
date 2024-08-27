@@ -161,7 +161,7 @@ def create_report(
         name_string = validated.data.username.lower()
 
         if not swap_names(name_string) in username_set:
-            username_set.add(name_string)
+            username_set.add(name_string.replace("-", ""))
 
         tmp = {
             "file_name": f.filename,
@@ -174,6 +174,7 @@ def create_report(
         }
         jsonb_files.append(tmp)
 
+    print(username_set)
     if len(username_set) != 1:
         raise Exception(
             "Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу"
