@@ -37,6 +37,7 @@ app = FastAPI(
     title="Finsight - Дансны хуулгын анализ",
     description="Хиймэл оюунд суурилсан дансны хуулга анализ хийх систем",
     openapi_tags=tags_metadata,
+    version="1.2.0",
     # root_path_in_servers=False,
 )
 
