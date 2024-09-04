@@ -158,7 +158,13 @@ export const validateFile = async (formData: FormData) => {
 export const generateReport = async (formData: FormData) => {
     const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
-    const res = await fetch(`${process.env.API_BASE_URL}/report`, {
+    const name = formData.get('name')
+    const businessType = formData.get('businessType')
+
+    formData.delete('name')
+    formData.delete('businessType')
+
+    const res = await fetch(`${process.env.API_BASE_URL}/report?name=${name?.toString()}&businessType=${businessType?.toString()}`, {
         headers: {
             'Authorization': `Bearer ${authCookie}`
         },

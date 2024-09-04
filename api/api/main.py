@@ -263,12 +263,12 @@ def validate_statement(_request: Request, file: UploadFile):
 )
 def generate_report(
     request: Request,
-    files: List[UploadFile],
-    name: Annotated[str, Form()],
-    businessType: Annotated[str, Form()],
     background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db),
+    files: List[UploadFile],
+    name: str = "",
+    businessType: str = "",
     returnurl: str = "",
+    db: Session = Depends(get_db),
 ):
 
     user_id = request.state.user["uuid"]
