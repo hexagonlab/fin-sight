@@ -29,7 +29,7 @@ import { useRouter } from "next/navigation"
 import { Label } from "@/components/ui/label"
 import { TrashIcon } from "@radix-ui/react-icons"
 import { FType } from "@/lib/types"
-import { generateReport } from "../actions/statement"
+import { generateReport, uploadFile } from "../actions/statement"
 import { toast } from "sonner"
 import { Logos } from "@/components/logos"
 import { getBusinessTypes } from "../actions/business"
@@ -68,14 +68,18 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             setFileEmptyError(null)
         }
         setLoading(true)
-        const formData = new FormData();
-        formData.set('name', values.name);
-        formData.set('businessType', values.businessType);
-        files.forEach(({ fileObject }) => {
-            formData.append('files', fileObject)
-        })
 
-        generateReport(formData).then(({ data, error }) => {
+        const results = await Promise.all(files.map(({ fileObject }) => {
+            const formData = new FormData();
+            formData.append('file', fileObject)
+            return uploadFile(formData)
+        }))
+
+        generateReport({
+            name: values.name,
+            businessType: values.businessType,
+            file_paths: results.map(({ data }) => data.file_path as string)
+        }).then(({ data, error }) => {
             if (error) {
                 toast.error(error)
                 return
