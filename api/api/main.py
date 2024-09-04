@@ -1,8 +1,10 @@
-import copy
-from typing import Annotated, List
+import os
+import shutil
+from datetime import datetime
+from typing import List
 
 import pandas as pd
-from fastapi import BackgroundTasks, Depends, FastAPI, Form, Request, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -45,6 +47,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Create an 'uploads' directory if it doesn't exist
+UPLOAD_DIR = "uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 def get_db():
@@ -263,25 +269,22 @@ def validate_statement(_request: Request, file: UploadFile):
 )
 def generate_report(
     request: Request,
-    files: List[UploadFile],
-    name: Annotated[str, Form()],
-    businessType: Annotated[str, Form()],
-    background_tasks: BackgroundTasks,
+    body: dto.ReportIn,
     db: Session = Depends(get_db),
+    background_tasks: BackgroundTasks = BackgroundTasks(),
     returnurl: str = "",
 ):
 
     user_id = request.state.user["uuid"]
+    name = body.name
+    businessType = body.businessType
+    file_paths = body.file_paths
     try:
-        statement_id = create_report(files, name, businessType, user_id, db)
+        statement_id = create_report(file_paths, name, businessType, user_id, db)
 
-        copied_files = []
-        for f in files:
-            copied_file = copy.deepcopy(f)
-            copied_files.append(copied_file)
         background_tasks.add_task(
             process_report,
-            copied_files,
+            file_paths,
             name,
             businessType,
             statement_id,
@@ -309,3 +312,34 @@ def generate_report(
         print(str(e))
 
         return JSONResponse(status_code=400, content={"message": str(e)})
+
+
+@app.post(
+    "/upload",
+    dependencies=[Depends(authorizor)],
+    tags=["report"],
+    name="Хуулга байршуулах",
+    response_model=dto.UploadOut,
+)
+async def upload_file(request: Request, file: UploadFile = File(...)):
+    _user_id = request.state.user["uuid"]
+
+    try:
+        # Generate a unique foldername using timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        original_file_name = os.path.splitext(file.filename)[0]
+        file_extension = os.path.splitext(file.filename)[1]
+        new_filename = f"{original_file_name}--{timestamp}{file_extension}"
+
+        # Create the file path
+        file_path = os.path.join(UPLOAD_DIR, new_filename)
+
+        # Save the file
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        print(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
+
+        return JSONResponse(content={"file_path": file_path}, status_code=200)
+    except Exception as e:
+        return JSONResponse(content={"error": str(e)}, status_code=500)
