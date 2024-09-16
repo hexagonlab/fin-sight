@@ -8,6 +8,8 @@ from pandasql import sqldf
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
+from api.utils.statement.sb_convert import sb_convert
+from api.utils.statement.sb_mini_convert import sb_mini_convert
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 
 
@@ -2202,6 +2204,10 @@ def categorize_and_convert(pdf_file_paths):
             result = xac_ib_convert(pdf_file_path)
         elif label == "arig":
             result = arig_convert(pdf_file_path)
+        elif label == "sb":
+            result = sb_convert(pdf_file_path)
+        elif label == "sb_mini":
+            result = sb_mini_convert(pdf_file_path)
         else:
             result = None
 

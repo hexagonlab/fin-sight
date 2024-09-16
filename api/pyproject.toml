@@ -28,6 +28,7 @@ cryptography = "^42.0.7"
 sqlalchemy = "^2.0.30"
 psycopg2 = "^2.9.9"
 fastapi-limiter = "^0.1.6"
+pdfplumber = "^0.11.4"
 
 
 [tool.poetry.group.dev.dependencies]
