@@ -1,18 +1,18 @@
 import json
 import math
+import os
 import time
 from typing import List
 
 import numpy as np
 import requests
-from fastapi import UploadFile
 from sqlalchemy.orm import Session
 
 from api.db.crud import create_statement, create_transactions, update_statement_status
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors
-from api.utils.statement.validations import validate_pdf
+from api.utils.statement.validations import validate_pdf_from_disk
 
 
 def notify(webhook_url, json_body):
@@ -41,7 +41,7 @@ def notify(webhook_url, json_body):
 
 
 def process_report(
-    files: List[UploadFile],
+    file_paths: List[str],
     name: str,
     business_type: str,
     statement_id: id,
@@ -51,7 +51,8 @@ def process_report(
     print("Processing report...")
 
     try:
-        pdf_files = [f.file for f in files]
+        # load files from disk
+        pdf_files = [open(f, "rb") for f in file_paths]
 
         df = run_convertors(pdf_files)
         # replace df columns with the correct column names
@@ -96,6 +97,11 @@ def process_report(
         print(f"Succesfully updated statement. ID: {statement_id}")
 
         print(f"Report processed: {name} - {business_type}")
+
+        # remove files from disk
+        for f_path in file_paths:
+            print(f"Removing file: {f_path}")
+            os.remove(f_path)
 
         # call webhook via POST request to notify the user
         if returnurl:
@@ -144,17 +150,17 @@ def swap_names(name_string):
 
 
 def create_report(
-    files: List[UploadFile], name: str, business_type: str, user_uuid: str, db: Session
+    file_paths: List[str], name: str, business_type: str, user_uuid: str, db: Session
 ):
 
     print("Creating report...")
 
     jsonb_files = []
     username_set = set()
-    for f in files:
-        print(f"Processing file: {f.filename}")
+    for f_path in file_paths:
+        print(f"Processing file: {f_path}")
 
-        validated = validate_pdf(f)
+        validated = validate_pdf_from_disk(f_path)
         if not validated.valid:
             raise Exception(validated.message)
 
@@ -164,7 +170,7 @@ def create_report(
             username_set.add(name_string.replace("-", ""))
 
         tmp = {
-            "file_name": f.filename,
+            "file_name": f_path,
             "bank": convert_to_bank_group(validated.data.bank),
             "start_date": validated.data.start_date,
             "end_date": validated.data.end_date,

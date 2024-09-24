@@ -155,15 +155,20 @@ export const validateFile = async (formData: FormData) => {
     }
 }
 
-export const generateReport = async (formData: FormData) => {
+export const generateReport = async (body: {
+    name: string,
+    businessType: string,
+    file_paths: string[]
+}) => {
     const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/report`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': `Bearer ${authCookie}`,
+            "Content-Type": "application/json"
         },
         method: 'POST',
-        body: formData,
+        body: JSON.stringify(body),
         cache: 'no-store',
     }
     )
@@ -192,6 +197,35 @@ export const deleteStatement = async (id: number) => {
             'Authorization': `Bearer ${authCookie}`
         },
         method: 'DELETE',
+        cache: 'no-store',
+    }
+    )
+    const data = await res.json();
+
+    if (!res.ok) {
+        return {
+            data: data,
+            error: "Алдаа гарлаа"
+        }
+    }
+
+    revalidatePath('/statement')
+
+    return {
+        data: data,
+        error: null
+    }
+}
+
+export const uploadFile = async (formData: FormData) => {
+    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+
+    const res = await fetch(`${process.env.API_BASE_URL}/upload`, {
+        headers: {
+            'Authorization': `Bearer ${authCookie}`
+        },
+        method: 'POST',
+        body: formData,
         cache: 'no-store',
     }
     )
