@@ -189,7 +189,7 @@ def xac_ib_org_convert(pdf_path):
     df['user_account_no'] = account_number
     df['last_name'] = last_name
     df['first_name'] = first_name
-    df['bank_name'] = "ТӨРИЙН БАНК"
+    df['bank_name'] = "ХАС БАНК"
     df['user_account_no'] = df['user_account_no'].astype('int64')
     return df
 
