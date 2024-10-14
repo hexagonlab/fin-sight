@@ -41,7 +41,7 @@ def tdb_qr_convert(pdf_path):
                     for col in df.columns:
                         if pd.notna(row[col]):
                             if pd.notna(temp_row[col]):
-                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])  
+                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
@@ -172,10 +172,19 @@ def tdb_web_convert(pdf_path):
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     account_number = df_constant_values.iloc[3, 0]
-    match5 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+#    match5 = re.search(r'Харилцагч:\s*(\S+)\s*(\S+)\s*\(\d+\)', user_name)
+#    if match5:
+#      first_name = match5.group(1)
+#      last_name = match5.group(2)
+
+    match5 = re.search(r'Харилцагч:\s*(.+?)\s*(\(\d+\))', user_name)
     if match5:
       first_name = match5.group(1)
-      last_name = match5.group(2)
+      name_parts = first_name.split()
+      if len(name_parts) > 2:
+        last_name = "Байгууллага"
+      else:
+        first_name, last_name = name_parts
     match6 = re.search(r'Дансны дугаар:\s*(\d+)', account_number)
     if match6:
       account_number = match6.group(1)
