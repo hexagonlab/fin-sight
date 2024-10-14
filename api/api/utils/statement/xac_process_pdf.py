@@ -2,7 +2,6 @@ def xac_ib_convert(pdf_path):
     def combine_rows(df):
         result = []
         temp_row = None
-
         for index, row in df.iterrows():
             if pd.notna(row['column1']):
                 if temp_row is not None:
@@ -20,8 +19,6 @@ def xac_ib_convert(pdf_path):
         return pd.DataFrame(result)
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
-
-    # Iterate over each page of the PDF
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
             # For the first page, specify the area
@@ -33,31 +30,17 @@ def xac_ib_convert(pdf_path):
                 if len(df) > 0:
                     df[0] = df[0].iloc[:-3]
             elif page_number <= number_of_pages:
-                # For other pages within the range of existing pages, extract the whole page by default
                 df = tabula.read_pdf(pdf_path, pages=page_number, stream=True, encoding='utf-8', pandas_options={'header': None}, area=(80.00,0.00,1200.00,820.00), multiple_tables=True, silent=True)
-
-        # Check if df is not None before appending
         if df is not None:
             dfs.extend(df)
-
-    # Concatenate all DataFrames into a single DataFrame
     final_df = pd.concat(dfs, ignore_index=True)
     final_df.rename(columns={i: f'column{i+1}' for i in range(len(final_df.columns))}, inplace=True)
-
-        # Delete the last 2 rows if the number of pages is 1
     if number_of_pages == 1:
       final_df = final_df.iloc[:-3]
-
     cleaned_df = combine_rows(final_df)
-
-    # Creating masks for rows where values are moved from column6 to column7
     mask_column5 = cleaned_df['column6'].isna() & cleaned_df['column5'].notna()
-
-    # Moving values from column6 to column7
     cleaned_df.loc[mask_column5, 'column6'] = cleaned_df.loc[mask_column5, 'column5']
-    # Filling NaN values in column6 only for the rows where values are moved
     cleaned_df.loc[mask_column5, 'column5'] = np.nan
-
     cleaned_df['column5'] = cleaned_df['column5'].fillna(0)
     cleaned_df['column6'] = cleaned_df['column6'].fillna(0)
     cleaned_df['column7'] = cleaned_df['column7'].fillna(0)
@@ -67,10 +50,8 @@ def xac_ib_convert(pdf_path):
     cleaned_df['column7'] = cleaned_df['column7'].str.replace(',', '').astype(float)
     cleaned_df['column6'] = cleaned_df['column6'].str.replace('-', '').str.replace(',', '').astype(float)
     cleaned_df['column5'] = cleaned_df['column5'].fillna(0)
-
     cleaned_df['transfer_account'] = cleaned_df['column3'].apply(lambda x: x.split("БАНК-")[1] if "БАНК-" in x else "")
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: ' '.join(row['column3'].split()[:2]) if "БАНК-" in row['column3'] else "", axis=1)
-
     cleaned_df = cleaned_df.rename(columns={'column1': 'datetime_column', 'column2': 'description',
                                             'column3':'branch_no','column5':'income','column6':'expense','column7':'balance'})
     cleaned_df['type_1'] = np.where(cleaned_df['income'] == 0, 'Expense',
@@ -86,8 +67,6 @@ def xac_ib_convert(pdf_path):
     cleaned_df['transfer_account'] = cleaned_df['transfer_account'].astype(int)
     desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
     cleaned_df = cleaned_df[desired_columns]
-
-    # Update 'transfer_account_name' column
     cleaned_df['new_transfer_account_name'] = cleaned_df['description'].apply(extract_transfer_account_name)
     cleaned_df['transfer_account_name'] = cleaned_df.apply(lambda row: row['new_transfer_account_name'] if row['new_transfer_account_name'] else row['transfer_account_name'], axis=1)
     cleaned_df.drop(columns=['new_transfer_account_name'], inplace=True)
@@ -104,12 +83,9 @@ def xac_ib_convert(pdf_path):
     cleaned_df['first_name'] = first_name
     cleaned_df['bank_name'] = "ХАС БАНК"
     cleaned_df['user_account_no'] = cleaned_df['user_account_no'].astype('int64')
-
-
     # label type_2 column
     #cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
     #cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
-
     return cleaned_df
 def xac_ib_org_convert(pdf_path): 
     table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
