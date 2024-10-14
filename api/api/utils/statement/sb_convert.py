@@ -94,6 +94,8 @@ def sbm_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         'Орлого': 'income',
         'Зарлага': 'expense',
         'Үлдэгдэл': 'balance',
+        'Дансны\nнэр': 'transfer_account_name',
+        'Банкны\nнэр':'transfer_account_bank',
         'Харьцсан\nданс': 'transfer_account',
         'Дансны нэр': 'transfer_account_name',
         'Банкны нэр': 'transfer_account_bank',
@@ -120,7 +122,8 @@ def sbm_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
             result.append(temp_row)
         return pd.DataFrame(result)
     df = combine_rows(df)
-    df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
+   #df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
+    df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],errors='coerce', infer_datetime_format=True)
     df['datetime_column'] = df['datetime_column'].dt.strftime('%Y/%m/%d %H:%M')
     df['datetime_column'] = pd.to_datetime(df['datetime_column'], format='%Y/%m/%d %H:%M')
     df.drop(['datetime_column_date', 'datetime_column_time'], axis=1, inplace=True)
@@ -140,6 +143,7 @@ def sbm_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df['expense'] = df['expense'].astype('float32')
     df['type_1'] = np.where(df['income'] == 0, 'Expense', np.where(df['expense'] == 0, 'Income', 'Income'))
     df['txn_amount'] = df['income'] + df['expense']
+
     def compute_transfer_account_1(row):
         if row['transfer_account_bank'] == 'ХААН БАНК' or row['transfer_account_bank'] == 'ГОЛОМТ БАНК':
             return row['transfer_account'][-10:]
@@ -169,11 +173,23 @@ def sbm_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     user_name = user_name.replace('Харилцагч: ', '')
-    first_name, last_name = user_name.split(" ")
+    if len(name_parts) > 2:
+        first_name = user_name  
+        last_name = "Байгууллага"
+    else:
+        first_name, last_name = name_parts
+    #first_name, last_name = user_name.split(" ")
     account_number = df_constant_values.iloc[4, 0]
-    account_number = account_number.replace('Дансны дугаар: ', '')
-    account_number = account_number[-12:]
 
+    #account_number = account_number.replace('Дансны дугаар: ', '')
+    #account_number = account_number[-12:]
+
+    account_number = account_number.replace('Дансны дугаар: ', '')
+    if " MNT" in account_number:
+        account_number = account_number.replace(" MNT", "")
+        account_number = account_number[-12:]
+    else:
+        account_number = account_number[-12:]
     df['user_account_no'] = account_number
     df['last_name'] = last_name
     df['first_name'] = first_name
