@@ -14,6 +14,7 @@ from api.auth.auth import authorizor
 from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
+from api.utils.helpers import pdf_to_image
 from api.utils.statement.validations import StatementValidationResponse, validate_pdf
 
 models.Base.metadata.create_all(bind=engine)
@@ -340,6 +341,9 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
             shutil.copyfileobj(file.file, buffer)
 
         print(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
+
+        # convert first page of pdf to image and save it to 'images' directory
+        pdf_to_image(file_path)
 
         return JSONResponse(content={"file_path": file_path}, status_code=200)
     except Exception as e:
