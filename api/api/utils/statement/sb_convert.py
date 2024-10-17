@@ -92,7 +92,7 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         RIGHT = page.width - right_margin
         page = page.within_bbox((left_margin, TOP, RIGHT, BOTTOM))
         page_instances.append(page)
-    visible_text_rows = []
+
     for page in page_instances:
         table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
         table = page.extract_table(table_settings)
@@ -241,6 +241,8 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     user_name = user_name.replace("Харилцагч: ", "")
+    name_parts = user_name.split(" ")
+
     if len(name_parts) > 2:
         first_name = user_name
         last_name = "Байгууллага"
