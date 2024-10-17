@@ -92,19 +92,11 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         RIGHT = page.width - right_margin
         page = page.within_bbox((left_margin, TOP, RIGHT, BOTTOM))
         page_instances.append(page)
-    visible_text_rows = []
+
     for page in page_instances:
         table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
         table = page.extract_table(table_settings)
-        if table:
-            for row in table:
-                visible_row = [cell for cell in row if cell and cell.strip() != ""]
-                if visible_row:
-                    visible_text_rows.append(visible_row)
-    if visible_text_rows:
-        df = pd.DataFrame(visible_text_rows[1:], columns=visible_text_rows[0])
-    else:
-        df = pd.DataFrame()
+    df = pd.DataFrame(table[1:], columns=table[0])
     df = df.replace("\n", " ", regex=True)
 
     df.rename(
@@ -117,6 +109,8 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
             "Орлого": "income",
             "Зарлага": "expense",
             "Үлдэгдэл": "balance",
+            "Дансны\nнэр": "transfer_account_name",
+            "Банкны\nнэр": "transfer_account_bank",
             "Харьцсан\nданс": "transfer_account",
             "Дансны нэр": "transfer_account_name",
             "Банкны нэр": "transfer_account_bank",
@@ -125,45 +119,68 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         inplace=True,
     )
     df = df.drop(df.index[-1])
+
+    def combine_rows(df):
+        result = []
+        temp_row = None
+        for index, row in df.iterrows():
+            if (
+                pd.notna(row["datetime_column_date"])
+                and str(row["datetime_column_date"]).strip() != ""
+            ):
+                if temp_row is not None:
+                    result.append(temp_row)
+                temp_row = row.copy()
+            else:
+                if not row.apply(lambda x: pd.isna(x) or str(x).strip() == "").all():
+                    for col in df.columns:
+                        if pd.notna(row[col]) and str(row[col]).strip() != "":
+                            if pd.notna(temp_row[col]):
+                                temp_row[col] += " " + row[col]
+                            else:
+                                temp_row[col] = row[col]
+        if temp_row is not None:
+            result.append(temp_row)
+        return pd.DataFrame(result)
+
+    df = combine_rows(df)
+    # df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
     df["datetime_column"] = pd.to_datetime(
         df["datetime_column_date"] + " " + df["datetime_column_time"],
-        format="%Y.%m.%d %H:%M",
+        errors="coerce",
+        infer_datetime_format=True,
     )
     df["datetime_column"] = df["datetime_column"].dt.strftime("%Y/%m/%d %H:%M")
     df["datetime_column"] = pd.to_datetime(
         df["datetime_column"], format="%Y/%m/%d %H:%M"
     )
     df.drop(["datetime_column_date", "datetime_column_time"], axis=1, inplace=True)
-
     df["balance"] = (
         df["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
+    )
+    df["income"] = (
+        df["income"]
+        .apply(lambda x: str(x).split(" ")[0].replace(",", ""))
+        .astype("float32")
     )
     df["income"] = (
         df["income"].apply(lambda x: str(x).replace(",", "")).astype("float32")
     )
 
-    # Define a function to clean and convert expense values
     def convert_or_calculate_expense(row, previous_balance):
         try:
-            # Attempt to clean and convert the expense value to float
             expense = float(str(row["expense"]).replace(",", ""))
             return expense
         except ValueError:
-            # If conversion fails, calculate expense as the difference between balances
-            if (
-                previous_balance is not None
-            ):  # Ensure there is a previous balance to calculate from
+            if previous_balance is not None:
                 return previous_balance - row["balance"]
             else:
-                return None  # or handle differently if the first row or no previous balance
+                return None
 
-    # Apply the function to each row using the `apply()` method with a lambda function
     df["expense"] = df.apply(
         lambda row: convert_or_calculate_expense(row, df["balance"].shift(1)[row.name]),
         axis=1,
     )
-
-    # Ensure the 'expense' column is of type float32
     df["expense"] = df["expense"].astype("float32")
     df["type_1"] = np.where(
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
@@ -207,12 +224,10 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         "txn_amount",
         "type_1",
     ]
-
     df = df[desired_columns]
     df["txn_amount"] = df["txn_amount"].astype("float64")
     df["transfer_account"] = df["transfer_account"].astype(int)
     df["transfer_account_name"] = df["transfer_account_name"].str.upper()
-
     constant_values_df = tabula.read_pdf(
         input_pdf_path,
         pages=1,
@@ -226,15 +241,28 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 0]
     user_name = user_name.replace("Харилцагч: ", "")
-    first_name, last_name = user_name.split(" ")
-    account_number = df_constant_values.iloc[4, 0]
-    account_number = account_number.replace("Дансны дугаар: ", "")
-    account_number = account_number[-12:]
+    name_parts = user_name.split(" ")
 
+    if len(name_parts) > 2:
+        first_name = user_name
+        last_name = "Байгууллага"
+    else:
+        first_name, last_name = name_parts
+    # first_name, last_name = user_name.split(" ")
+    account_number = df_constant_values.iloc[4, 0]
+
+    # account_number = account_number.replace('Дансны дугаар: ', '')
+    # account_number = account_number[-12:]
+
+    account_number = account_number.replace("Дансны дугаар: ", "")
+    if " MNT" in account_number:
+        account_number = account_number.replace(" MNT", "")
+        account_number = account_number[-12:]
+    else:
+        account_number = account_number[-12:]
     df["user_account_no"] = account_number
     df["last_name"] = last_name
     df["first_name"] = first_name
     df["bank_name"] = "ТӨРИЙН БАНК"
     df["user_account_no"] = df["user_account_no"].astype("int64")
-
     return df
