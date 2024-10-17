@@ -304,7 +304,9 @@ def xac_ib_org_convert(pdf_path):
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[3, 0]
     user_name = user_name.replace("Данс эзэмшигчийн нэр: ", "")
-    if len(name_parts) > 2:
+    name_parts = user_name.split(" ")
+
+    if len(pdf_path) > 2:
         first_name = user_name
         last_name = "Байгууллага"
     else:
