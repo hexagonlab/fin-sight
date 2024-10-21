@@ -26,18 +26,22 @@ def notify(webhook_url, json_body):
             )
             response.raise_for_status()  # Raise an exception for HTTP errors
             print(
-                f"POST request to {webhook_url} successful. Status code: {response.status_code}"
+                f"POST request to {webhook_url} successful. Status code: {response.status_code}. Statement ID: {json_body.get("statement_id", "None")}"
             )
             break
         except requests.exceptions.RequestException as e:
-            print(f"Failed to send POST request to {webhook_url}. Error: {e}")
+            print(
+                f"Failed to send POST request to {webhook_url}. Error: {e}. Statement ID: {json_body.get("statement_id", "None")}"
+            )
             try_count += 1
             if try_count < 3:
                 print("Retrying in 5 minutes...")
                 time.sleep(300)  # Wait for 5 minutes before retrying
 
     if try_count == 3:
-        print(f"Failed to send POST request to {webhook_url} after 3 attempts.")
+        print(
+            f"Failed to send POST request to {webhook_url} after 3 attempts. Statement ID: {json_body.get("statement_id", "None")}"
+        )
 
 
 def process_report(
