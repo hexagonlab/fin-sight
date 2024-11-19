@@ -199,11 +199,18 @@ def arig_convert(pdf_path):
         multiple_tables=True,
         silent=True,
     )
-
+    
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[3, 2]
-    last_name, first_name = user_name.split(" ")
-
+    name_parts = user_name.split(" ")
+    
+    if len(name_parts) > 2:
+        first_name = user_name
+        last_name = "Байгууллага"
+    else:
+        last_name, first_name = name_parts
+    
+    
     account_number = df_constant_values.iloc[5, 2]
     account_number = "".join(re.findall(r"\d+", account_number))
     cleaned_df["user_account_no"] = account_number
