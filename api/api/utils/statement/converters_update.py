@@ -354,9 +354,9 @@ def categorize_and_convert(pdf_file_paths):
         elif label == "arig":
             result = arig_convert(pdf_file_path)
         elif label == "sbm":
-            result = sbm_process_pdf(pdf_file_path)
+            result = sb_convert(pdf_file_path)
         elif label == "sbm":
-            result = sbm_process_pdf(pdf_file_path)
+            result = sb_mini_convert(pdf_file_path)
         else:
             result = None
 
