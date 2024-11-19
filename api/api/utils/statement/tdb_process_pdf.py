@@ -168,8 +168,7 @@ def tdb_qr_convert(pdf_path):
     first_name = names[0]
     last_name = names[1]
     account_number = df_constant_values.iloc[6, 0]
-    account_number_str = "Дансны дугаар: 499202633 Эхний үлдэгдэл: 44.04"
-    account_number = re.search(r"Дансны дугаар: (\d+)", account_number_str).group(1)
+    account_number = re.search(r"Дансны дугаар: (\d+)", account_number).group(1)
     cleaned_df["user_account_no"] = account_number
     cleaned_df["last_name"] = last_name
     cleaned_df["first_name"] = first_name
