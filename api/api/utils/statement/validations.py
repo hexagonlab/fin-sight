@@ -21,11 +21,8 @@ class StatementValidationResponse(BaseModel):
     data: StatementMetaData
 
 
-def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
-    filename = uploadFile.filename
-    pdf = uploadFile.file
-
-    categories = categorize_bankpdf([pdf])
+def validate_pdf(file_path: str) -> StatementValidationResponse:
+    categories = categorize_bankpdf([file_path])
 
     if len(categories) == 0:
 
@@ -34,25 +31,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
             message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(
                 bank="Unknown bank",
-                filename=filename,
-                start_date="",
-                end_date="",
-                username=None,
-                pages=0,
-                account_number=None
-            ),
-        )
-
-    currency = categories[0].get("info").get("currency")
-
-    # if currency == "MNT":
-    if currency is None or currency != "MNT":
-        return StatementValidationResponse(
-            valid=False,
-            message="Гадаад валютын дансны хуулга байна. Зөвхөн төгрөгийн дансны хуулга оруулна уу!",
-            data=StatementMetaData(
-                bank=categories[0].get("bank"),
-                filename=filename,
+                filename=file_path.split("/")[-1],
                 start_date="",
                 end_date="",
                 username=None,
@@ -70,7 +49,7 @@ def validate_pdf(uploadFile: UploadFile) -> StatementValidationResponse:
         message="Statement is valid",
         data=StatementMetaData(
             bank=categories[0].get("bank"),
-            filename=filename,
+            filename=file_path.split("/")[-1],
             start_date=start_date,
             end_date=end_date,
             username=username,
