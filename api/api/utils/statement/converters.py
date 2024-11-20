@@ -156,25 +156,45 @@ def categorize_bankpdf(pdf_file_paths):
                 category["bank"] = "mbank"
 
         elif bank_name == "kb_ib":
-            constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding="utf-8",
-                                                 pandas_options={"header": None}, area=(0.00, 00.00, 150.00, 820.00),
-                                                 multiple_tables=True, silent=True)
+            constant_values_df = tabula.read_pdf(
+                pdf_file_path,
+                pages=1,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(0.00, 00.00, 150.00, 820.00),
+                multiple_tables=True,
+                silent=True
+            )
             df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-
+        
             print(df_constant_values)
             user_name = df_constant_values.iloc[2, 1]
             name_parts = user_name.split(" ")
             first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
-            account_number = df_constant_values.iloc[4, 1] if last_name == "Байгууллага" else df_constant_values.iloc[
-                3, 1]
+            account_number = df_constant_values.iloc[4, 1] if last_name == "Байгууллага" else df_constant_values.iloc[3, 1]
             currency = "MNT" if "MNT" in account_number else "MNT БУС"
             account_number = account_number.replace(" (MNT)", "")
+        
             dates = df_constant_values.iloc[2, 2]
             if pd.isna(dates):
                 start_date = end_date = "Огноо олдсонгүй"
             else:
                 start_date, end_date = [d.strip() for d in dates.replace("Интервал: ", "").split(" - ")]
-
+        
+            if start_date == "Огноо олдсонгүй" or end_date == "Огноо олдсонгүй":
+                for _, row in df_constant_values.iterrows():
+                    if "Интервал:" in str(row.values):
+                        interval_text = str(row.values)
+                        # Adjusted regex pattern to allow /, ., or - as date separators
+                        interval_match = re.search(
+                            r"Интервал:\s*(\d{4}[./-]\d{2}[./-]\d{2})\s*-\s*(\d{4}[./-]\d{2}[./-]\d{2})",
+                            interval_text
+                        )
+                        if interval_match:
+                            start_date, end_date = interval_match.groups()
+                            break
+        
             category["info"] = {
                 "account_number": account_number,
                 "first_name": first_name,
