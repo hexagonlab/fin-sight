@@ -234,7 +234,7 @@ def arig_convert(pdf_path):
     ].apply(lambda x: pd.Series(extract_and_remove_bank_info(x)))
 
     cleaned_df["branch_no"] = cleaned_df["branch_no"].fillna(0)
-    cleaned_df["transfer_no"] = cleaned_df["transfer_no"].fillna(0)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].fillna(0)
     cleaned_df["branch_no"] = cleaned_df["branch_no"].astype(int)
-    cleaned_df["transfer_no"] = cleaned_df["transfer_no"].astype(int)
+    cleaned_df["transfer_account"] = cleaned_df["transfer_account"].astype(int)
     return cleaned_df
