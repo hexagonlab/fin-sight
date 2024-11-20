@@ -76,35 +76,84 @@ def categorize_bankpdf(pdf_file_paths):
         category["bank"] = bank_name
 
         if bank_name == "mbank":
-            constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding='utf-8',
-                                                 pandas_options={'header': None}, area=(0.00, 00.00, 250.00, 820.00),
-                                                 multiple_tables=True, silent=True)
-            df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-            user_name = df_constant_values.iloc[3, 0].replace('Дансны эзэмшигчийн нэр: ', '')
-            name_parts = user_name.split(" ")
-            if len(name_parts) > 2:
-                first_name, last_name = user_name, "Байгууллага"
-            else:
-                first_name, last_name = name_parts
+            try:
+                # Version 1
+                constant_values_df = tabula.read_pdf(
+                    pdf_file_path,
+                    pages=1,
+                    stream=True,
+                    encoding='utf-8',
+                    pandas_options={'header': None},
+                    area=(0.00, 00.00, 250.00, 820.00),
+                    multiple_tables=True,
+                    silent=True
+                )
+                df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+                user_name = df_constant_values.iloc[3, 1]
+                name_parts = user_name.split(" ")
+                if len(name_parts) > 2:
+                    last_name, first_name = user_name, "Байгууллага"
+                else:
+                    last_name, first_name = name_parts
 
-            account_number = df_constant_values.iloc[2, 0].replace('Дансны дугаар:', '').replace(" MNT", "")
-            currency = "MNT" if "MNT" in account_number else "MNT БУС"
-            account_number = account_number[-12:]
-            dates = df_constant_values.iloc[2, 4]
-            if pd.isna(dates):
-                start_date = end_date = "Огноо олдсонгүй"
-            else:
-                start_date, end_date = [d.strip() for d in dates.split("–")]
+                account_number = df_constant_values.iloc[2, 1]
+                currency = "MNT" if "MNT" in account_number else "MNT БУС"
+                account_number = account_number.replace(" MNT", "")
+                account_number = account_number[-12:]
+                dates = df_constant_values.iloc[2, 4]
+                if pd.isna(dates):
+                    start_date = end_date = "Огноо олдсонгүй"
+                else:
+                    start_date, end_date = [d.strip() for d in dates.split("–")]
 
-            category["info"] = {
-                "account_number": account_number,
-                "first_name": first_name,
-                "last_name": last_name,
-                "start_date": start_date,
-                "end_date": end_date,
-                "currency": currency,
-            }
-            category["bank"] = "mbank"
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "currency": currency,
+                }
+                category["bank"] = "mbank"
+
+            except Exception:
+                # Version 2 (fallback)
+                constant_values_df = tabula.read_pdf(
+                    pdf_file_path,
+                    pages=1,
+                    stream=True,
+                    encoding='utf-8',
+                    pandas_options={'header': None},
+                    area=(0.00, 00.00, 250.00, 820.00),
+                    multiple_tables=True,
+                    silent=True
+                )
+                df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+                user_name = df_constant_values.iloc[3, 0].replace('Дансны эзэмшигчийн нэр: ', '')
+                name_parts = user_name.split(" ")
+                if len(name_parts) > 2:
+                    first_name, last_name = user_name, "Байгууллага"
+                else:
+                    first_name, last_name = name_parts
+
+                account_number = df_constant_values.iloc[2, 0].replace('Дансны дугаар:', '').replace(" MNT", "")
+                currency = "MNT" if "MNT" in account_number else "MNT БУС"
+                account_number = account_number[-12:]
+                dates = df_constant_values.iloc[2, 4]
+                if pd.isna(dates):
+                    start_date = end_date = "Огноо олдсонгүй"
+                else:
+                    start_date, end_date = [d.strip() for d in dates.split("–")]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "currency": currency,
+                }
+                category["bank"] = "mbank"
 
         elif bank_name == "kb_ib":
             constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding="utf-8",
