@@ -11,8 +11,7 @@ from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages
 from api.utils.statement.kb_ib_convert import kb_ib_convert
 from api.utils.statement.kb_kiosk_convertors import kb_kiosk_convert
-from api.utils.statement.sb_convert import sb_convert
-from api.utils.statement.sb_mini_convert import sb_mini_convert
+from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 from api.utils.statement.xac_process_pdf import xac_process_pdf
 
@@ -22,7 +21,7 @@ angilal = {
     'kb_ib': ['Интервал', 'Хэрэглэгч', 'Дансны дугаар', 'Printed Date'],
     'kb_kiosk': ['Харилцагчийн нэр', 'Хамтран эзэмшигч', 'Дансны төрөл', 'Дансны дугаар', 'IBAN no', 'Валютын төрөл', 'Салбар', 'www.khanbank.com'],
     'tdb': ['Харилцагч', 'Дансны дугаар', 'Эхний үлдэгдэл', 'Эцсийн үлдэгдэл', 'Битүүмж', 'Боломжит үлдэгдэл', 'Хэвлэсэн огноо', 'Хамрах хугацаа'],
-    'sbm': ['Харилцагч', 'Дансны нэр', 'Дансны дугаар', 'Хамрах хугацаа', 'Хэвлэсэн огноо'],
+    'sb': ['Харилцагч', 'Дансны нэр', 'Дансны дугаар', 'Хамрах хугацаа', 'Хэвлэсэн огноо'],
     'xac1': ['Үндсэн эзэмшигч', 'Хамтран эзэмшигч', 'Дансны дугаар', 'Бүтээгдэхүүн', 'Валют', 'Нийт орлого', 'Нийт зарлага', 'Эхлэх өдөр', 'Дуусах огноо'],
     'xac2': ['Дансны дугаар', 'Валютын төрөл', 'Данс эзэмшигчийн нэр', 'Эхлэсэн огноо', 'Дууссан огноо'],
     'arig2': ['Данс эзэмшигч', 'Данс', 'Дансны төрөл', 'Эхлэх огноо', 'Дуусах огноо'],
@@ -271,7 +270,7 @@ def categorize_bankpdf(pdf_file_paths):
             }
             category["bank"] = "xac"
 
-        elif bank_name == "sbm":
+        elif bank_name == "sb":
             constant_values_df = tabula.read_pdf(
                 pdf_file_path,
                 pages=1,
@@ -313,7 +312,7 @@ def categorize_bankpdf(pdf_file_paths):
                 "end_date": end_date,
                 "currency": currency,
             }
-            category["bank"] = "sbm"
+            category["bank"] = "sb"
 
         elif bank_name == "arig2":
             try:
@@ -518,10 +517,8 @@ def categorize_and_convert(pdf_file_paths):
             result = xac_process_pdf(pdf_file_path)
         elif label == "arig":
             result = arig_convert(pdf_file_path)
-        elif label == "sbm":
-            result = sb_convert(pdf_file_path)
-        elif label == "sbm":
-            result = sb_mini_convert(pdf_file_path)
+        elif label == "sb":
+            result = sbm_process_pdf(pdf_file_path)
         else:
             result = None
 

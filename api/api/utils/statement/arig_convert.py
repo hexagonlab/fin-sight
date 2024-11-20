@@ -2,10 +2,8 @@ import re
 
 import numpy as np
 import pandas as pd
+import pdfplumber
 import tabula
-
-from api.utils.statement.helper import count_pdf_pages
-
 
 def arig_convert(pdf_path):  
     table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}

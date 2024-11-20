@@ -1,5 +1,3 @@
-
-from fastapi import UploadFile
 from pydantic import BaseModel
 
 from api.utils.statement.converters import categorize_bankpdf
@@ -73,24 +71,6 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
             message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(
                 bank="Unknown bank",
-                filename=file_name,
-                start_date="",
-                end_date="",
-                username=None,
-                pages=0,
-                account_number=None
-            ),
-        )
-
-    currency = categories[0].get("info").get("currency")
-
-    # if currency == "MNT":
-    if currency is None or currency != "MNT":
-        return StatementValidationResponse(
-            valid=False,
-            message="Гадаад валютын дансны хуулга байна. Зөвхөн төгрөгийн дансны хуулга оруулна уу!",
-            data=StatementMetaData(
-                bank=categories[0].get("bank"),
                 filename=file_name,
                 start_date="",
                 end_date="",
