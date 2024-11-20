@@ -272,18 +272,38 @@ def categorize_bankpdf(pdf_file_paths):
             category["bank"] = "xac"
 
         elif bank_name == "sbm":
-            constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding="utf-8",
-                                                 pandas_options={"header": None}, area=(0.00, 00.00, 150.00, 820.00),
-                                                 multiple_tables=True, silent=True)
+            constant_values_df = tabula.read_pdf(
+                pdf_file_path,
+                pages=1,
+                stream=True,
+                encoding="utf-8",
+                pandas_options={"header": None},
+                area=(0.00, 00.00, 150.00, 820.00),
+                multiple_tables=True,
+                silent=True
+            )
             df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+            
             user_name = df_constant_values.iloc[2, 0].replace("Харилцагч: ", "")
             name_parts = user_name.split(" ")
             first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
+
             account_number = re.sub(r"\D", "", df_constant_values.iloc[4, 0].replace("Дансны дугаар: ", ""))[-12:]
-            dates = df_constant_values.iloc[5, 0].replace("Хамрах хугацаа: ", "").strip().split("-")
-            start_date = "-".join(dates[:3])
-            end_date = "-".join(dates[3:])
-            currency = "MNT" if "MNT" in df_constant_values.iloc[3, 1] else "Валют олдсонгүй"
+            dates = df_constant_values.iloc[5, 0].replace("Хамрах хугацаа: ", "").strip()
+
+            if " - " in dates:
+                start_date, end_date = [d.strip() for d in dates.split(" - ")]
+            else:
+                start_date, end_date = dates, ""
+
+            currency_cell = df_constant_values.iloc[3, 1]
+            if isinstance(currency_cell, str) and "MNT" in currency_cell:
+                currency = "MNT"
+            else:
+                if df_constant_values.apply(lambda row: row.astype(str).str.contains("MNT").any(), axis=1).any():
+                    currency = "MNT"
+                else:
+                    currency = "Валют олдсонгүй"
 
             category["info"] = {
                 "account_number": account_number,
