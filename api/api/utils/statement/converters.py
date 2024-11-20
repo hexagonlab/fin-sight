@@ -228,27 +228,89 @@ def categorize_bankpdf(pdf_file_paths):
             category["bank"] = "sbm"
 
         elif bank_name == "arig2":
-            constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding="utf-8",
-                                                 pandas_options={"header": None}, area=(0.00, 00.00, 180.00, 820.00),
-                                                 multiple_tables=True, silent=True)
-            df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-            user_name = df_constant_values.iloc[3, 2]
-            name_parts = user_name.split(" ")
-            first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
-            account_number = "".join(re.findall(r"\d+", df_constant_values.iloc[5, 2]))
-            currency = df_constant_values.iloc[7, 2]
-            start_date = df_constant_values.iloc[8, 2]
-            end_date = df_constant_values.iloc[9, 2]
+            try:
+                # Version 1
+                constant_values_df = tabula.read_pdf(
+                    pdf_file_path,
+                    pages=1,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(0.00, 00.00, 180.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
+                df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+                
+                user_name = df_constant_values.iloc[3, 2]
+                name_parts = user_name.split(" ")
 
-            category["info"] = {
-                "account_number": account_number,
-                "first_name": first_name,
-                "last_name": last_name,
-                "start_date": start_date,
-                "end_date": end_date,
-                "currency": currency,
-            }
-            category["bank"] = "arig"
+                if len(name_parts) > 2:
+                    first_name = user_name
+                    last_name = "Байгууллага"
+                else:
+                    last_name, first_name = name_parts
+
+                account_number = df_constant_values.iloc[5, 2]
+                account_number = "".join(re.findall(r"\d+", account_number))
+                currency = df_constant_values.iloc[7, 2]
+                start_date = df_constant_values.iloc[8, 2]
+                end_date = df_constant_values.iloc[9, 2]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "currency": currency,
+                }
+                category["bank"] = "arig"
+
+            except Exception:
+                # Version 2 (fallback)
+                constant_values_df = tabula.read_pdf(
+                    pdf_file_path,
+                    pages=1,
+                    stream=True,
+                    encoding="utf-8",
+                    pandas_options={"header": None},
+                    area=(0.00, 00.00, 180.00, 820.00),
+                    multiple_tables=True,
+                    silent=True,
+                )
+                df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+
+                user_name = df_constant_values.iloc[3, 2]
+                name_parts = user_name.split(" ")
+
+                if len(name_parts) > 2:
+                    first_name = user_name
+                    last_name = "Байгууллага"
+                else:
+                    last_name, first_name = name_parts
+
+                account_number = df_constant_values.iloc[5, 2]
+                account_number = "".join(re.findall(r"\d+", account_number))
+                currency = df_constant_values.iloc[4, 2]
+                if "MNT" in currency:
+                    currency = "MNT"
+                    currency = currency.replace(" MNT", "")
+                else:
+                    currency = "MNT БУС"
+
+                start_date = df_constant_values.iloc[7, 2]
+                end_date = df_constant_values.iloc[8, 2]
+
+                category["info"] = {
+                    "account_number": account_number,
+                    "first_name": first_name,
+                    "last_name": last_name,
+                    "start_date": start_date,
+                    "end_date": end_date,
+                    "currency": currency,
+                }
+                category["bank"] = "arig"
 
         elif bank_name == "golomt":
             try:
