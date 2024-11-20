@@ -4,7 +4,7 @@ import pdfplumber
 import tabula
 from PyPDF2 import PdfReader, PdfWriter, Transformation
 from PyPDF2._page import PageObject
-
+import re
 
 def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     crop_above_page1 = 0
