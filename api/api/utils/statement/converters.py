@@ -167,8 +167,7 @@ def categorize_bankpdf(pdf_file_paths):
                 silent=True
             )
             df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-        
-            print(df_constant_values)
+    
             user_name = df_constant_values.iloc[2, 1]
             name_parts = user_name.split(" ")
             first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
