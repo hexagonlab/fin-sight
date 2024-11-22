@@ -212,7 +212,10 @@ def categorize_bankpdf(pdf_file_paths):
             last_name, first_name = user_name.split(" ")
             account_number = df_constant_values.iloc[4, 0].replace("Дансны дугаар: ", "")
             start_date = df_constant_values.iloc[10, 0].split(": ")[1]
-            end_date = df_constant_values.iloc[10, 2].split(": ")[1]
+            end_date = df_constant_values.iloc[10, 2]
+            if pd.isna(end_date): 
+                end_date = df_constant_values.iloc[10, 1]
+            end_date = end_date.split(": ")[1]
             currency = df_constant_values.iloc[7, 0].split(": ")[1]
 
             category["info"] = {
