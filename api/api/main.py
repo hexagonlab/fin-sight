@@ -251,7 +251,21 @@ def delete_statement(
 def validate_statement(_request: Request, file: UploadFile):
 
     try:
-        res = validate_pdf(file)
+        # Generate a unique foldername using timestamp
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        original_file_name = os.path.splitext(file.filename)[0]
+        file_extension = os.path.splitext(file.filename)[1]
+        new_filename = f"{original_file_name}--{timestamp}{file_extension}"
+
+        # Create the file path
+        file_path = os.path.join(UPLOAD_DIR, new_filename)
+
+        # Save the file
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+
+        res = validate_pdf(file_path)
+        os.remove(file_path)
 
         return JSONResponse(status_code=200, content=res.model_dump(mode="json"))
     except Exception as e:
