@@ -176,6 +176,8 @@ def tdb_qr_convert(pdf_path):
     cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     def extract_and_remove_bank_info(description):
+        if not isinstance(description, str): 
+            return None, description
         match = re.search(r"\(.*?\bБАНК\b\s+(.*?)\)", description)
         if match:
             bank_info = match.group(1).strip()
@@ -185,9 +187,7 @@ def tdb_qr_convert(pdf_path):
             return bank_info, updated_description
         return None, description
 
-    cleaned_df[["transfer_account_name", "description"]] = cleaned_df[
-        "description"
-    ].apply(lambda x: pd.Series(extract_and_remove_bank_info(x)))
+    cleaned_df[["transfer_account_name", "description"]] = cleaned_df["description"].apply(lambda x: pd.Series(extract_and_remove_bank_info(x)))
     return cleaned_df
 
 
