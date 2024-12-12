@@ -79,8 +79,9 @@ def kb_ib_convert(pdf_path):
         r"\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b", "00:00", regex=True
     )
     cleaned_df["datetime_column"] = pd.to_datetime(
-        cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M"
+        cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M", errors="coerce"
     )
+    cleaned_df = cleaned_df.dropna(subset=["datetime_column"])
     cleaned_df["income"] = cleaned_df["income"].str.replace(",", "").astype(float)
     cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "").astype(float)
     cleaned_df["branch_no"].fillna(0, inplace=True)
