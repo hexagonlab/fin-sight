@@ -7,13 +7,13 @@ from PyPDF2._page import PageObject
 
 
 def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
+
     crop_above_page1 = 0
     crop_below_page1 = 28
     crop_above_rest = 28
     crop_below_rest = 42
     left_margin = 19
     right_margin = 10
-
     def crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2):
         page.mediabox.lower_left = (float(crop_x1), float(crop_y1))
         page.mediabox.upper_right = (float(crop_x2), float(crop_y2))
@@ -22,7 +22,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         page.artbox = page.mediabox
         page.trimbox = page.mediabox
         return page
-
     def combine_pdf_pages_to_one_long_page(
         input_pdf_path,
         output_pdf_path,
@@ -75,15 +74,13 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         writer.add_page(combined_page)
         with open(output_pdf_path, "wb") as f:
             writer.write(f)
-
     combine_pdf_pages_to_one_long_page(
         input_pdf_path,
         output_pdf_path,
         crop_above_page1=crop_above_page1,
         crop_below_page1=crop_below_page1,
         crop_above_rest=crop_above_rest,
-        crop_below_rest=crop_below_rest,
-    )
+        crop_below_rest=crop_below_rest,)
     pdf = pdfplumber.open(output_pdf_path)
     page_instances = []
     for page in pdf.pages:
@@ -92,13 +89,11 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         RIGHT = page.width - right_margin
         page = page.within_bbox((left_margin, TOP, RIGHT, BOTTOM))
         page_instances.append(page)
-
     for page in page_instances:
         table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
         table = page.extract_table(table_settings)
     df = pd.DataFrame(table[1:], columns=table[0])
     df = df.replace("\n", " ", regex=True)
-
     df.rename(
         columns={
             "Тайлант\nогноо": "datetime_column_date",
@@ -119,7 +114,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         inplace=True,
     )
     df = df.drop(df.index[-1])
-
     def combine_rows(df):
         result = []
         temp_row = None
@@ -142,9 +136,7 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         if temp_row is not None:
             result.append(temp_row)
         return pd.DataFrame(result)
-
     df = combine_rows(df)
-    # df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
     df["datetime_column"] = pd.to_datetime(
         df["datetime_column_date"] + " " + df["datetime_column_time"],
         errors="coerce",
@@ -155,9 +147,14 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["datetime_column"], format="%Y/%m/%d %H:%M"
     )
     df.drop(["datetime_column_date", "datetime_column_time"], axis=1, inplace=True)
-    df["balance"] = (
-        df["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
-    )
+    def clean_balance(value):
+        try:
+            value = str(value).replace(",", "").strip()
+            return float(value)
+        except ValueError:
+            return float("nan")
+
+    df["balance"] = df["balance"].apply(clean_balance).astype("float32")
     df["income"] = (
         df["income"]
         .apply(lambda x: str(x).split(" ")[0].replace(",", ""))
@@ -166,7 +163,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df["income"] = (
         df["income"].apply(lambda x: str(x).replace(",", "")).astype("float32")
     )
-
     def convert_or_calculate_expense(row, previous_balance):
         try:
             expense = float(str(row["expense"]).replace(",", ""))
@@ -176,7 +172,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
                 return previous_balance - row["balance"]
             else:
                 return None
-
     df["expense"] = df.apply(
         lambda row: convert_or_calculate_expense(row, df["balance"].shift(1)[row.name]),
         axis=1,
@@ -186,7 +181,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
     )
     df["txn_amount"] = df["income"] + df["expense"]
-
     def compute_transfer_account_1(row):
         if (
             row["transfer_account_bank"] == "ХААН БАНК"
@@ -201,17 +195,14 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
             return row["transfer_account"][-12:]
         else:
             return "0"
-
     df["transfer_account"] = df["transfer_account"].str.replace(" ", "")
     df["transfer_account_1"] = df.apply(compute_transfer_account_1, axis=1)
-
     columns_to_drop = [
         "income",
         "expense",
         "currency",
         "journal_no",
-        "transfer_account",
-    ]
+        "transfer_account",]
     df.drop(columns=columns_to_drop, inplace=True)
     df.rename(columns={"transfer_account_1": "transfer_account"}, inplace=True)
     desired_columns = [
@@ -222,8 +213,7 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         "description",
         "balance",
         "txn_amount",
-        "type_1",
-    ]
+        "type_1",]
     df = df[desired_columns]
     df["txn_amount"] = df["txn_amount"].astype("float64")
     df["transfer_account"] = df["transfer_account"].astype(int)
@@ -242,18 +232,12 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     user_name = df_constant_values.iloc[2, 0]
     user_name = user_name.replace("Харилцагч: ", "")
     name_parts = user_name.split(" ")
-
     if len(name_parts) > 2:
         first_name = user_name
         last_name = "Байгууллага"
     else:
         first_name, last_name = name_parts
-    # first_name, last_name = user_name.split(" ")
     account_number = df_constant_values.iloc[4, 0]
-
-    # account_number = account_number.replace('Дансны дугаар: ', '')
-    # account_number = account_number[-12:]
-
     account_number = account_number.replace("Дансны дугаар: ", "")
     if " MNT" in account_number:
         account_number = account_number.replace(" MNT", "")

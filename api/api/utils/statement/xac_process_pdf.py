@@ -6,7 +6,8 @@ import tabula
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
 
 
-def xac_ib_convert(pdf_path):
+def xac_ib_convert(pdf_path):  
+ 
     def combine_rows(df):
         result = []
         temp_row = None
@@ -22,7 +23,7 @@ def xac_ib_convert(pdf_path):
                             if pd.notna(temp_row[col]):
                                 temp_row[col] += (
                                     " " + row[col]
-                                )  # Concatenate values with space separation
+                                )
                             else:
                                 temp_row[col] = row[col]
         result.append(temp_row)
@@ -32,7 +33,6 @@ def xac_ib_convert(pdf_path):
     dfs = []
     for page_number in range(1, number_of_pages + 1):
         if page_number == 1:
-            # For the first page, specify the area
             df = tabula.read_pdf(
                 pdf_path,
                 pages=page_number,
@@ -45,7 +45,6 @@ def xac_ib_convert(pdf_path):
             )
         else:
             if page_number == number_of_pages:
-                # For the last page, remove the last 3 rows
                 df = tabula.read_pdf(
                     pdf_path,
                     pages=page_number,
@@ -78,6 +77,7 @@ def xac_ib_convert(pdf_path):
     if number_of_pages == 1:
         final_df = final_df.iloc[:-3]
     cleaned_df = combine_rows(final_df)
+    cleaned_df = cleaned_df.loc[~cleaned_df["column2"].str.contains("Эцсийн үлдэгдэл", na=False)]
     mask_column5 = cleaned_df["column6"].isna() & cleaned_df["column5"].notna()
     cleaned_df.loc[mask_column5, "column6"] = cleaned_df.loc[mask_column5, "column5"]
     cleaned_df.loc[mask_column5, "column5"] = np.nan
@@ -86,18 +86,57 @@ def xac_ib_convert(pdf_path):
     cleaned_df["column7"] = cleaned_df["column7"].fillna(0)
     columns_to_fillna = ["column5", "column6", "column7"]
     cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace("-", "0")
+    cleaned_df["column6"] = cleaned_df["column6"].str.replace("- ", "").str.strip()
+    cleaned_df["column8"] = np.nan
+
+
+    def shift_columns(row):
+        if pd.notna(row["column5"]) and isinstance(row["column5"], str) and row["column5"][:2].isalpha() and row["column5"][2:].isdigit() and len(row["column5"]) == 9:
+            row["column3"] = row["column4"]
+            row["column4"] = row["column5"]
+            row["column5"] = row["column6"]
+            row["column6"] = row["column7"]
+            row["column7"] = row["column8"]
+            row["column8"] = np.nan  
+        return row
+
+    cleaned_df = cleaned_df.apply(shift_columns, axis=1)
+    def split_and_shift(row):
+        columns = ["column5", "column6", "column7", "column8"]  
+        for i in range(len(columns) - 1):  
+            current_col = columns[i]
+            next_col = columns[i + 1]
+            if isinstance(row[current_col], str) and " " in row[current_col]:
+                parts = row[current_col].split(" ", 1)  
+                row[current_col] = parts[0]  
+              
+                if pd.notna(row[next_col]):  
+                    row[next_col] = f"{parts[1]} {row[next_col]}"
+                else:
+                    row[next_col] = parts[1]
+        return row
+
+    cleaned_df = cleaned_df.apply(split_and_shift, axis=1)
+    cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace("-", "0")
     cleaned_df["column5"] = cleaned_df["column5"].str.replace(",", "").astype(float)
     cleaned_df["column7"] = cleaned_df["column7"].str.replace(",", "").astype(float)
     cleaned_df["column6"] = (
         cleaned_df["column6"].str.replace("-", "").str.replace(",", "").astype(float)
     )
     cleaned_df["column5"] = cleaned_df["column5"].fillna(0)
-    cleaned_df["transfer_account"] = cleaned_df["column3"].apply(
-        lambda x: x.split("БАНК-")[1] if "БАНК-" in x else ""
+    cleaned_df["transfer_account"] = cleaned_df["column3"].astype(str).apply(
+        lambda x: (
+            re.search(r"БАНК-(\d+)", x).group(1) if "БАНК-" in x and re.search(r"БАНК-(\d+)", x) 
+            else (re.search(r"ТӨРИЙН САН-(\d+)", x).group(1) if "ТӨРИЙН САН-" in x and re.search(r"ТӨРИЙН САН-(\d+)", x) 
+            else "")
+        )
     )
+
     cleaned_df["transfer_account_name"] = cleaned_df.apply(
         lambda row: (
-            " ".join(row["column3"].split()[:2]) if "БАНК-" in row["column3"] else ""
+            " ".join(str(row["column3"]).split()[:2])
+            if "БАНК-" in str(row["column3"]) or "ТӨРИЙН САН-" in str(row["column3"])
+            else ""
         ),
         axis=1,
     )
@@ -154,9 +193,9 @@ def xac_ib_convert(pdf_path):
         axis=1,
     )
     cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
-    cleaned_df["transfer_account_name"] = cleaned_df[
-        "transfer_account_name"
-    ].str.upper()
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].apply(
+        lambda x: str(x).upper() if pd.notna(x) else x
+    )
     constant_values_df = tabula.read_pdf(
         pdf_path,
         pages=1,
@@ -176,9 +215,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df["first_name"] = first_name
     cleaned_df["bank_name"] = "ХАС БАНК"
     cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
-    # label type_2 column
-    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
+
     return cleaned_df
 
 
@@ -194,7 +231,6 @@ def xac_ib_org_convert(pdf_path):
     df.columns = df.iloc[0]
     df = df[1:].reset_index(drop=True)
     df = df.iloc[1:-1].reset_index(drop=True)
-
     df.rename(
         columns={
             "Огноо": "datetime_column_date",
@@ -227,7 +263,6 @@ def xac_ib_org_convert(pdf_path):
     df["balance"] = (
         df["balance"].apply(lambda x: str(x).replace(",", "")).astype("float32")
     )
-
     df.rename(
         columns={
             "Огноо": "datetime_column_date",
@@ -305,18 +340,12 @@ def xac_ib_org_convert(pdf_path):
     user_name = df_constant_values.iloc[3, 0]
     user_name = user_name.replace("Данс эзэмшигчийн нэр: ", "")
     name_parts = user_name.split(" ")
-
     if len(pdf_path) > 2:
         first_name = user_name
         last_name = "Байгууллага"
     else:
         first_name, last_name = name_parts
-    # first_name, last_name = user_name.split(" ")
     account_number = df_constant_values.iloc[1, 0]
-
-    # account_number = account_number.replace('Дансны дугаар: ', '')
-    # account_number = account_number[-12:]
-
     account_number = account_number.replace("Дансны дугаар: ", "")
     if " MNT" in account_number:
         account_number = account_number.replace(" MNT", "")
@@ -329,7 +358,6 @@ def xac_ib_org_convert(pdf_path):
     df["bank_name"] = "ХАС БАНК"
     df["user_account_no"] = df["user_account_no"].astype("int64")
     return df
-
 
 def xac_process_pdf(pdf):
     try:

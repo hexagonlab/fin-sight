@@ -79,10 +79,10 @@ def kb_ib_convert(pdf_path):
         r"\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b", "00:00", regex=True
     )
     cleaned_df["datetime_column"] = pd.to_datetime(
-        cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M"
-    )
-    cleaned_df["income"] = cleaned_df["income"].str.replace(",", "").astype(float)
-    cleaned_df["expense"] = cleaned_df["expense"].str.replace(",", "").astype(float)
+        cleaned_df["datetime_column"], format="%Y/%m/%d  %H:%M", errors="coerce")
+    cleaned_df = cleaned_df.dropna(subset=["datetime_column"])
+    cleaned_df["income"] = cleaned_df["income"].astype(str).str.replace(",", "").astype(float)
+    cleaned_df["expense"] = cleaned_df["expense"].astype(str).str.replace(",", "").astype(float)
     cleaned_df["branch_no"].fillna(0, inplace=True)
     cleaned_df["branch_no"] = cleaned_df["branch_no"].astype(int)
     cleaned_df["transfer_account"].fillna(0, inplace=True)
@@ -230,23 +230,22 @@ def kb_ib_convert(pdf_path):
     )
     df_constant_values = pd.concat(constant_values_df, ignore_index=True)
     user_name = df_constant_values.iloc[2, 1]
-    # last_name, first_name = user_name.split(" ")
     name_parts = user_name.split(" ")
     if len(name_parts) > 2:
         first_name = user_name
         last_name = "Байгууллага"
     else:
         first_name, last_name = name_parts
-    if last_name == "Байгууллага":
-        account_number = df_constant_values.iloc[4, 1]
-    else:
-        account_number = df_constant_values.iloc[3, 1]
-    account_number = account_number.replace(" (MNT)", "")
+    def find_account_number(cleaned_df):
+        for row in cleaned_df.values.flatten():
+            if isinstance(row, str):
+                match = re.search(r'\b\d{10}\b', row)
+                if match:
+                    return match.group()
+    account_number = find_account_number(df_constant_values)
     cleaned_df["user_account_no"] = account_number
     cleaned_df["last_name"] = last_name
     cleaned_df["first_name"] = first_name
     cleaned_df["bank_name"] = "ХААН БАНК"
     cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
-    # cleaned_df['type_2'] = cleaned_df.apply(label_type, axis=1)
-    # cleaned_df['type_2'] = cleaned_df.apply(update_type, axis=1)
     return cleaned_df
