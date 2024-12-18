@@ -655,6 +655,8 @@ def categorize_and_convert(pdf_file_paths):
             result = arig_convert(pdf_file_path)
         elif label == "sb":
             result = sbm_process_pdf(pdf_file_path)
+        elif label == "capitron":
+            result = capitron_convert(pdf_file_path)
         else:
             result = None
 
