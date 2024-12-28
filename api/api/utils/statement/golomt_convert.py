@@ -244,12 +244,12 @@ def golomt_convert_1(pdf_path):
 
     if df_constant_values.iloc[4, 1]:
         account_number = re.sub(r"\D", "", df_constant_values.iloc[4, 1])
-        if not account_number:  # If no digits found, fallback to [4, 0]
+        if not account_number:  
             account_number = re.sub(r"\D", "", df_constant_values.iloc[4, 0])
     else:
         account_number = re.sub(r"\D", "", df_constant_values.iloc[4, 0])
 
-    if not account_number:  # Final fallback if still empty
+    if not account_number:  
         account_number = "Unknown"
 
     if account_number == re.sub(r"\D", "", df_constant_values.iloc[4, 0]):
@@ -308,8 +308,8 @@ def golomt_convert_2(pdf_path):
     final_df.rename(
         columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True)
 
-    if final_df.shape[1] == 5:  # Check if final_df has exactly 5 columns
-        # Concatenate 2nd and 3rd columns with a space, handling NaN values
+    if final_df.shape[1] == 5:  
+        
         final_df["column2"] = final_df.apply(
             lambda row: (
                 row["column2"] if pd.isna(row["column3"]) else
@@ -319,7 +319,7 @@ def golomt_convert_2(pdf_path):
             axis=1
         )
 
-        # Concatenate 4th and 5th columns with a space, handling NaN values
+        
         final_df["column3"] = final_df.apply(
             lambda row: (
                 row["column4"] if pd.isna(row["column5"]) else
@@ -329,7 +329,7 @@ def golomt_convert_2(pdf_path):
             axis=1
         )
 
-        # Drop the 4th and 5th columns as they are now merged into column3
+        
         final_df.drop(["column4", "column5"], axis=1, inplace=True)
 
     if final_df.iloc[-11:][['column2', 'column3']].isna().all().all():
@@ -339,12 +339,12 @@ def golomt_convert_2(pdf_path):
         """
         Checks if a value is a valid date in 'YYYY-MM-DD' or 'YYYY.MM.DD' format.
         """
-        if pd.isna(value):  # Handle NaN values
+        if pd.isna(value):  
             return False
         try:
-            # Strip extra whitespace
+
             value = value.strip()
-            # Attempt to parse as 'YYYY-MM-DD'
+
             pd.to_datetime(value, format='%Y-%m-%d', errors='raise')
             return True
         except:
