@@ -1,3 +1,10 @@
+import re 
+
+import pdfplumber 
+import numpy as np
+import pandas as pd
+import tabula
+
 def mbank_convert(pdf_path):
     table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
     all_rows = []

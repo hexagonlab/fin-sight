@@ -5,12 +5,13 @@ import pandas as pd
 import tabula
 from pandasql import sqldf
 import fitz
+import pdfplumber
 
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages
 from api.utils.statement.kb_ib_convert import kb_ib_convert
-from api.utils.statement.kb_kiosk_convertors import kb_kiosk_convert
+from api.utils.statement.kb_kiosk_convertors import kb_kiosk_convert, kb_kiosk_convert_new
 from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 from api.utils.statement.xac_process_pdf import xac_process_pdf
@@ -21,6 +22,7 @@ angilal = {
     'golomt': ['Хэвлэсэн огноо', 'FIVUSR', 'Данс', 'Харилцагчийн нэр', 'IBAN', 'Хамрах хугацаа'],
     'kb_ib': ['Интервал', 'Хэрэглэгч', 'Дансны дугаар', 'Printed Date'],
     'kb_kiosk': ['Харилцагчийн нэр', 'Хамтран эзэмшигч', 'Дансны төрөл', 'Дансны дугаар', 'IBAN no', 'Валютын төрөл', 'Салбар', 'www.khanbank.com'],
+    'kb_kiosk2': ['Харилцагчийн нэр:', 'Интервал:', 'Дансны дугаар:', 'IBAN no:'],
     'tdb': ['Харилцагч', 'Дансны дугаар', 'Эхний үлдэгдэл', 'Эцсийн үлдэгдэл', 'Битүүмж', 'Боломжит үлдэгдэл', 'Хэвлэсэн огноо', 'Хамрах хугацаа'],
     'sb': ['Харилцагч', 'Дансны нэр', 'Дансны дугаар', 'Хамрах хугацаа', 'Хэвлэсэн огноо'],
     'xac1': ['Үндсэн эзэмшигч', 'Хамтран эзэмшигч', 'Дансны дугаар', 'Бүтээгдэхүүн', 'Валют', 'Нийт орлого', 'Нийт зарлага', 'Эхлэх өдөр', 'Дуусах огноо'],
@@ -216,7 +218,14 @@ def categorize_bankpdf(pdf_file_paths):
 
             user_name = df_constant_values.iloc[2, 1]
             name_parts = user_name.split(" ")
-            first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
+            if len(name_parts) > 2:
+                first_name = user_name
+                last_name = "Байгууллага"
+            elif len(name_parts) == 1:
+                first_name = name_parts[0]
+                last_name = "байхгүй"
+            else:
+                first_name, last_name = name_parts
             account_number = df_constant_values.iloc[4, 1] if last_name == "Байгууллага" else df_constant_values.iloc[3, 1]
             currency = "MNT" if "MNT" in account_number else "MNT БУС"
             account_number = account_number.replace(" (MNT)", "")
@@ -274,7 +283,74 @@ def categorize_bankpdf(pdf_file_paths):
                 "currency": currency,
             }
             category["bank"] = "kb_kiosk"
+            
+        elif bank_name == "kb_kiosk2":
+            columns2 = [12, 82, 170, 490]
+            column_names2 = ["Col1", "Col2", "Col3"]
+            all_data2 = []
+            area = (0.00, 0.00, 530.00, 100.00)
 
+            with pdfplumber.open(pdf_file_path) as pdf:
+                page = pdf.pages[0]
+                chars = page.within_bbox(area).chars
+                rows = {}
+                for char in chars:
+                    y = round(char["top"], 1)
+                    if y not in rows:
+                        rows[y] = []
+                    rows[y].append(char)
+
+                for y, row_chars in sorted(rows.items()):
+                    row_data = []
+                    for i in range(len(columns2) - 1):
+                        x_start = columns2[i]
+                        x_end = columns2[i + 1]
+                        cell_text = ""
+                        for char in row_chars:
+                            if x_start <= char["x0"] < x_end:
+                                cell_text += char["text"]
+                        row_data.append(cell_text.strip())
+                    all_data2.append(row_data)
+
+            constant_values_df = pd.DataFrame(all_data2, columns=column_names2)
+            account_number = constant_values_df.iloc[3, 1]
+            currency = "MNT" if "MNT" in account_number else "MNT БУС"
+            account_number = account_number.replace(" (MNT)", "")
+            account_number = account_number[-12:]
+            user_name = constant_values_df.iloc[2, 1]
+            name_parts = user_name.split(" ")
+            if len(name_parts) > 2:
+                last_name, first_name = user_name, "Байгууллага"
+            else:
+                last_name, first_name = name_parts
+            dates = constant_values_df.iloc[2, 2]
+            if pd.isna(dates):
+                start_date = end_date = "Огноо олдсонгүй"
+            else:
+                start_date, end_date = [d.strip() for d in dates.replace("Интервал:", "").split(" - ")]
+
+            if start_date == "Огноо олдсонгүй" or end_date == "Огноо олдсонгүй":
+                for _, row in constant_values_df.iterrows():
+                    if "Интервал:" in str(row.values):
+                        interval_text = str(row.values)
+                        interval_match = re.search(
+                            r"Интервал:\s*(\d{4}[./-]\d{2}[./-]\d{2})\s*-\s*(\d{4}[./-]\d{2}[./-]\d{2})",
+                            interval_text
+                        )
+                        if interval_match:
+                            start_date, end_date = interval_match.groups()
+                            break
+
+            category["info"] = {
+                "account_number": account_number,
+                "first_name": first_name,
+                "last_name": last_name,
+                "start_date": start_date,
+                "end_date": end_date,
+                "currency": currency,
+            }
+            category["bank"] = "kb_kiosk2"
+            
         elif bank_name == "xac2":
             constant_values_df = tabula.read_pdf(pdf_file_path, pages=1, stream=True, encoding="utf-8",
                                                  pandas_options={"header": None}, area=(0.00, 00.00, 150.00, 820.00),
@@ -637,7 +713,6 @@ def categorize_bankpdf(pdf_file_paths):
 
 def categorize_and_convert(pdf_file_paths):
     results = []
-
     for pdf_file_path in pdf_file_paths:
         label = categorize_bankpdf([pdf_file_path])[0].get("bank")
         print(f"label is {label}")
@@ -645,6 +720,8 @@ def categorize_and_convert(pdf_file_paths):
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
             result = kb_kiosk_convert(pdf_file_path)
+        elif label == "kb_kiosk2":
+            result = kb_kiosk_convert_new(pdf_file_path)
         elif label in ["tdb", "tdb_no_qr", "tdb_qr"]:
             result = tdb_process_pdf(pdf_file_path)
         elif label in ["golomt", "golomt_pos", "golomt_digital"]:
@@ -659,9 +736,7 @@ def categorize_and_convert(pdf_file_paths):
             result = capitron_convert(pdf_file_path)
         else:
             result = None
-
         results.append(result)
-
     return results
 
 def type_2_bolon_danshoorond(df):
