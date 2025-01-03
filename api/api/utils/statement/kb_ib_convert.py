@@ -234,6 +234,9 @@ def kb_ib_convert(pdf_path):
     if len(name_parts) > 2:
         first_name = user_name
         last_name = "Байгууллага"
+    elif len(name_parts) == 1:
+        first_name = name_parts[0]
+        last_name = "байхгүй"
     else:
         first_name, last_name = name_parts
     def find_account_number(cleaned_df):
@@ -249,3 +252,4 @@ def kb_ib_convert(pdf_path):
     cleaned_df["bank_name"] = "ХААН БАНК"
     cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
     return cleaned_df
+
