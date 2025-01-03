@@ -217,7 +217,14 @@ def categorize_bankpdf(pdf_file_paths):
 
             user_name = df_constant_values.iloc[2, 1]
             name_parts = user_name.split(" ")
-            first_name, last_name = (user_name, "Байгууллага") if len(name_parts) > 2 else name_parts
+            if len(name_parts) > 2:
+                first_name = user_name
+                last_name = "Байгууллага"
+            elif len(name_parts) == 1:
+                first_name = name_parts[0]
+                last_name = "байхгүй"
+            else:
+                first_name, last_name = name_parts
             account_number = df_constant_values.iloc[4, 1] if last_name == "Байгууллага" else df_constant_values.iloc[3, 1]
             currency = "MNT" if "MNT" in account_number else "MNT БУС"
             account_number = account_number.replace(" (MNT)", "")
