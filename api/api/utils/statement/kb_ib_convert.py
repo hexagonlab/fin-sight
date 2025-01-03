@@ -236,7 +236,7 @@ def kb_ib_convert(pdf_path):
         last_name = "Байгууллага"
     elif len(name_parts) == 1:
         first_name = name_parts[0]
-        last_name = "байхгүй"
+        last_name = "Байгууллага"
     else:
         first_name, last_name = name_parts
     def find_account_number(cleaned_df):
