@@ -5,12 +5,13 @@ import pandas as pd
 import tabula
 from pandasql import sqldf
 import fitz
+import pdfplumber
 
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages
 from api.utils.statement.kb_ib_convert import kb_ib_convert
-from api.utils.statement.kb_kiosk_convertors import kb_kiosk_convert
+from api.utils.statement.kb_kiosk_convertors import kb_kiosk_convert, kb_kiosk_convert_new
 from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 from api.utils.statement.xac_process_pdf import xac_process_pdf
@@ -289,7 +290,7 @@ def categorize_bankpdf(pdf_file_paths):
             all_data2 = []
             area = (0.00, 0.00, 530.00, 100.00)
 
-            with pdfplumber.open(pdf_path) as pdf:
+            with pdfplumber.open(pdf_file_path) as pdf:
                 page = pdf.pages[0]
                 chars = page.within_bbox(area).chars
                 rows = {}

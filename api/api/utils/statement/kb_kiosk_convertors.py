@@ -3,6 +3,7 @@ import re
 import numpy as np
 import pandas as pd
 import tabula
+import pdfplumber
 
 from api.utils.statement.helper import count_pdf_pages
 
