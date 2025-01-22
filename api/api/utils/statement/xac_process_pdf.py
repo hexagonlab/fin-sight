@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pdfplumber
 import tabula
+import logging
 
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
 
@@ -364,11 +365,11 @@ def xac_process_pdf(pdf):
     try:
         result = xac_ib_convert(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with xac_ib_convert: {e}")
-        print("Trying with xac_ib_org_convert...")
+        logging.error(f"Error encountered while processing with xac_ib_convert: {e}")
+        logging.info("Trying with xac_ib_org_convert...")
         try:
             result = xac_ib_org_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with xac_ib_org_convert: {e}")
+            logging.error(f"Error encountered while processing with xac_ib_org_convert: {e}")
             result = None
     return result

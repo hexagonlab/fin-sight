@@ -1,5 +1,6 @@
 import re
 import fitz
+import logging
 
 keywords = {
     'golomt': ['Хэвлэсэн огноо','FIVUSR','Данс','Харилцагчийн нэр','IBAN','Хамрах хугацаа'],
@@ -39,4 +40,4 @@ def categorize_bank(file_path):
 # Example usage
 file_path = '/content/drive/MyDrive/Colab Notebooks/cars/statement/logo_tanik/all_types_huulga/mbank_baiguullaga.pdf'
 category = categorize_bank(file_path)
-print("Bank Category:", category)
+logging.error("Bank Category:", category)

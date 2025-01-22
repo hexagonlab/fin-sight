@@ -5,6 +5,7 @@ import tabula
 from PyPDF2 import PdfReader, PdfWriter, Transformation
 from PyPDF2._page import PageObject
 import re
+import logging
 
 def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     crop_above_page1 = 0
@@ -350,11 +351,11 @@ def sbm_process_pdf(pdf):
     try:
         result = sb_convert(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with sb_convert: {e}")
-        print("Trying with sb_mini_convert...")
+        logging.error(f"Error encountered while processing with sb_convert: {e}")
+        logging.error("Trying with sb_mini_convert...")
         try:
             result = sb_mini_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with sb_mini_convert: {e}")
+            logging.error(f"Error encountered while processing with sb_mini_convert: {e}")
             result = None
     return result

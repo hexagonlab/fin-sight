@@ -6,6 +6,7 @@ import tabula
 from pandasql import sqldf
 import fitz
 import pdfplumber
+import logging
 
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
@@ -715,7 +716,7 @@ def categorize_and_convert(pdf_file_paths):
     results = []
     for pdf_file_path in pdf_file_paths:
         label = categorize_bankpdf([pdf_file_path])[0].get("bank")
-        print(f"label is {label}")
+        logging.error(f"label is {label}")
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
@@ -789,7 +790,7 @@ def type_2_bolon_danshoorond(df):
     """
     income = sqldf(income_query)
 
-    print(income.dtypes)
+    logging.error(income.dtypes)
 
     income_delgerengui_query = """SELECT *,
       CASE
@@ -817,14 +818,14 @@ def type_2_bolon_danshoorond(df):
 
     zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
     zeeliin_account = sqldf(zeeliin_accounts)
-    print(zeeliin_account.dtypes)
+    logging.error(zeeliin_account.dtypes)
 
     expense_query = """
         SELECT * FROM df
         WHERE type_1 = 'Expense'
     """
     expense = sqldf(expense_query)
-    print(expense.dtypes)
+    logging.error(expense.dtypes)
 
     expense_delgerengui_query = """SELECT *,
         CASE

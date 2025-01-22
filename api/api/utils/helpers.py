@@ -2,6 +2,7 @@ import os
 import uuid
 
 import pdfplumber
+import logging
 
 
 def convert_to_bank_group(label: str) -> str:
@@ -37,10 +38,10 @@ def pdf_to_image(pdf_path: str) -> str:
                 # Save the image
                 image.save(output_path, format="PNG")
             else:
-                print("The PDF file has no pages.")
+                logging.error("The PDF file has no pages.")
                 return None
     except Exception as e:
-        print(e)
+        logging.error(e)
         return None
 
     return output_path

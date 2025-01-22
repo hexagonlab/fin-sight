@@ -3,6 +3,7 @@ import re
 import numpy as np
 import pandas as pd
 import tabula
+import logging
 
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
 
@@ -379,11 +380,11 @@ def tdb_process_pdf(pdf):
     try:
         result = tdb_web_convert(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with tdb_web_convert: {e}")
-        print("Trying with tdb_qr_convert...")
+        logging.error(f"Error encountered while processing with tdb_web_convert: {e}")
+        logging.error("Trying with tdb_qr_convert...")
         try:
             result = tdb_qr_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with tdb_qr_convert: {e}")
+            logging.error(f"Error encountered while processing with tdb_qr_convert: {e}")
             result = None
     return result

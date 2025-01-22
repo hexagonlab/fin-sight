@@ -16,6 +16,7 @@ from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
 from api.utils.helpers import pdf_to_image
 from api.utils.statement.validations import StatementValidationResponse, validate_pdf
+import logging
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -76,14 +77,14 @@ def read_business_types(
 ):
     user_id = request.state.user["uuid"]
 
-    print(f"user_id {user_id}")
+    logging.error(f"user_id {user_id}")
 
     try:
 
         data = crud.get_business_types(db, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get business types"}
@@ -108,7 +109,7 @@ def read_statements(
         data = crud.get_statements(db, user_id, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statements"}
@@ -203,7 +204,7 @@ def read_statement(
 
         return JSONResponse(status_code=200, content=content)
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statement"}
@@ -234,7 +235,7 @@ def delete_statement(
             status_code=200, content={"message": "Statement deleted successfully"}
         )
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to delete the statement"}
@@ -269,7 +270,7 @@ def validate_statement(_request: Request, file: UploadFile):
 
         return JSONResponse(status_code=200, content=res.model_dump(mode="json"))
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to validate the statement"}
@@ -325,7 +326,7 @@ def generate_report(
             },
         )
     except Exception as e:
-        print(str(e))
+        logging.error(str(e))
 
         return JSONResponse(status_code=400, content={"message": str(e)})
 
@@ -354,7 +355,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        print(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
+        logging.error(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
 
         # convert first page of pdf to image and save it to 'images' directory
         pdf_to_image(file_path)

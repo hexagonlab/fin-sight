@@ -3,6 +3,7 @@ import re
 import numpy as np
 import pandas as pd
 import tabula
+import logging
 
 from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
 
@@ -615,11 +616,11 @@ def golomt_convert(pdf):
     try:
         result = golomt_convert_1(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with golomt_convert_1: {e}")
-        print("Trying with golomt_convert_2...")
+        logging.error(f"Error encountered while processing with golomt_convert_1: {e}")
+        logging.error("Trying with golomt_convert_2...")
         try:
             result = golomt_convert_2(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with golomt_convert_2: {e}")
+            logging.error(f"Error encountered while processing with golomt_convert_2: {e}")
             result = None
     return result
