@@ -37,11 +37,6 @@ export const analyzeStatement = async (formData: FormData) => {
     }
 }
 
-// Utility function to get auth token
-const getAuthToken = () => {
-    return cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value;
-};
-
 // Utility function to fetch data
 const fetchData = async (url: string, authToken: string) => {
     const res = await fetch(url, {
@@ -66,7 +61,7 @@ const fetchData = async (url: string, authToken: string) => {
 
 // New slug-specific functions
 export const getStatementStatement = async (id: number) => {
-    const authToken = getAuthToken();
+    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/statement`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -81,7 +76,7 @@ export const getStatementStatement = async (id: number) => {
 };
 
 export const getStatementLabelSummary = async (id: number) => {
-    const authToken = getAuthToken();
+    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/label_summary`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -102,7 +97,7 @@ export const getStatementLabelSummary = async (id: number) => {
 };
 
 export const getStatementTransactionDateRange = async (id: number) => {
-    const authToken = getAuthToken();
+    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/transaction_date_range`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -122,7 +117,7 @@ export const getStatementTransactionDateRange = async (id: number) => {
 };
 
 export const getStatementBankAccounts = async (id: number) => {
-    const authToken = getAuthToken();
+    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/bank_accounts`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -142,7 +137,7 @@ export const getStatementBankAccounts = async (id: number) => {
 };
 
 export const getStatementFrequency = async (id: number) => {
-    const authToken = getAuthToken();
+    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/frequency`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -163,7 +158,7 @@ export const getStatementFrequency = async (id: number) => {
 };
 
 export const getStatements = async () => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
