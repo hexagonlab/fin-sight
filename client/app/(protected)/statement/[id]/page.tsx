@@ -1,4 +1,4 @@
-import { getStatement, getStatementBankAccounts, getStatementFrequency, getStatementLabelSummary, getStatementStatement, getStatementTransactionDateRange } from "../actions/statement";
+import { getStatementBankAccounts, getStatementFrequency, getStatementLabelSummary, getStatementStatement, getStatementTransactionDateRange } from "../actions/statement";
 
 import { txnsColumns } from "../_components/txn-data-table/txns-columns";
 import ExpenseCard from "../_components/expense-card";
