@@ -38,7 +38,7 @@ export const analyzeStatement = async (formData: FormData) => {
 }
 
 // Utility function to fetch data
-const fetchData = async (url: string, authToken: string) => {
+const fetchData = async (url: string, authToken: string | undefined) => {
     const res = await fetch(url, {
         headers: {
             'Authorization': `Bearer ${authToken}`
