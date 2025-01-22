@@ -77,14 +77,14 @@ def read_business_types(
 ):
     user_id = request.state.user["uuid"]
 
-    logging.error(f"user_id {user_id}")
+    logging.info(f"user_id {user_id}")
 
     try:
 
         data = crud.get_business_types(db, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to get business types")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get business types"}
@@ -109,7 +109,7 @@ def read_statements(
         data = crud.get_statements(db, user_id, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to get statemetns")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statements"}
@@ -204,7 +204,7 @@ def read_statement(
 
         return JSONResponse(status_code=200, content=content)
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to get statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statement"}
@@ -235,7 +235,7 @@ def delete_statement(
             status_code=200, content={"message": "Statement deleted successfully"}
         )
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to delete the statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to delete the statement"}
@@ -270,7 +270,7 @@ def validate_statement(_request: Request, file: UploadFile):
 
         return JSONResponse(status_code=200, content=res.model_dump(mode="json"))
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to validate statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to validate the statement"}
@@ -326,7 +326,7 @@ def generate_report(
             },
         )
     except Exception as e:
-        logging.error(str(e))
+        logging.exception("Failed to generate report")
 
         return JSONResponse(status_code=400, content={"message": str(e)})
 
@@ -362,4 +362,5 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
 
         return JSONResponse(content={"file_path": file_path}, status_code=200)
     except Exception as e:
+        logging.exception("Failed to get statement")
         return JSONResponse(content={"error": str(e)}, status_code=500)
