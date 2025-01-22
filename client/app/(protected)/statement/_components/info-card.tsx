@@ -36,11 +36,11 @@ export default function InfoCard({ businessType, txnDateRange, bankAccounts, fil
                     <h1 className=" font-semibold text-md mb-1">Хуулгын огноо</h1>
                     <div className="flex justify-between items-center">
                         <div className="font-light">Эхлэх огноо</div>
-                        <div className="font-medium">{format(new Date(fromDate), "yyyy-MM-dd")}</div>
+                        <div className="font-medium">{fromDate !== 'NA' ? format(new Date(fromDate), "yyyy-MM-dd") : fromDate} </div>
                     </div>
                     <div className="flex justify-between items-center">
                         <div className="font-light">Дуусах огноо</div>
-                        <div className="font-medium">{format(new Date(toDate), "yyyy-MM-dd")}</div>
+                        <div className="font-medium">{toDate !== 'NA' ? format(new Date(toDate), "yyyy-MM-dd") : toDate}</div>
                     </div>
                     <Separator className="my-3" />
                     <div className="space-y-3">
