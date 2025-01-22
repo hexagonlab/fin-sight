@@ -20,11 +20,11 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
     return redirect("/login");
   }
 
-  const { data: statementData } = await getStatement(id, 'statement');
-  const { data: labelSummaryData } = await getStatement(id, 'label_summary');
-  const { data: txnDateRangeData } = await getStatement(id, 'transaction_date_range');
-  const { data: bankAccountsData } = await getStatement(id, 'bank_accounts');
-  const { data: frequencyData } = await getStatement(id, 'frequency');
+  const { data: statementData, error: statError } = await getStatement(id, 'statement');
+  const { data: labelSummaryData, error } = await getStatement(id, 'label_summary');
+  const { data: txnDateRangeData, error: tranError } = await getStatement(id, 'transaction_date_range');
+  const { data: bankAccountsData, error: accountError } = await getStatement(id, 'bank_accounts');
+  const { data: frequencyData, error: freqError } = await getStatement(id, 'frequency');
 
   const statement = statementData.statement as Statement;
   const txns = statement.transactions as Transaction[];
