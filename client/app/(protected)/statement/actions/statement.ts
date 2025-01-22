@@ -50,7 +50,7 @@ export const getStatement = async (id: number, slug: string) => {
     const data = await res.json();
 
     if (!res.ok) {
-        console.log('aldaa garlaa', data)
+        console.error('aldaa garlaa', data)
         return {
             data: data,
             error: "Алдаа гарлаа"
