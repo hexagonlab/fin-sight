@@ -1,4 +1,4 @@
-import { getStatement } from "../actions/statement";
+import { getStatement, getStatementBankAccounts, getStatementFrequency, getStatementLabelSummary, getStatementStatement, getStatementTransactionDateRange } from "../actions/statement";
 
 import { txnsColumns } from "../_components/txn-data-table/txns-columns";
 import ExpenseCard from "../_components/expense-card";
@@ -20,30 +20,33 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
     return redirect("/login");
   }
 
-  const { data: statementData, error: statError } = await getStatement(id, 'statement');
-  const { data: labelSummaryData, error } = await getStatement(id, 'label_summary');
-  const { data: txnDateRangeData, error: tranError } = await getStatement(id, 'transaction_date_range');
-  const { data: bankAccountsData, error: accountError } = await getStatement(id, 'bank_accounts');
-  const { data: frequencyData, error: freqError } = await getStatement(id, 'frequency');
+  const { data: statementData, error: statError } = await getStatementStatement(id);
+  const { data: labelSummaryData, error } = await getStatementLabelSummary(id);
+  const { data: txnDateRangeData, error: tranError } = await getStatementTransactionDateRange(id);
+  const { data: bankAccountsData, error: accountError } = await getStatementBankAccounts(id);
+  const { data: frequencyData, error: freqError } = await getStatementFrequency(id);
 
-  const statement = statementData.statement as Statement;
-  const txns = statement.transactions as Transaction[];
-  const expenses = labelSummaryData.expenses as Expense[];
-  const incomes = labelSummaryData.incomes as Income[];
-  const txnDateRange = txnDateRangeData.transaction_date_range as TxnDateRange;
-  const bankAccounts = bankAccountsData.bank_accounts as BankAccount[];
-  const incomeFrequency = frequencyData.income_frequency as IncomeFrequency[];
-  const expenseFrequency = frequencyData.income_frequency as ExpenseFrequency[];
+  const statement = (statError == null) ? statementData.statement as Statement : undefined;
+  const txns = statement ? statement.transactions as Transaction[] : undefined;
+  const expenses = (error == null) ? labelSummaryData.expenses as Expense[] : [];
+  const incomes = (error == null) ? labelSummaryData.incomes as Income[] : [];
+  const txnDateRange = tranError == null ? txnDateRangeData.transaction_date_range as TxnDateRange : {
+    min_txn_date: 'NA',
+    max_txn_date: 'NA'
+  };
+  const bankAccounts = accountError == null ? bankAccountsData.bank_accounts as BankAccount[] : [];
+  const incomeFrequency = freqError == null ? frequencyData.income_frequency as IncomeFrequency[] : [];
+  const expenseFrequency = freqError == null ? frequencyData.income_frequency as ExpenseFrequency[] : [];
 
   return (
     <div className="flex flex-col gap-6 items-center max-w-4xl mt-9">
       <div className="grid grid-cols-2 gap-[36px] w-full">
         <div className="col-span-2">
           <InfoCard
-            businessType={statement.business_type}
+            businessType={statement ? statement.business_type : "NA"}
             txnDateRange={txnDateRange}
             bankAccounts={bankAccounts}
-            files={statement.files}
+            files={statement?.files ?? []}
           />
         </div>
         <IncomeCard data={incomes} frequencyData={incomeFrequency} />
@@ -54,7 +57,7 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
       <Card className="rounded-3xl">
         <CardHeader></CardHeader>
         <CardContent className="max-w-4xl">
-          <DataTable columns={txnsColumns} data={txns} />
+          <DataTable columns={txnsColumns} data={txns ?? []} />
         </CardContent>
       </Card>
     </div>
