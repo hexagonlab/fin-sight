@@ -256,7 +256,7 @@ def validate_statement(_request: Request, file: UploadFile):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         original_file_name = os.path.splitext(file.filename)[0]
         file_extension = os.path.splitext(file.filename)[1]
-        len = original_file_name.len() if (original_file_name.len() < 20) else 20
+        len = len(original_file_name) if (len(original_file_name) < 20) else 20
         new_filename = f"{original_file_name[:len]}--{timestamp}{file_extension}"
 
         # Create the file path
@@ -347,7 +347,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         original_file_name = os.path.splitext(file.filename)[0]
         file_extension = os.path.splitext(file.filename)[1]
-        len = original_file_name.len() if (original_file_name.len() < 20) else 20
+        len = len(original_file_name) if (len(original_file_name) < 20) else 20
         new_filename = f"{original_file_name[:len]}--{timestamp}{file_extension}"
 
         # Create the file path
