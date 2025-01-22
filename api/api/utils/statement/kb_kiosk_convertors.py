@@ -72,7 +72,7 @@ def kb_kiosk_convert(pdf_path):
     df1 = df.apply(merge_columns, axis=1)
     df1[["column1_1", "column1_2"]] = df1["column1"].str.split(" ", n=1, expand=True)
     df1["column1_2"] = pd.to_datetime(
-        df1["column1_2"], errors="coerce", infer_datetime_format=True
+        df1["column1_2"].replace({np.nan, ''}), errors="coerce", infer_datetime_format=True
     )
     df1["column1_2"] = df1["column1_2"].dt.date
 
