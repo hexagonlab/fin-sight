@@ -18,6 +18,10 @@ from api.utils.helpers import pdf_to_image
 from api.utils.statement.validations import StatementValidationResponse, validate_pdf
 import logging
 
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s",
+)
+
 models.Base.metadata.create_all(bind=engine)
 
 tags_metadata = [

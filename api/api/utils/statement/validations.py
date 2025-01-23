@@ -41,6 +41,8 @@ def validate_pdf(file_path: str) -> StatementValidationResponse:
     username = f"{categories[0].get("info").get("last_name", "")} {categories[0].get("info").get("first_name", "")}"
     start_date = categories[0].get("info").get("start_date")
     end_date = categories[0].get("info").get("end_date")
+    start_date = "" if start_date is None else start_date
+    end_date = "" if end_date is None else end_date
 
     return StatementValidationResponse(
         valid=True,
@@ -83,6 +85,8 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
     username = f"{categories[0].get("info").get("last_name", "")} {categories[0].get("info").get("first_name", "")}"
     start_date = categories[0].get("info").get("start_date")
     end_date = categories[0].get("info").get("end_date")
+    start_date = "" if start_date is None else start_date
+    end_date = "" if end_date is None else end_date
 
     return StatementValidationResponse(
         valid=True,
