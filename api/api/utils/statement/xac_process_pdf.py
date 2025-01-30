@@ -14,6 +14,39 @@ from api.utils.statement.helper import (
 logger = logging.getLogger(__name__)
 
 
+def shift_columns(row):
+    if (
+        pd.notna(row["column5"])
+        and isinstance(row["column5"], str)
+        and row["column5"][:2].isalpha()
+        and row["column5"][2:].isdigit()
+        and len(row["column5"]) == 9
+    ):
+        row["column3"] = row["column4"]
+        row["column4"] = row["column5"]
+        row["column5"] = row["column6"]
+        row["column6"] = row["column7"]
+        row["column7"] = row["column8"]
+        row["column8"] = np.nan
+    return row
+
+
+def split_and_shift(row):
+    columns = ["column5", "column6", "column7", "column8"]
+    for i in range(len(columns) - 1):
+        current_col = columns[i]
+        next_col = columns[i + 1]
+        if isinstance(row[current_col], str) and " " in row[current_col]:
+            parts = row[current_col].split(" ", 1)
+            row[current_col] = parts[0]
+
+            if pd.notna(row[next_col]):
+                row[next_col] = f"{parts[1]} {row[next_col]}"
+            else:
+                row[next_col] = parts[1]
+    return row
+
+
 def xac_ib_convert(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
@@ -78,38 +111,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df["column6"] = cleaned_df["column6"].str.replace("- ", "").str.strip()
     cleaned_df["column8"] = np.nan
 
-    def shift_columns(row):
-        if (
-            pd.notna(row["column5"])
-            and isinstance(row["column5"], str)
-            and row["column5"][:2].isalpha()
-            and row["column5"][2:].isdigit()
-            and len(row["column5"]) == 9
-        ):
-            row["column3"] = row["column4"]
-            row["column4"] = row["column5"]
-            row["column5"] = row["column6"]
-            row["column6"] = row["column7"]
-            row["column7"] = row["column8"]
-            row["column8"] = np.nan
-        return row
-
     cleaned_df = cleaned_df.apply(shift_columns, axis=1)
-
-    def split_and_shift(row):
-        columns = ["column5", "column6", "column7", "column8"]
-        for i in range(len(columns) - 1):
-            current_col = columns[i]
-            next_col = columns[i + 1]
-            if isinstance(row[current_col], str) and " " in row[current_col]:
-                parts = row[current_col].split(" ", 1)
-                row[current_col] = parts[0]
-
-                if pd.notna(row[next_col]):
-                    row[next_col] = f"{parts[1]} {row[next_col]}"
-                else:
-                    row[next_col] = parts[1]
-        return row
 
     cleaned_df = cleaned_df.apply(split_and_shift, axis=1)
     cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace("-", "0")

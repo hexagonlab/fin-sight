@@ -19,19 +19,12 @@ from api.utils.statement.helper import (
 logger = logging.getLogger(__name__)
 
 
-def is_date(value):
-    if pd.isna(value):
-        return False
+def is_date_check(string):
     try:
-        value = value.strip()
-        pd.to_datetime(value, format="%Y-%m-%d", errors="raise")
+        pd.to_datetime(string, format="%Y-%m-%d", errors="raise")
         return True
     except:
-        try:
-            pd.to_datetime(value, format="%Y.%m.%d", errors="raise")
-            return True
-        except:
-            return False
+        return False
 
 
 def golomt_convert_1(pdf_path):
@@ -435,13 +428,6 @@ def golomt_convert_2(pdf_path):
     if not filtered_df.empty:
         index_to_keep = filtered_df.index[0]
         final_df = final_df.iloc[: index_to_keep + 1]
-
-    def is_date_check(string):
-        try:
-            pd.to_datetime(string, format="%Y-%m-%d", errors="raise")
-            return True
-        except:
-            return False
 
     final_df["column2"] = np.where(
         (~final_df["column1"].isna())

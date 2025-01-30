@@ -50,6 +50,14 @@ def extract_transfer_account_name(description):
     return None
 
 
+def find_account_number(cleaned_df):
+    for row in cleaned_df.values.flatten():
+        if isinstance(row, str):
+            match = re.search(r"\b\d{10}\b", row)
+            if match:
+                return match.group()
+
+
 def kb_ib_convert(pdf_path):
     dfs = []
     number_of_pages = count_pdf_pages(pdf_path)
@@ -239,13 +247,6 @@ def kb_ib_convert(pdf_path):
         last_name = "Байгууллага"
     else:
         first_name, last_name = name_parts
-
-    def find_account_number(cleaned_df):
-        for row in cleaned_df.values.flatten():
-            if isinstance(row, str):
-                match = re.search(r"\b\d{10}\b", row)
-                if match:
-                    return match.group()
 
     account_number = find_account_number(df_constant_values)
     final_df["user_account_no"] = account_number
