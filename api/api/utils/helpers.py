@@ -4,6 +4,8 @@ import uuid
 import pdfplumber
 import logging
 
+logger = logging.getLogger(__name__)
+
 
 def convert_to_bank_group(label: str) -> str:
     if label in ["tdb", "tdb_qr", "tdb_no_qr"]:
@@ -38,10 +40,10 @@ def pdf_to_image(pdf_path: str) -> str:
                 # Save the image
                 image.save(output_path, format="PNG")
             else:
-                logging.error("The PDF file has no pages.")
+                logger.error("The PDF file has no pages.")
                 return None
-    except Exception as e:
-        logging.error(e)
+    except Exception:
+        logger.exception("error on pdf to images")
         return None
 
     return output_path

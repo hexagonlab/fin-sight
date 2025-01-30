@@ -5,76 +5,34 @@ import pandas as pd
 import tabula
 import logging
 
-from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
+from api.utils.statement.helper import (
+    count_pdf_pages,
+    extract_transfer_account_name,
+    safe_convert_datetime,
+    safe_convert_float,
+    combine_rows,
+    split_column2,
+    is_date,
+    is_date2,
+)
+
+logger = logging.getLogger(__name__)
 
 
-
-def safe_convert_datetime(df, col_name, date_format="%Y-%m-%d"):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            converted_val = pd.to_datetime(val, format=date_format)
-            converted_values.append(converted_val.strftime("%Y-%m-%d %H:%M:%S"))
-        except:
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
-
-def safe_convert_float(df, col_name):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            if pd.isna(val):
-                converted_values.append(np.nan)
-            else:
-                val_str = str(val).replace(",", "")
-                converted_values.append(float(val_str))
-        except:
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
-
-def combine_rows(df):
-    result = []
-    temp_row = None
-    for index, row in df.iterrows():
-        if pd.notna(row["column1"]):
-            if temp_row is not None:
-                result.append(temp_row)
-            temp_row = row.copy()
-        else:
-            if not row.empty:
-                for col in df.columns:
-                    if pd.notna(row[col]):
-                        if pd.notna(temp_row[col]):
-                            temp_row[col] += " " + row[col]
-                        else:
-                            temp_row[col] = row[col]
-    result.append(temp_row)
-    return pd.DataFrame(result)
-
-def split_column2(value):
+def is_date(value):
     if pd.isna(value):
-        return value, np.nan
-    elif "ЗАРЛАГА" in value:
-        return value.replace("ЗАРЛАГА", "").strip(), "ЗАРЛАГА"
-    elif "ОРЛОГО" in value:
-        return value.replace("ОРЛОГО", "").strip(), "ОРЛОГО"
-    else:
-        return value, np.nan
+        return False
+    try:
+        value = value.strip()
+        pd.to_datetime(value, format="%Y-%m-%d", errors="raise")
+        return True
+    except:
+        try:
+            pd.to_datetime(value, format="%Y.%m.%d", errors="raise")
+            return True
+        except:
+            return False
 
-def extract_transfer_account_name(description):
-    return None
 
 def golomt_convert_1(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
@@ -108,23 +66,28 @@ def golomt_convert_1(pdf_path):
                     table = table.iloc[:-1]
                     dfs.append(table)
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i + 1}" for i in range(len(final_df.columns))},
+        inplace=True,
+    )
     if final_df.iloc[-11:][["column2", "column3"]].isna().all().all():
         final_df = final_df.iloc[:-11]
-    def is_date(value):
-        try:
-            pd.to_datetime(value)
-            return True
-        except:
-            return False
+
     rows_to_shift = []
     for idx in range(len(final_df)):
-        if not is_date(final_df.loc[idx, "column1"]) and not pd.isna(final_df.loc[idx, "column1"]):
+        if not is_date(final_df.loc[idx, "column1"]) and not pd.isna(
+            final_df.loc[idx, "column1"]
+        ):
             rows_to_shift.append(idx)
-            if idx + 1 < len(final_df) and (not is_date(final_df.loc[idx + 1, "column1"]) or pd.isna(final_df.loc[idx + 1, "column1"])):
+            if idx + 1 < len(final_df) and (
+                not is_date(final_df.loc[idx + 1, "column1"])
+                or pd.isna(final_df.loc[idx + 1, "column1"])
+            ):
                 rows_to_shift.append(idx + 1)
     for idx in sorted(set(rows_to_shift)):
-        if not pd.isna(final_df.loc[idx, "column1"]) or not pd.isna(final_df.loc[idx, "column2"]):
+        if not pd.isna(final_df.loc[idx, "column1"]) or not pd.isna(
+            final_df.loc[idx, "column2"]
+        ):
             final_df.loc[idx, "column3"] = final_df.loc[idx, "column2"]
             final_df.loc[idx, "column2"] = final_df.loc[idx, "column1"]
             final_df.loc[idx, "column1"] = np.nan
@@ -141,35 +104,43 @@ def golomt_convert_1(pdf_path):
         if non_null_values >= 2:
             if non_null_values == 3:
                 final_df.loc[idx, "column2"] = split_result.loc[idx, 0]
-                final_df.loc[idx, "column3"] = split_result.loc[idx, 1] + " " + split_result.loc[idx, 2]
+                final_df.loc[idx, "column3"] = (
+                    split_result.loc[idx, 1] + " " + split_result.loc[idx, 2]
+                )
             elif non_null_values == 2:
                 final_df.loc[idx, "column2"] = split_result.loc[idx, 0]
                 final_df.loc[idx, "column3"] = split_result.loc[idx, 1]
     if not filtered_df.empty:
         index_to_keep = filtered_df.index[0]
         final_df = final_df.iloc[: index_to_keep + 1]
-    def is_date(string):
-        try:
-            pd.to_datetime(string, format="%Y-%m-%d", errors="raise")
-            return True
-        except:
-            return False
+
     final_df["column2"] = np.where(
-        (~final_df["column1"].isna()) & (~final_df["column1"].apply(is_date)) & final_df["column2"].isna(),
+        (~final_df["column1"].isna())
+        & (~final_df["column1"].apply(is_date2))
+        & final_df["column2"].isna(),
         final_df["column1"].astype(str),
         np.where(
-            (~final_df["column1"].isna()) & (~final_df["column1"].apply(is_date)),
+            (~final_df["column1"].isna()) & (~final_df["column1"].apply(is_date2)),
             final_df["column1"].astype(str) + " " + final_df["column2"].astype(str),
             final_df["column2"],
         ),
     )
     final_df["column1"] = np.where(
-        (~final_df["column1"].isna()) & (~final_df["column1"].apply(is_date)),
+        (~final_df["column1"].isna()) & (~final_df["column1"].apply(is_date2)),
         np.nan,
         final_df["column1"],
     )
-    final_df[["column2", "column5"]] = final_df["column2"].apply(lambda x: pd.Series(split_column2(x)))
-    final_df = final_df.rename(columns={"column1": "column1", "column2": "column2", "column3": "column4", "column5": "column3"})
+    final_df[["column2", "column5"]] = final_df["column2"].apply(
+        lambda x: pd.Series(split_column2(x))
+    )
+    final_df = final_df.rename(
+        columns={
+            "column1": "column1",
+            "column2": "column2",
+            "column3": "column4",
+            "column5": "column3",
+        }
+    )
     if "column5" in final_df.columns:
         final_df[["column4", "column5"]] = final_df[["column4", "column5"]].fillna("")
         final_df["column6"] = final_df["column4"] + "" + final_df["column5"]
@@ -184,17 +155,25 @@ def golomt_convert_1(pdf_path):
         "ӨДРИЙН ҮЛДЭГДЭЛ",
         "НИЙТ ОРЛОГО",
         "НИЙТ ЗАРЛАГА",
-        "	ӨДРИЙН ҮЛДЭГДЭЛ" " НИЙТ",
+        "	ӨДРИЙН ҮЛДЭГДЭЛ НИЙТ",
     ]
     pattern = r"\b(?:{})\b".format("|".join(map(re.escape, values_to_drop)))
     final_df = final_df[~final_df["column6"].str.contains(pattern)]
     final_df = final_df[~final_df["column2"].str.contains("НИЙТ", na=False)]
-    final_df.loc[final_df["column2"].str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False), "column6"] = "ЭЦСИЙН ҮЛДЭГДЭЛ"
-    final_df["column2"] = final_df["column2"].str.replace(" ЭЦСИЙН ҮЛДЭГДЭЛ", "", regex=False)
+    final_df.loc[
+        final_df["column2"].str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False), "column6"
+    ] = "ЭЦСИЙН ҮЛДЭГДЭЛ"
+    final_df["column2"] = final_df["column2"].str.replace(
+        " ЭЦСИЙН ҮЛДЭГДЭЛ", "", regex=False
+    )
     filtered_row1 = final_df[final_df["column6"] == "ЭХНИЙ ҮЛДЭГДЭЛ"]
     filtered_row2 = final_df[final_df["column6"] == "ЭЦСИЙН ҮЛДЭГДЭЛ"]
-    beginning_balance = filtered_row1["column2"].iloc[0] if not filtered_row1.empty else None
-    ending_balance = filtered_row2["column2"].iloc[0] if not filtered_row2.empty else None
+    beginning_balance = (
+        filtered_row1["column2"].iloc[0] if not filtered_row1.empty else None
+    )
+    ending_balance = (
+        filtered_row2["column2"].iloc[0] if not filtered_row2.empty else None
+    )
     final_df = final_df[final_df["column6"] != "ЭЦСИЙН ҮЛДЭГДЭЛ"]
     final_df = final_df.drop(final_df.index[0])
     final_df = final_df.drop(final_df.index[-1])
@@ -203,31 +182,50 @@ def golomt_convert_1(pdf_path):
     final_df.dropna(subset=["column2", "column3", "column6"], how="all", inplace=True)
     nan_rows = final_df[(final_df["column2"].isna()) & (final_df["column3"].isna())]
     final_df.loc[nan_rows.index, "column1"] = np.nan
-    cleaned_df = combine_rows(final_df)
-    cleaned_df = cleaned_df.rename(columns={"column1": "datetime_column", "column2": "txn_amount", "column3": "type_1", "column6": "description"})
+    cleaned_df = combine_rows(final_df, "column1")
+    cleaned_df = cleaned_df.rename(
+        columns={
+            "column1": "datetime_column",
+            "column2": "txn_amount",
+            "column3": "type_1",
+            "column6": "description",
+        }
+    )
     replace_dict = {"ОРЛОГО": "Income", "ЗАРЛАГА": "Expense"}
     cleaned_df["type_1"] = cleaned_df["type_1"].replace(replace_dict)
-    cleaned_df = safe_convert_datetime(cleaned_df, "datetime_column", date_format="%Y-%m-%d")
+    cleaned_df = safe_convert_datetime(
+        cleaned_df, "datetime_column", date_format="%Y-%m-%d"
+    )
     cleaned_df = safe_convert_float(cleaned_df, "txn_amount")
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan
     cleaned_df["branch_no"] = np.nan
     try:
-        beginning_balance = float(beginning_balance.replace(",", "")) if beginning_balance else 0.0
-    except:
+        beginning_balance = (
+            float(beginning_balance.replace(",", "")) if beginning_balance else 0.0
+        )
+    except Exception as e:
+        logger.warning("failed to convert balance ", e, beginning_balance)
         beginning_balance = 0.0
     try:
-        ending_balance = float(ending_balance.replace(",", "")) if ending_balance else 0.0
-    except:
+        ending_balance = (
+            float(ending_balance.replace(",", "")) if ending_balance else 0.0
+        )
+    except Exception as e:
+        logger.warning("failed to convert balance ", e, beginning_balance)
         ending_balance = 0.0
     if not cleaned_df.empty:
         first_row_index = cleaned_df.index[0]
         type_1_first_row = cleaned_df.at[first_row_index, "type_1"]
         if type_1_first_row == "Expense":
-            cleaned_df.at[first_row_index, "balance"] = beginning_balance - cleaned_df.at[first_row_index, "txn_amount"]
+            cleaned_df.at[first_row_index, "balance"] = (
+                beginning_balance - cleaned_df.at[first_row_index, "txn_amount"]
+            )
         elif type_1_first_row == "Income":
-            cleaned_df.at[first_row_index, "balance"] = beginning_balance + cleaned_df.at[first_row_index, "txn_amount"]
+            cleaned_df.at[first_row_index, "balance"] = (
+                beginning_balance + cleaned_df.at[first_row_index, "txn_amount"]
+            )
         previous_balance = cleaned_df.at[first_row_index, "balance"]
         for index, row in cleaned_df.iloc[1:].iterrows():
             if row["type_1"] == "Expense":
@@ -239,20 +237,42 @@ def golomt_convert_1(pdf_path):
         cleaned_df[col] = cleaned_df[col].fillna(0)
         try:
             cleaned_df[col] = cleaned_df[col].astype(int)
-        except:
+        except Exception as e:
+            logger.warning("failed to convert balance ", e)
             cleaned_df[col] = np.where(
-                pd.to_numeric(cleaned_df[col], errors="coerce").isna(), 0, cleaned_df[col]
+                pd.to_numeric(cleaned_df[col], errors="coerce").isna(),
+                0,
+                cleaned_df[col],
             ).astype(int)
-    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(str)
-    desired_columns = ["datetime_column","branch_no","transfer_account","transfer_account_name","description","balance","txn_amount","type_1"]
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
     cleaned_df = cleaned_df[desired_columns]
-    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(extract_transfer_account_name)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
     cleaned_df["transfer_account_name"] = cleaned_df.apply(
-        lambda row: (row["new_transfer_account_name"] if row["new_transfer_account_name"] else row["transfer_account_name"]),
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
         axis=1,
     )
     cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
-    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].str.upper()
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
     constant_values_df = tabula.read_pdf(
         pdf_path,
         pages=1,
@@ -273,9 +293,15 @@ def golomt_convert_1(pdf_path):
     if not account_number:
         account_number = "Unknown"
     if account_number == re.sub(r"\D", "", df_constant_values.iloc[4, 0]):
-        user_name = df_constant_values.iloc[5, 0].replace("Харилцагчийн нэр: ", "").strip()
+        user_name = (
+            df_constant_values.iloc[5, 0].replace("Харилцагчийн нэр: ", "").strip()
+        )
     else:
-        user_name = df_constant_values.iloc[5, 1] if df_constant_values.iloc[5, 1] else df_constant_values.iloc[4, 1]
+        user_name = (
+            df_constant_values.iloc[5, 1]
+            if df_constant_values.iloc[5, 1]
+            else df_constant_values.iloc[4, 1]
+        )
     name_parts = user_name.split(" ")
     if len(name_parts) > 2:
         first_name = user_name
@@ -286,12 +312,8 @@ def golomt_convert_1(pdf_path):
     cleaned_df["last_name"] = last_name
     cleaned_df["first_name"] = first_name
     cleaned_df["bank_name"] = "ГОЛОМТ БАНК"
-    try:
-        cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
-    except:
-        pass
-    return cleaned_df
 
+    return cleaned_df
 
 
 def golomt_convert_2(pdf_path):
@@ -323,61 +345,69 @@ def golomt_convert_2(pdf_path):
         if df is not None:
             for table in df:
                 if not table.empty:
-                    if not table.iloc[-1].astype(str).str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False).any():
+                    if (
+                        not table.iloc[-1]
+                        .astype(str)
+                        .str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False)
+                        .any()
+                    ):
                         table = table.iloc[:-1]
                     dfs.append(table)
     final_df = pd.concat(dfs, ignore_index=True)
-    final_df.rename(columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True)
+    final_df.rename(
+        columns={i: f"column{i + 1}" for i in range(len(final_df.columns))},
+        inplace=True,
+    )
 
     if final_df.shape[1] == 5:
         final_df["column2"] = final_df.apply(
             lambda row: (
-                row["column2"] if pd.isna(row["column3"]) else
-                row["column3"] if pd.isna(row["column2"]) else
-                f"{row['column2']} {row['column3']}"
+                row["column2"]
+                if pd.isna(row["column3"])
+                else row["column3"]
+                if pd.isna(row["column2"])
+                else f"{row['column2']} {row['column3']}"
             ),
-            axis=1
+            axis=1,
         )
         final_df["column3"] = final_df.apply(
             lambda row: (
-                row["column4"] if pd.isna(row["column5"]) else
-                row["column5"] if pd.isna(row["column4"]) else
-                f"{row['column4']} {row['column5']}"
+                row["column4"]
+                if pd.isna(row["column5"])
+                else row["column5"]
+                if pd.isna(row["column4"])
+                else f"{row['column4']} {row['column5']}"
             ),
-            axis=1
+            axis=1,
         )
         final_df.drop(["column4", "column5"], axis=1, inplace=True)
 
     if final_df.iloc[-11:][["column2", "column3"]].isna().all().all():
         final_df = final_df.iloc[:-11]
 
-    final_df["column1"] = final_df["column1"].astype(str).str.replace(".", "-", regex=False).replace("nan", np.nan)
-
-    def is_date(value):
-        if pd.isna(value):
-            return False
-        try:
-            value = value.strip()
-            pd.to_datetime(value, format="%Y-%m-%d", errors="raise")
-            return True
-        except:
-            try:
-                pd.to_datetime(value, format="%Y.%m.%d", errors="raise")
-                return True
-            except:
-                return False
+    final_df["column1"] = (
+        final_df["column1"]
+        .astype(str)
+        .str.replace(".", "-", regex=False)
+        .replace("nan", np.nan)
+    )
 
     rows_to_shift = []
     for idx in range(len(final_df)):
-        if not is_date(final_df.loc[idx, "column1"]) and not pd.isna(final_df.loc[idx, "column1"]):
+        if not is_date(final_df.loc[idx, "column1"]) and not pd.isna(
+            final_df.loc[idx, "column1"]
+        ):
             rows_to_shift.append(idx)
             if idx + 1 < len(final_df) and (
-                not is_date(final_df.loc[idx + 1, "column1"]) or pd.isna(final_df.loc[idx + 1, "column1"])
+                not is_date(final_df.loc[idx + 1, "column1"])
+                or pd.isna(final_df.loc[idx + 1, "column1"])
             ):
                 rows_to_shift.append(idx + 1)
 
     for idx in sorted(set(rows_to_shift)):
-        if not pd.isna(final_df.loc[idx, "column1"]) or not pd.isna(final_df.loc[idx, "column2"]):
+        if not pd.isna(final_df.loc[idx, "column1"]) or not pd.isna(
+            final_df.loc[idx, "column2"]
+        ):
             final_df.loc[idx, "column3"] = final_df.loc[idx, "column2"]
             final_df.loc[idx, "column2"] = final_df.loc[idx, "column1"]
             final_df.loc[idx, "column1"] = np.nan
@@ -395,7 +425,9 @@ def golomt_convert_2(pdf_path):
         if non_null_values >= 2:
             if non_null_values == 3:
                 final_df.loc[idx, "column2"] = split_result.loc[idx, 0]
-                final_df.loc[idx, "column3"] = split_result.loc[idx, 1] + " " + split_result.loc[idx, 2]
+                final_df.loc[idx, "column3"] = (
+                    split_result.loc[idx, 1] + " " + split_result.loc[idx, 2]
+                )
             elif non_null_values == 2:
                 final_df.loc[idx, "column2"] = split_result.loc[idx, 0]
                 final_df.loc[idx, "column3"] = split_result.loc[idx, 1]
@@ -444,8 +476,17 @@ def golomt_convert_2(pdf_path):
         final_df["column1"],
     )
 
-    final_df[["column2", "column5"]] = final_df["column2"].apply(lambda x: pd.Series(split_column2(x)))
-    final_df = final_df.rename(columns={"column1": "column1", "column2": "column2", "column3": "column4", "column5": "column3"})
+    final_df[["column2", "column5"]] = final_df["column2"].apply(
+        lambda x: pd.Series(split_column2(x))
+    )
+    final_df = final_df.rename(
+        columns={
+            "column1": "column1",
+            "column2": "column2",
+            "column3": "column4",
+            "column5": "column3",
+        }
+    )
     if "column5" in final_df.columns:
         final_df[["column4", "column5"]] = final_df[["column4", "column5"]].fillna("")
         final_df["column6"] = final_df["column4"] + "" + final_df["column5"]
@@ -461,20 +502,33 @@ def golomt_convert_2(pdf_path):
         "ӨДРИЙН ҮЛДЭГДЭЛ",
         "НИЙТ ОРЛОГО",
         "НИЙТ ЗАРЛАГА",
-        "	ӨДРИЙН ҮЛДЭГДЭЛ" " НИЙТ",
+        "	ӨДРИЙН ҮЛДЭГДЭЛ НИЙТ",
     ]
     pattern = r"\b(?:{})\b".format("|".join(map(re.escape, values_to_drop)))
     final_df = final_df[~final_df["column6"].str.contains(pattern)]
     final_df = final_df[~final_df["column2"].str.contains("НИЙТ", na=False)]
-    final_df.loc[final_df["column2"].str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False), "column6"] = "ЭЦСИЙН ҮЛДЭГДЭЛ"
-    final_df["column2"] = final_df["column2"].str.replace(" ЭЦСИЙН ҮЛДЭГДЭЛ", "", regex=False)
+    final_df.loc[
+        final_df["column2"].str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False), "column6"
+    ] = "ЭЦСИЙН ҮЛДЭГДЭЛ"
+    final_df["column2"] = final_df["column2"].str.replace(
+        " ЭЦСИЙН ҮЛДЭГДЭЛ", "", regex=False
+    )
     filtered_row1 = final_df[final_df["column6"] == "ЭХНИЙ ҮЛДЭГДЭЛ"]
     filtered_row2 = final_df[final_df["column6"] == "ЭЦСИЙН ҮЛДЭГДЭЛ"]
-    beginning_balance = filtered_row1["column2"].iloc[0] if not filtered_row1.empty else None
-    ending_balance = filtered_row2["column2"].iloc[0] if not filtered_row2.empty else None
+    beginning_balance = (
+        filtered_row1["column2"].iloc[0] if not filtered_row1.empty else None
+    )
+    ending_balance = (
+        filtered_row2["column2"].iloc[0] if not filtered_row2.empty else None
+    )
     final_df = final_df[final_df["column6"] != "ЭЦСИЙН ҮЛДЭГДЭЛ"]
     final_df = final_df.drop(final_df.index[0])
-    if not final_df.iloc[-1].astype(str).str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False).any():
+    if (
+        not final_df.iloc[-1]
+        .astype(str)
+        .str.contains("ЭЦСИЙН ҮЛДЭГДЭЛ", na=False)
+        .any()
+    ):
         final_df = final_df.drop(final_df.index[-1])
     final_df["column1"] = final_df["column1"].fillna(method="ffill")
     final_df["column6"] = final_df["column6"].replace("", np.nan)
@@ -483,31 +537,46 @@ def golomt_convert_2(pdf_path):
     final_df.loc[nan_rows.index, "column1"] = np.nan
     cleaned_df = combine_rows(final_df)
     cleaned_df = cleaned_df.rename(
-        columns={"column1": "datetime_column", "column2": "txn_amount", "column3": "type_1", "column6": "description"}
+        columns={
+            "column1": "datetime_column",
+            "column2": "txn_amount",
+            "column3": "type_1",
+            "column6": "description",
+        }
     )
     replace_dict = {"ОРЛОГО": "Income", "ЗАРЛАГА": "Expense"}
     cleaned_df["type_1"] = cleaned_df["type_1"].replace(replace_dict)
-    cleaned_df = safe_convert_datetime(cleaned_df, "datetime_column", date_format="%Y-%m-%d")
+    cleaned_df = safe_convert_datetime(
+        cleaned_df, "datetime_column", date_format="%Y-%m-%d"
+    )
     cleaned_df = safe_convert_float(cleaned_df, "txn_amount")
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan
     cleaned_df["branch_no"] = np.nan
     try:
-        beginning_balance = float(beginning_balance.replace(",", "")) if beginning_balance else 0.0
+        beginning_balance = (
+            float(beginning_balance.replace(",", "")) if beginning_balance else 0.0
+        )
     except:
         beginning_balance = 0.0
     try:
-        ending_balance = float(ending_balance.replace(",", "")) if ending_balance else 0.0
+        ending_balance = (
+            float(ending_balance.replace(",", "")) if ending_balance else 0.0
+        )
     except:
         ending_balance = 0.0
     if not cleaned_df.empty:
         first_row_index = cleaned_df.index[0]
         type_1_first_row = cleaned_df.at[first_row_index, "type_1"]
         if type_1_first_row == "Expense":
-            cleaned_df.at[first_row_index, "balance"] = beginning_balance - cleaned_df.at[first_row_index, "txn_amount"]
+            cleaned_df.at[first_row_index, "balance"] = (
+                beginning_balance - cleaned_df.at[first_row_index, "txn_amount"]
+            )
         elif type_1_first_row == "Income":
-            cleaned_df.at[first_row_index, "balance"] = beginning_balance + cleaned_df.at[first_row_index, "txn_amount"]
+            cleaned_df.at[first_row_index, "balance"] = (
+                beginning_balance + cleaned_df.at[first_row_index, "txn_amount"]
+            )
         previous_balance = cleaned_df.at[first_row_index, "balance"]
         for index, row in cleaned_df.iloc[1:].iterrows():
             if row["type_1"] == "Expense":
@@ -521,9 +590,13 @@ def golomt_convert_2(pdf_path):
             cleaned_df[col] = cleaned_df[col].astype(int)
         except:
             cleaned_df[col] = np.where(
-                pd.to_numeric(cleaned_df[col], errors="coerce").isna(), 0, cleaned_df[col]
+                pd.to_numeric(cleaned_df[col], errors="coerce").isna(),
+                0,
+                cleaned_df[col],
             ).astype(int)
-    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(str)
+    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].astype(
+        str
+    )
     desired_columns = [
         "datetime_column",
         "branch_no",
@@ -535,13 +608,21 @@ def golomt_convert_2(pdf_path):
         "type_1",
     ]
     cleaned_df = cleaned_df[desired_columns]
-    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(extract_transfer_account_name)
+    cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
+        extract_transfer_account_name
+    )
     cleaned_df["transfer_account_name"] = cleaned_df.apply(
-        lambda row: (row["new_transfer_account_name"] if row["new_transfer_account_name"] else row["transfer_account_name"]),
+        lambda row: (
+            row["new_transfer_account_name"]
+            if row["new_transfer_account_name"]
+            else row["transfer_account_name"]
+        ),
         axis=1,
     )
     cleaned_df.drop(columns=["new_transfer_account_name"], inplace=True)
-    cleaned_df["transfer_account_name"] = cleaned_df["transfer_account_name"].str.upper()
+    cleaned_df["transfer_account_name"] = cleaned_df[
+        "transfer_account_name"
+    ].str.upper()
     constant_values_df = tabula.read_pdf(
         pdf_path,
         pages=1,
@@ -562,9 +643,15 @@ def golomt_convert_2(pdf_path):
     if not account_number:
         account_number = "Unknown"
     if account_number == re.sub(r"\D", "", df_constant_values.iloc[4, 0]):
-        user_name = df_constant_values.iloc[5, 0].replace("Харилцагчийн нэр: ", "").strip()
+        user_name = (
+            df_constant_values.iloc[5, 0].replace("Харилцагчийн нэр: ", "").strip()
+        )
     else:
-        user_name = df_constant_values.iloc[5, 1] if df_constant_values.iloc[5, 1] else df_constant_values.iloc[4, 1]
+        user_name = (
+            df_constant_values.iloc[5, 1]
+            if df_constant_values.iloc[5, 1]
+            else df_constant_values.iloc[4, 1]
+        )
     name_parts = user_name.split(" ")
     if len(name_parts) > 2:
         first_name = user_name
@@ -575,12 +662,9 @@ def golomt_convert_2(pdf_path):
     cleaned_df["last_name"] = last_name
     cleaned_df["first_name"] = first_name
     cleaned_df["bank_name"] = "ГОЛОМТ БАНК"
-    try:
-        cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
-    except:
-        pass
     return cleaned_df
-    
+
+
 def golomt_convert(pdf):
     try:
         result = golomt_convert_1(pdf)

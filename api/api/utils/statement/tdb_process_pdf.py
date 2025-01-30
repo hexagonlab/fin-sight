@@ -5,7 +5,13 @@ import pandas as pd
 import tabula
 import logging
 
-from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
+from api.utils.statement.helper import (
+    combine_rows,
+    count_pdf_pages,
+    extract_transfer_account_name,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def tdb_qr_convert(pdf_path):
@@ -39,7 +45,7 @@ def tdb_qr_convert(pdf_path):
                 table = pd.DataFrame(table)
                 column_count = len(table.columns)
                 table.rename(
-                    columns={i: f"column{i+1}" for i in range(column_count)},
+                    columns={i: f"column{i + 1}" for i in range(column_count)},
                     inplace=True,
                 )
                 if column_count == 7:
@@ -75,26 +81,7 @@ def tdb_qr_convert(pdf_path):
     delete_after_niit = final_df[final_df["datetime_column"] == "Нийт"].index[0]
     final_df = final_df.iloc[:delete_after_niit]
 
-    def combine_rows(df):
-        result = []
-        temp_row = None
-        for index, row in df.iterrows():
-            if pd.notna(row["balance"]):
-                if temp_row is not None:
-                    result.append(temp_row)
-                temp_row = row.copy()
-            else:
-                if not row.empty:
-                    for col in df.columns:
-                        if pd.notna(row[col]):
-                            if pd.notna(temp_row[col]):
-                                temp_row[col] = str(temp_row[col]) + " " + str(row[col])
-                            else:
-                                temp_row[col] = row[col]
-        result.append(temp_row)
-        return pd.DataFrame(result)
-
-    cleaned_df = combine_rows(final_df)
+    cleaned_df = combine_rows(final_df, "balance")
     cleaned_df["transfer_account"] = pd.to_numeric(
         cleaned_df["transfer_account"], errors="coerce"
     )
@@ -177,7 +164,7 @@ def tdb_qr_convert(pdf_path):
     cleaned_df["user_account_no"] = cleaned_df["user_account_no"].astype("int64")
 
     def extract_and_remove_bank_info(description):
-        if not isinstance(description, str): 
+        if not isinstance(description, str):
             return None, description
         match = re.search(r"\(.*?\bБАНК\b\s+(.*?)\)", description)
         if match:
@@ -188,32 +175,13 @@ def tdb_qr_convert(pdf_path):
             return bank_info, updated_description
         return None, description
 
-    cleaned_df[["transfer_account_name", "description"]] = cleaned_df["description"].apply(lambda x: pd.Series(extract_and_remove_bank_info(x)))
+    cleaned_df[["transfer_account_name", "description"]] = cleaned_df[
+        "description"
+    ].apply(lambda x: pd.Series(extract_and_remove_bank_info(x)))
     return cleaned_df
 
 
 def tdb_web_convert(pdf_path):
-    def combine_rows(df):
-        result = []
-        temp_row = None
-        for index, row in df.iterrows():
-            if pd.notna(row["column1"]):
-                if temp_row is not None:
-                    result.append(temp_row)
-                temp_row = row.copy()
-            else:
-                if not row.empty:
-                    for col in df.columns:
-                        if pd.notna(row[col]):
-                            if pd.notna(temp_row[col]):
-                                temp_row[col] = (
-                                    str(temp_row[col]) + " " + str(row[col])
-                                )  # Concatenate values when combining rows
-                            else:
-                                temp_row[col] = row[col]
-        result.append(temp_row)
-        return pd.DataFrame(result)
-
     def concatenate_columns(row):
         if pd.notna(row["column2"]):
             return row["column1"] + " " + str(row["column2"])
@@ -263,9 +231,10 @@ def tdb_web_convert(pdf_path):
             dfs.extend(df)
     final_df = pd.concat(dfs, ignore_index=True)
     final_df.rename(
-        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+        columns={i: f"column{i + 1}" for i in range(len(final_df.columns))},
+        inplace=True,
     )
-    cleaned_df = combine_rows(final_df)
+    cleaned_df = combine_rows(final_df, "column1")
     cleaned_df["column1"] = cleaned_df.apply(concatenate_columns, axis=1)
     cleaned_df = cleaned_df.rename(
         columns={
@@ -380,11 +349,11 @@ def tdb_process_pdf(pdf):
     try:
         result = tdb_web_convert(pdf)
     except Exception as e:
-        logging.error(f"Error encountered while processing with tdb_web_convert: {e}")
-        logging.error("Trying with tdb_qr_convert...")
+        logger.error(f"Error encountered while processing with tdb_web_convert: {e}")
+        logger.error("Trying with tdb_qr_convert...")
         try:
             result = tdb_qr_convert(pdf)
         except Exception as e:
-            logging.error(f"Error encountered while processing with tdb_qr_convert: {e}")
+            logger.error(f"Error encountered while processing with tdb_qr_convert: {e}")
             result = None
     return result

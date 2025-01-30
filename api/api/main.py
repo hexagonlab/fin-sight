@@ -19,8 +19,11 @@ from api.utils.statement.validations import StatementValidationResponse, validat
 import logging
 
 logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s",
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
 )
+
+logger = logging.getLogger(__name__)
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -81,14 +84,13 @@ def read_business_types(
 ):
     user_id = request.state.user["uuid"]
 
-    logging.info(f"user_id {user_id}")
+    logger.info(f"user_id {user_id}")
 
     try:
-
         data = crud.get_business_types(db, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        logging.exception("Failed to get business types")
+        logger.exception("Failed to get business types")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get business types"}
@@ -109,11 +111,10 @@ def read_statements(
     user_id = request.state.user["uuid"]
 
     try:
-
         data = crud.get_statements(db, user_id, skip=0, limit=100)
         return JSONResponse(status_code=200, content=jsonable_encoder(data))
     except Exception as e:
-        logging.exception("Failed to get statemetns")
+        logger.exception("Failed to get statemetns")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statements"}
@@ -161,27 +162,38 @@ def read_statement(
 
             # group expenses by txn_label and find average
             expenses_df = pd.DataFrame(jsonable_encoder(expenses))
-            grouped_expenses_df = expenses_df.groupby("txn_label", as_index=False).agg(
-                {"txn_amount": ["sum", "mean"]}
-            )
-            grouped_expenses_df.columns = ["txn_label", "sum", "mean"]
-            content["total_avg_expenses"] = grouped_expenses_df["mean"].sum()
-            content["total_expenses"] = grouped_expenses_df["sum"].sum()
-            content["grouped_expenses"] = jsonable_encoder(
-                grouped_expenses_df.to_dict(orient="records")
-            )
+            if ('txn_label' in expenses_df.columns):
+                grouped_expenses_df = expenses_df.groupby("txn_label", as_index=False).agg(
+                    {"txn_amount": ["sum", "mean"]}
+                )
+                grouped_expenses_df.columns = ["txn_label", "sum", "mean"]
+                content["total_avg_expenses"] = grouped_expenses_df["mean"].sum()
+                content["total_expenses"] = grouped_expenses_df["sum"].sum()
+                content["grouped_expenses"] = jsonable_encoder(
+                    grouped_expenses_df.to_dict(orient="records")
+                )
+            else:
+                content["total_avg_expenses"] = 0
+                content["total_expenses"] = 0
+                content["grouped_expenses"] = []
 
             # group incomes by txn_label and find average
             incomes_df = pd.DataFrame(jsonable_encoder(incomes))
-            grouped_incomes_df = incomes_df.groupby("txn_label", as_index=False).agg(
-                {"txn_amount": ["sum", "mean"]}
-            )
-            grouped_incomes_df.columns = ["txn_label", "sum", "mean"]
-            content["total_avg_incomes"] = grouped_incomes_df["mean"].sum()
-            content["total_incomes"] = grouped_incomes_df["sum"].sum()
-            content["grouped_incomes"] = jsonable_encoder(
-                grouped_incomes_df.to_dict(orient="records")
-            )
+            if ('txn_label' in incomes_df.columns):
+                grouped_incomes_df = incomes_df.groupby("txn_label", as_index=False).agg(
+                    {"txn_amount": ["sum", "mean"]}
+                )
+                grouped_incomes_df.columns = ["txn_label", "sum", "mean"]
+                content["total_avg_incomes"] = grouped_incomes_df["mean"].sum()
+                content["total_incomes"] = grouped_incomes_df["sum"].sum()
+                content["grouped_incomes"] = jsonable_encoder(
+                    grouped_incomes_df.to_dict(orient="records")
+                )
+            else:
+                content["total_avg_incomes"] = 0
+                content["total_incomes"] = 0
+                content["grouped_incomes"] = []
+
 
         elif slug == models.StatementSlug.transaction_date_range:
             content = {"transaction_date_range": None}
@@ -207,8 +219,8 @@ def read_statement(
             content["income_frequency"] = jsonable_encoder(income_frequency) or []
 
         return JSONResponse(status_code=200, content=content)
-    except Exception as e:
-        logging.exception("Failed to get statement")
+    except Exception:
+        logger.exception("Failed to get statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to get statement"}
@@ -239,7 +251,7 @@ def delete_statement(
             status_code=200, content={"message": "Statement deleted successfully"}
         )
     except Exception as e:
-        logging.exception("Failed to delete the statement")
+        logger.exception("Failed to delete the statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to delete the statement"}
@@ -254,7 +266,6 @@ def delete_statement(
     response_model=StatementValidationResponse,
 )
 def validate_statement(_request: Request, file: UploadFile):
-
     try:
         # Generate a unique foldername using timestamp
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -275,7 +286,7 @@ def validate_statement(_request: Request, file: UploadFile):
 
         return JSONResponse(status_code=200, content=res.model_dump(mode="json"))
     except Exception as e:
-        logging.exception("Failed to validate statement")
+        logger.exception("Failed to validate statement")
 
         return JSONResponse(
             status_code=400, content={"message": "Failed to validate the statement"}
@@ -296,7 +307,6 @@ def generate_report(
     background_tasks: BackgroundTasks = BackgroundTasks(),
     returnurl: str = "",
 ):
-
     user_id = request.state.user["uuid"]
     name = body.name
     businessType = body.businessType
@@ -331,7 +341,7 @@ def generate_report(
             },
         )
     except Exception as e:
-        logging.exception("Failed to generate report")
+        logger.exception("Failed to generate report")
 
         return JSONResponse(status_code=400, content={"message": str(e)})
 
@@ -361,12 +371,12 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        logging.error(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
+        logger.error(f"User with ID: {_user_id} has uploaded a file at: {file_path}")
 
         # convert first page of pdf to image and save it to 'images' directory
         pdf_to_image(file_path)
 
         return JSONResponse(content={"file_path": file_path}, status_code=200)
     except Exception as e:
-        logging.exception("Failed to get statement")
+        logger.exception("Failed to get statement")
         return JSONResponse(content={"error": str(e)}, status_code=500)
