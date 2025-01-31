@@ -15,6 +15,7 @@ from api.utils.statement.kb_ib_convert import kb_ib_convert
 from api.utils.statement.kb_kiosk_convertors import (
     kb_kiosk_convert,
     kb_kiosk_convert_new,
+    safe_convert_int_new,
 )
 from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
@@ -943,7 +944,7 @@ def categorize_and_convert(pdf_file_paths):
     results = []
     for pdf_file_path in pdf_file_paths:
         label = categorize_bankpdf([pdf_file_path])[0].get("bank")
-        logger.error(f"label is {label}")
+        logger.info(f"label is {label}")
         if label == "kb_ib":
             result = kb_ib_convert(pdf_file_path)
         elif label == "kb_kiosk":
@@ -964,6 +965,7 @@ def categorize_and_convert(pdf_file_paths):
             result = capitron_convert(pdf_file_path)
         else:
             result = None
+        logger.info(f"transformed statements {result.size}")
         results.append(result)
     return results
 
@@ -1005,9 +1007,11 @@ def type_2_bolon_danshoorond(df):
     ].astype(str)
     adding_type_2_column["user_account_no"] = adding_type_2_column[
         "user_account_no"
-    ].astype(int)
+    ].apply(lambda x: safe_convert_int_new(x))
     adding_type_2_column["transfer_account"] = (
-        adding_type_2_column["transfer_account"].round().astype(int)
+        adding_type_2_column["transfer_account"]
+        .round()
+        .apply(lambda x: safe_convert_int_new(x))
     )
     df = adding_type_2_column
 
@@ -1017,7 +1021,7 @@ def type_2_bolon_danshoorond(df):
     """
     income = sqldf(income_query)
 
-    logger.error(income.dtypes)
+    logger.info(income.dtypes)
 
     income_delgerengui_query = """SELECT *,
       CASE
@@ -1045,14 +1049,14 @@ def type_2_bolon_danshoorond(df):
 
     zeeliin_accounts = """SELECT DISTINCT transfer_account FROM income_delgerengui WHERE type_2 = 'Зээлийн Орлого'"""
     zeeliin_account = sqldf(zeeliin_accounts)
-    logger.error(zeeliin_account.dtypes)
+    logger.info(zeeliin_account.dtypes)
 
     expense_query = """
         SELECT * FROM df
         WHERE type_1 = 'Expense'
     """
     expense = sqldf(expense_query)
-    logger.error(expense.dtypes)
+    logger.info(expense.dtypes)
 
     expense_delgerengui_query = """SELECT *,
         CASE
@@ -1104,9 +1108,14 @@ def type_2_bolon_danshoorond(df):
 def run_convertors(pdf_file_paths):
     # Convert PDFs based on labels
     results = categorize_and_convert(pdf_file_paths)
+    logger.info(f"results {len(results)}")
 
     # Merge results into one big dataframe
     negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
+    logger.info(f"merged {negtgesen_olon_huulga.size}")
+    logger.info("merged cols", negtgesen_olon_huulga.columns)
+    logger.info("merged ", negtgesen_olon_huulga.head())
+
     result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
     result["balance"] = result["balance"].round(2)
     result["balance"] = result["balance"].fillna(0)

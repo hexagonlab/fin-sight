@@ -521,7 +521,7 @@ def golomt_convert_2(pdf_path):
     final_df.dropna(subset=["column2", "column3", "column6"], how="all", inplace=True)
     nan_rows = final_df[(final_df["column2"].isna()) & (final_df["column3"].isna())]
     final_df.loc[nan_rows.index, "column1"] = np.nan
-    cleaned_df = combine_rows(final_df)
+    cleaned_df = combine_rows(final_df, "column1")
     cleaned_df = cleaned_df.rename(
         columns={
             "column1": "datetime_column",

@@ -29,7 +29,7 @@ def notify(webhook_url, json_body):
                 webhook_url, headers=headers, data=json.dumps(json_body)
             )
             response.raise_for_status()  # Raise an exception for HTTP errors
-            logger.error(
+            logger.info(
                 f"POST request to {webhook_url} successful. Status code: {response.status_code}. Statement ID: {json_body.get('statement_id', 'None')}"
             )
             break
@@ -39,11 +39,11 @@ def notify(webhook_url, json_body):
             )
             try_count += 1
             if try_count < 3:
-                logger.error("Retrying in 5 minutes...")
+                logger.info("Retrying in 5 minutes...")
                 time.sleep(300)  # Wait for 5 minutes before retrying
 
     if try_count == 3:
-        logger.error(
+        logger.info(
             f"Failed to send POST request to {webhook_url} after 3 attempts. Statement ID: {json_body.get('statement_id', 'None')}"
         )
 
@@ -56,7 +56,7 @@ def process_report(
     returnurl: str,
     db: Session,
 ):
-    logger.error("Processing report...")
+    logger.info("Processing report...")
 
     try:
         # load files from disk
@@ -96,19 +96,19 @@ def process_report(
                 TransactionCreate(**x) for x in d.to_dict(orient="records")
             ]
             create_transactions(db, transaction_data, statement_id)
-            logger.error(
+            logger.info(
                 f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions"
             )
             counter += len(d)
 
         update_statement_status(db, statement_id, "PROCESSED")
-        logger.error(f"Succesfully updated statement. ID: {statement_id}")
+        logger.info(f"Succesfully updated statement. ID: {statement_id}")
 
-        logger.error(f"Report processed: {name} - {business_type}")
+        logger.info(f"Report processed: {name} - {business_type}")
 
         # remove files from disk
         for f_path in file_paths:
-            logger.error(f"Removing file: {f_path}")
+            logger.info(f"Removing file: {f_path}")
             os.remove(f_path)
 
         # call webhook via POST request to notify the user
@@ -124,7 +124,7 @@ def process_report(
             logger.error("No returnurl provided. Skipping notification.")
 
     except Exception as e:
-        logger.error(str(e))
+        logger.error(str(e), e)
         update_statement_status(db, statement_id, "FAILED")
         logger.error(f"Failed to process report: ID - {statement_id}")
         # call webhook via POST request to notify the user
@@ -160,16 +160,26 @@ def swap_names(name_string):
 def create_report(
     file_paths: List[str], name: str, business_type: str, user_uuid: str, db: Session
 ):
-    logger.error("Creating report...")
+    logger.info("Creating report...")
 
     jsonb_files = []
     username_set = set()
     for f_path in file_paths:
-        logger.error(f"Processing file: {f_path}")
+        logger.info(f"Processing file: {f_path}")
 
         validated = validate_pdf_from_disk(f_path)
         if not validated.valid:
-            raise Exception(validated.message)
+            tmp = {
+                "file_name": f_path,
+                "is_valid": False,
+                "message": validated.message,
+                "bank": convert_to_bank_group(validated.data.bank),
+                "start_date": validated.data.start_date,
+                "end_date": validated.data.end_date,
+                "pages": validated.data.pages,
+                "account_number": validated.data.account_number,
+                "account_name": validated.data.username,
+            }
 
         name_string = validated.data.username.lower()
 
@@ -177,7 +187,9 @@ def create_report(
             username_set.add(name_string.replace("-", ""))
 
         tmp = {
+            "is_valid": True,
             "file_name": f_path,
+            "message": validated.message,
             "bank": convert_to_bank_group(validated.data.bank),
             "start_date": validated.data.start_date,
             "end_date": validated.data.end_date,
@@ -187,7 +199,7 @@ def create_report(
         }
         jsonb_files.append(tmp)
 
-    logger.error(username_set)
+    logger.info(username_set)
     if len(username_set) != 1:
         raise Exception(
             "Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу"
@@ -204,7 +216,7 @@ def create_report(
 
     new_statement = create_statement(db, statement_data, user_uuid)
 
-    logger.error(f"Succesfully inserted statement. ID: {new_statement.id}")
-    logger.error(f"Report created: {name} - {business_type}")
+    logger.info(f"Succesfully inserted statement. ID: {new_statement.id}")
+    logger.info(f"Report created: {name} - {business_type}")
 
     return new_statement.id

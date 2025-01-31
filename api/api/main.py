@@ -20,7 +20,7 @@ import logging
 
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
+    format="%(asctime)s - %(levelname)s - %(message)s - %(name)s",
 )
 
 logger = logging.getLogger(__name__)
@@ -162,10 +162,10 @@ def read_statement(
 
             # group expenses by txn_label and find average
             expenses_df = pd.DataFrame(jsonable_encoder(expenses))
-            if ('txn_label' in expenses_df.columns):
-                grouped_expenses_df = expenses_df.groupby("txn_label", as_index=False).agg(
-                    {"txn_amount": ["sum", "mean"]}
-                )
+            if "txn_label" in expenses_df.columns:
+                grouped_expenses_df = expenses_df.groupby(
+                    "txn_label", as_index=False
+                ).agg({"txn_amount": ["sum", "mean"]})
                 grouped_expenses_df.columns = ["txn_label", "sum", "mean"]
                 content["total_avg_expenses"] = grouped_expenses_df["mean"].sum()
                 content["total_expenses"] = grouped_expenses_df["sum"].sum()
@@ -179,10 +179,10 @@ def read_statement(
 
             # group incomes by txn_label and find average
             incomes_df = pd.DataFrame(jsonable_encoder(incomes))
-            if ('txn_label' in incomes_df.columns):
-                grouped_incomes_df = incomes_df.groupby("txn_label", as_index=False).agg(
-                    {"txn_amount": ["sum", "mean"]}
-                )
+            if "txn_label" in incomes_df.columns:
+                grouped_incomes_df = incomes_df.groupby(
+                    "txn_label", as_index=False
+                ).agg({"txn_amount": ["sum", "mean"]})
                 grouped_incomes_df.columns = ["txn_label", "sum", "mean"]
                 content["total_avg_incomes"] = grouped_incomes_df["mean"].sum()
                 content["total_incomes"] = grouped_incomes_df["sum"].sum()
@@ -193,7 +193,6 @@ def read_statement(
                 content["total_avg_incomes"] = 0
                 content["total_incomes"] = 0
                 content["grouped_incomes"] = []
-
 
         elif slug == models.StatementSlug.transaction_date_range:
             content = {"transaction_date_range": None}

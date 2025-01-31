@@ -95,7 +95,7 @@ def kb_ib_convert(pdf_path):
         columns={i: f"column{i + 1}" for i in range(len(final_df.columns))},
         inplace=True,
     )
-    final_df = combine_rows(final_df)
+    final_df = combine_rows(final_df, "column1")
     final_df = final_df.rename(
         columns={
             "column1": "datetime_column",
