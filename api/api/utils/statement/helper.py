@@ -29,7 +29,7 @@ def extract_transfer_account_name(description):
 
 def safe_convert_datetime(val):
     val_str = str(val).strip()
-    return pd.to_datetime(val_str, yearfirst=True, exact=False)
+    return pd.to_datetime(val_str, yearfirst=True, dayfirst=True, exact=False)
 
 
 def safe_convert_float(val):
