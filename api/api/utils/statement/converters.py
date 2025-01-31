@@ -10,12 +10,11 @@ import logging
 
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
-from api.utils.statement.helper import count_pdf_pages
+from api.utils.statement.helper import count_pdf_pages, safe_convert_int
 from api.utils.statement.kb_ib_convert import kb_ib_convert
 from api.utils.statement.kb_kiosk_convertors import (
     kb_kiosk_convert,
     kb_kiosk_convert_new,
-    safe_convert_int_new,
 )
 from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
@@ -1007,11 +1006,11 @@ def type_2_bolon_danshoorond(df):
     ].astype(str)
     adding_type_2_column["user_account_no"] = adding_type_2_column[
         "user_account_no"
-    ].apply(lambda x: safe_convert_int_new(x))
+    ].apply(lambda x: safe_convert_int(x))
     adding_type_2_column["transfer_account"] = (
         adding_type_2_column["transfer_account"]
         .round()
-        .apply(lambda x: safe_convert_int_new(x))
+        .apply(lambda x: safe_convert_int(x))
     )
     df = adding_type_2_column
 
