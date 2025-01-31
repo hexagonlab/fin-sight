@@ -8,25 +8,8 @@ from api.utils.statement.helper import (
     combine_rows,
     safe_convert_float,
     safe_convert_int,
+    safe_convert_datetime,
 )
-
-
-def safe_convert_datetime(df, col_name, date_format="%Y/%m/%d %H:%M"):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            val_str = str(val)
-            converted_val = pd.to_datetime(val_str, format=date_format)
-            converted_values.append(converted_val.strftime("%Y-%m-%d %H:%M:%S"))
-        except:
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
 
 
 def mbank_convert(pdf_path):

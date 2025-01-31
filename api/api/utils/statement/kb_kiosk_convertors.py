@@ -6,38 +6,14 @@ import tabula
 import pdfplumber
 import logging
 
-from api.utils.statement.helper import count_pdf_pages
+from api.utils.statement.helper import (
+    count_pdf_pages,
+    safe_convert_datetime,
+    safe_convert_float,
+    safe_convert_int,
+)
 
 logger = logging.getLogger(__name__)
-
-
-def safe_convert_datetime_new(val):
-    val_str = str(val).strip()
-    return pd.to_datetime(val_str, yearfirst=True, exact=False)
-
-
-def safe_convert_float_new(val):
-    if pd.isna(val):
-        return 0.0
-    else:
-        val_str = str(val).strip().replace(",", "")
-        try:
-            return pd.to_numeric(val_str, downcast="float")
-        except Exception:
-            logger.warning(f"cannot converted this value to float: {val_str}")
-            return 0.0
-
-
-def safe_convert_int_new(val):
-    if pd.isna(val) or val == "nan":
-        return 0
-    else:
-        val_str = str(val).strip().replace(",", "")
-        try:
-            return pd.to_numeric(val_str, downcast="integer")
-        except Exception:
-            logger.warning(f"cannot converted this value to int: {val_str}")
-            return 0
 
 
 def kb_kiosk_convert(pdf_path):
@@ -236,29 +212,27 @@ def kb_kiosk_convert(pdf_path):
     logger.info("cleaned renamed income %s", cleaned_df["income"][0])
     logger.info("cleaned renamed balance %s", cleaned_df["balance"][0])
     cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
-        lambda x: safe_convert_datetime_new(x)
+        lambda x: safe_convert_datetime(x)
     )
 
     cleaned_df["branch_no"] = cleaned_df["branch_no"].fillna(0)
     logger.info("starting to convert branch_no")
     cleaned_df["branch_no"] = cleaned_df["branch_no"].apply(
-        lambda x: safe_convert_int_new(x)
+        lambda x: safe_convert_int(x)
     )
 
     cleaned_df["transfer_account"] = cleaned_df["transfer_account"].fillna("0")
     cleaned_df["income"] = cleaned_df["income"].replace("", "0")
     cleaned_df["expense"] = cleaned_df["expense"].replace("", "0")
     logger.info("starting to convert income")
-    cleaned_df["income"] = cleaned_df["income"].apply(
-        lambda x: safe_convert_float_new(x)
-    )
+    cleaned_df["income"] = cleaned_df["income"].apply(lambda x: safe_convert_float(x))
     logger.info("starting to convert balance")
-    cleaned_df["balance"] = cleaned_df["balance"].apply(safe_convert_float_new)
+    cleaned_df["balance"] = cleaned_df["balance"].apply(safe_convert_float)
     logger.info(
         "after safe convert cleaned renamed balance %s", cleaned_df["balance"][0]
     )
     logger.info("starting to convert expense")
-    cleaned_df["expense"] = cleaned_df["expense"].apply(safe_convert_float_new)
+    cleaned_df["expense"] = cleaned_df["expense"].apply(safe_convert_float)
     logger.info(
         "after safe convert cleaned renamed expense %s", cleaned_df["expense"][0]
     )
@@ -267,7 +241,7 @@ def kb_kiosk_convert(pdf_path):
     cleaned_df["expense"] = cleaned_df["expense"].fillna(0.0)
     logger.info("starting to convert transfer account")
     cleaned_df["transfer_account"] = cleaned_df["transfer_account"].apply(
-        safe_convert_int_new
+        safe_convert_int
     )
 
     cleaned_df["txn_amount"] = cleaned_df["income"] + cleaned_df["expense"]
@@ -295,7 +269,7 @@ def kb_kiosk_convert(pdf_path):
     ]
     cleaned_df = cleaned_df[desired_columns]
     cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
-        lambda x: safe_convert_datetime_new(x)
+        lambda x: safe_convert_datetime(x)
     )
 
     def is_valid_account_number(s):
@@ -355,7 +329,7 @@ def kb_kiosk_convert(pdf_path):
     cleaned_df.drop(columns=["transfer_account_new"], inplace=True)
     logger.info("starting to convert transfer account")
     cleaned_df["transfer_account"] = cleaned_df["transfer_account"].apply(
-        lambda x: safe_convert_int_new(x)
+        lambda x: safe_convert_int(x)
     )
     cleaned_df["new_transfer_account_name"] = cleaned_df["description"].apply(
         extract_transfer_account_name
