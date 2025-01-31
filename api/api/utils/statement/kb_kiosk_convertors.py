@@ -11,49 +11,9 @@ from api.utils.statement.helper import count_pdf_pages
 logger = logging.getLogger(__name__)
 
 
-# same helper
-def safe_convert_datetime(df, col_name, date_format="%Y/%m/%d %H:%M"):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            val_str = str(val)
-            converted_val = pd.to_datetime(val_str, format=date_format)
-            converted_values.append(converted_val.strftime("%Y-%m-%d %H:%M:%S"))
-        except:
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
-
-
 def safe_convert_datetime_new(val):
     val_str = str(val).strip()
     return pd.to_datetime(val_str, yearfirst=True, exact=False)
-
-
-# same helper
-def safe_convert_float(df, col_name):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            if pd.isna(val):
-                converted_values.append(np.nan)
-            else:
-                val_str = str(val).replace(",", "")
-                converted_values.append(float(val_str))
-        except:
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
 
 
 def safe_convert_float_new(val):
@@ -139,7 +99,6 @@ def kb_kiosk_convert(pdf_path):
         return row
 
     df1 = df.apply(merge_columns, axis=1)
-    logger.info("df1: ", df1.head())
     df1[["column1_1", "column1_2"]] = df1["column1"].str.split(" ", n=1, expand=True)
     df1["column1_2"] = pd.to_datetime(
         df1["column1_2"], errors="coerce", infer_datetime_format=True

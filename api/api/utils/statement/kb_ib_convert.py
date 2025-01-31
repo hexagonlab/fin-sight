@@ -110,19 +110,13 @@ def kb_ib_convert(pdf_path):
     final_df["datetime_column"] = final_df["datetime_column"].str.replace(
         r"\b(2[4-9]|[3-9][0-9]):([6-9][0-9])\b", "00:00", regex=True
     )
-    final_df = safe_convert_datetime(
-        final_df, "datetime_column", date_format="%Y/%m/%d  %H:%M"
+    final_df["datetime_column"] = final_df["datetime_column"].apply(
+        safe_convert_datetime
     )
-    if final_df.empty:
-        return final_df
     final_df["income"] = final_df["income"].fillna(0).astype(str)
-    final_df = safe_convert_float(final_df, "income")
-    if final_df.empty:
-        return final_df
+    final_df["income"] = final_df["income"].apply(safe_convert_float)
     final_df["expense"] = final_df["expense"].fillna(0).astype(str)
-    final_df = safe_convert_float(final_df, "expense")
-    if final_df.empty:
-        return final_df
+    final_df["expense"] = final_df["expense"].apply(safe_convert_float)
     final_df["branch_no"] = final_df["branch_no"].fillna(0)
     try:
         final_df["branch_no"] = final_df["branch_no"].astype(int)
@@ -155,9 +149,7 @@ def kb_ib_convert(pdf_path):
     final_df["transfer_account_name"] = np.nan
     final_df["transfer_account_name"] = final_df["transfer_account_name"].astype(str)
     final_df["balance"] = final_df["balance"].fillna("0").astype(str)
-    final_df = safe_convert_float(final_df, "balance")
-    if final_df.empty:
-        return final_df
+    final_df["balance"] = final_df["balance"].apply(safe_convert_float)
     desired_columns = [
         "datetime_column",
         "branch_no",
@@ -169,11 +161,9 @@ def kb_ib_convert(pdf_path):
         "type_1",
     ]
     final_df = final_df[desired_columns]
-    final_df = safe_convert_datetime(
-        final_df, "datetime_column", date_format="%Y-%m-%d %H:%M:%S"
+    final_df["datetime_column"] = final_df["datetime_column"].apply(
+        safe_convert_datetime
     )
-    if final_df.empty:
-        return final_df
 
     final_df["transfer_account"], final_df["description"] = zip(
         *final_df.apply(

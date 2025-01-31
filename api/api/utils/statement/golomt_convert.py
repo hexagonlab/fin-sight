@@ -186,10 +186,10 @@ def golomt_convert_1(pdf_path):
     )
     replace_dict = {"ОРЛОГО": "Income", "ЗАРЛАГА": "Expense"}
     cleaned_df["type_1"] = cleaned_df["type_1"].replace(replace_dict)
-    cleaned_df = safe_convert_datetime(
-        cleaned_df, "datetime_column", date_format="%Y-%m-%d"
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
+        safe_convert_datetime
     )
-    cleaned_df = safe_convert_float(cleaned_df, "txn_amount")
+    cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(safe_convert_float)
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan
@@ -532,10 +532,10 @@ def golomt_convert_2(pdf_path):
     )
     replace_dict = {"ОРЛОГО": "Income", "ЗАРЛАГА": "Expense"}
     cleaned_df["type_1"] = cleaned_df["type_1"].replace(replace_dict)
-    cleaned_df = safe_convert_datetime(
-        cleaned_df, "datetime_column", date_format="%Y-%m-%d"
+    cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
+        safe_convert_datetime
     )
-    cleaned_df = safe_convert_float(cleaned_df, "txn_amount")
+    cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(safe_convert_float)
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan

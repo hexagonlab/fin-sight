@@ -1113,8 +1113,8 @@ def run_convertors(pdf_file_paths):
     # Merge results into one big dataframe
     negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
     logger.info(f"merged {negtgesen_olon_huulga.size}")
-    logger.info("merged cols", negtgesen_olon_huulga.columns)
-    logger.info("merged ", negtgesen_olon_huulga.head())
+    logger.info("merged cols %s", negtgesen_olon_huulga.columns)
+    # logger.info("merged %s", negtgesen_olon_huulga.head())
 
     result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
     result["balance"] = result["balance"].round(2)

@@ -27,46 +27,33 @@ def extract_transfer_account_name(description):
     return None
 
 
-def safe_convert_float(df, col_name):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            if pd.isna(val):
-                converted_values.append(np.nan)
-            else:
-                val_str = str(val).replace(",", "")
-                converted_values.append(float(val_str))
-        except Exception as e:
-            logger.warning("ex", e)
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
+def safe_convert_datetime(val):
+    val_str = str(val).strip()
+    return pd.to_datetime(val_str, yearfirst=True, exact=False)
 
 
-# new helper
-def safe_convert_int(df, col_name):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
+def safe_convert_float(val):
+    if pd.isna(val):
+        return 0.0
+    else:
+        val_str = str(val).strip().replace(",", "")
         try:
-            if pd.isna(val):
-                converted_values.append(0)
-            else:
-                converted_values.append(int(val))
-        except Exception as e:
-            logger.warning("ex", e)
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
+            return pd.to_numeric(val_str, downcast="float")
+        except Exception:
+            logger.warning(f"cannot converted this value to float: {val_str}")
+            return 0.0
+
+
+def safe_convert_int(val):
+    if pd.isna(val) or val == "nan":
+        return None
+    else:
+        val_str = str(val).strip().replace(",", "")
+        try:
+            return pd.to_numeric(val_str, downcast="integer")
+        except Exception:
+            logger.warning(f"cannot converted this value to int: {val_str}")
+            return 0
 
 
 def is_date(value):
@@ -91,24 +78,6 @@ def safe_convert_int2(x):
     except Exception as e:
         logger.warning("parse error: ", e)
         return None
-
-
-def safe_convert_datetime(df, col_name, date_format="%Y-%m-%d"):
-    rows_to_drop = []
-    converted_values = []
-    for idx, val in df[col_name].items():
-        try:
-            converted_val = pd.to_datetime(val, format=date_format)
-            converted_values.append(converted_val.strftime("%Y-%m-%d %H:%M:%S"))
-        except Exception as e:
-            logger.warning("ex", e)
-            rows_to_drop.append(idx)
-            converted_values.append(None)
-    df[col_name] = converted_values
-    if rows_to_drop:
-        df.drop(rows_to_drop, inplace=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
 
 
 def combine_rows(df, col_name):

@@ -71,27 +71,16 @@ def mbank_convert(pdf_path):
     df.drop(["datetime_column_date"], axis=1, inplace=True)
 
     df = df.replace("\n", " ", regex=True)
-
-    df = safe_convert_datetime(df, "datetime_column", "%Y-%m-%d %H:%M:%S")
+    df["datetime_column"] = df["datetime_column"].apply(safe_convert_datetime)
     # Attempting a broader format here, but if your PDF always uses '%Y/%m/%d %H:%M', update accordingly
 
-    if df.empty:
-        return df
-
-    df["balance"] = df["balance"].apply(lambda x: str(x).replace(",", ""))
-    df = safe_convert_float(df, "balance")
-    if df.empty:
-        return df
+    df["balance"] = df["balance"].apply(safe_convert_float)
 
     df["income"] = df["income"].replace("-", "0")
-    df = safe_convert_float(df, "income")
-    if df.empty:
-        return df
+    df["income"] = df["income"].apply(safe_convert_float)
 
     df["expense"] = df["expense"].replace("-", "0")
-    df = safe_convert_float(df, "expense")
-    if df.empty:
-        return df
+    df["expense"] = df["expense"].apply(safe_convert_float)
 
     df["type_1"] = np.where(
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
@@ -113,16 +102,12 @@ def mbank_convert(pdf_path):
     ]
     df = df.reindex(columns=desired_columns)
 
-    df = safe_convert_float(df, "txn_amount")
-    if df.empty:
-        return df
+    df["txn_amount"] = df["txn_amount"].apply(safe_convert_float)
 
     df["transfer_account"] = (
         df["transfer_account"].replace(["", " "], pd.NA).fillna("0")
     )
-    df = safe_convert_int(df, "transfer_account")
-    if df.empty:
-        return df
+    df["transfer_account"] = df["transfer_account"].apply(safe_convert_int)
 
     df["transfer_account_name"] = df["transfer_account_name"].astype(str).str.upper()
 
