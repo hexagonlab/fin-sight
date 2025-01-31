@@ -30,7 +30,7 @@ def safe_convert_float_new(val):
 
 def safe_convert_int_new(val):
     if pd.isna(val) or val == "nan":
-        return None
+        return 0
     else:
         val_str = str(val).strip().replace(",", "")
         try:
