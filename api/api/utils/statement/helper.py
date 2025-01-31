@@ -1,3 +1,4 @@
+from datetime import datetime
 import PyPDF2
 import logging
 import pandas as pd
@@ -29,7 +30,11 @@ def extract_transfer_account_name(description):
 
 def safe_convert_datetime(val):
     val_str = str(val).strip()
-    return pd.to_datetime(val_str, yearfirst=True, exact=False)
+    try:
+        return pd.to_datetime(val_str, yearfirst=True, exact=False)
+    except:
+        logger.warning("value was ${val_str}")
+        return datetime.now()
 
 
 def safe_convert_float(val):
