@@ -190,6 +190,7 @@ def golomt_convert_1(pdf_path):
         safe_convert_datetime
     )
     cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(safe_convert_float)
+    cleaned_df["txn_amount"] = np.where(cleaned_df["txn_amount"] == 0, "Unknown")
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan
@@ -536,6 +537,7 @@ def golomt_convert_2(pdf_path):
         safe_convert_datetime
     )
     cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(safe_convert_float)
+    cleaned_df["type_1"] = np.where(cleaned_df["txn_amount"] == 0, "Error")
     cleaned_df["balance"] = np.nan
     cleaned_df["transfer_account"] = np.nan
     cleaned_df["transfer_account_name"] = np.nan

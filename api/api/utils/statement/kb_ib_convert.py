@@ -142,6 +142,9 @@ def kb_ib_convert(pdf_path):
     final_df["txn_amount"] = final_df["txn_amount"].apply(
         lambda x: x if x > 0 else x * -1
     )
+    final_df["type_1"] = np.where(
+        final_df["txn_amount"] == 0, "Error", final_df["type_1"]
+    )
     columns_to_drop = ["column3", "income", "expense"]
     for col in columns_to_drop:
         if col in final_df.columns:

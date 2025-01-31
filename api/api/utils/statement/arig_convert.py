@@ -92,6 +92,7 @@ def arig_convert(pdf_path):
 
     df["type_1"] = np.where(df["income"] == 0, "Expense", "Income")
     df["txn_amount"] = df["income"] + df["expense"]
+    df["type_1"] = np.where(df["txn_amount"] == 0, "Error", df["type_1"])
 
     for col in ["branch_no", "transfer_account", "transfer_account_name"]:
         if col not in df.columns:

@@ -76,9 +76,7 @@ def kb_kiosk_convert(pdf_path):
 
     df1 = df.apply(merge_columns, axis=1)
     df1[["column1_1", "column1_2"]] = df1["column1"].str.split(" ", n=1, expand=True)
-    df1["column1_2"] = pd.to_datetime(
-        df1["column1_2"], errors="coerce", infer_datetime_format=True
-    )
+    df1["column1_2"] = df1["column1_2"].apply(safe_convert_datetime)
     df1["column1_2"] = df1["column1_2"].dt.date
     df1["column6"] = df1["column6"].fillna("")
     df1["column5"] = df1["column5"].fillna("")
@@ -208,9 +206,9 @@ def kb_kiosk_convert(pdf_path):
             "column4": "transfer_account",
         }
     )
-    logger.info("cleaned renamed expense %s", cleaned_df["expense"][0])
-    logger.info("cleaned renamed income %s", cleaned_df["income"][0])
-    logger.info("cleaned renamed balance %s", cleaned_df["balance"][0])
+    logger.debug("cleaned renamed expense %s", cleaned_df["expense"])
+    logger.debug("cleaned renamed income %s", cleaned_df["income"])
+    logger.debug("cleaned renamed balance %s", cleaned_df["balance"])
     cleaned_df["datetime_column"] = cleaned_df["datetime_column"].apply(
         lambda x: safe_convert_datetime(x)
     )
@@ -228,15 +226,19 @@ def kb_kiosk_convert(pdf_path):
     cleaned_df["income"] = cleaned_df["income"].apply(lambda x: safe_convert_float(x))
     logger.info("starting to convert balance")
     cleaned_df["balance"] = cleaned_df["balance"].apply(safe_convert_float)
-    logger.info(
-        "after safe convert cleaned renamed balance %s", cleaned_df["balance"][0]
-    )
+    if cleaned_df.size > 0:
+        logger.debug(
+            "after safe convert cleaned renamed balance %s", cleaned_df["balance"]
+        )
     logger.info("starting to convert expense")
     cleaned_df["expense"] = cleaned_df["expense"].apply(safe_convert_float)
-    logger.info(
-        "after safe convert cleaned renamed expense %s", cleaned_df["expense"][0]
-    )
-    logger.info("after safe convert cleaned renamed income %s", cleaned_df["income"][0])
+    if cleaned_df.size > 0:
+        logger.debug(
+            "after safe convert cleaned renamed expense %s", cleaned_df["expense"]
+        )
+        logger.debug(
+            "after safe convert cleaned renamed income %s", cleaned_df["income"]
+        )
     cleaned_df["income"] = cleaned_df["income"].fillna(0.0)
     cleaned_df["expense"] = cleaned_df["expense"].fillna(0.0)
     logger.info("starting to convert transfer account")
@@ -248,6 +250,9 @@ def kb_kiosk_convert(pdf_path):
     cleaned_df["type_1"] = np.where(cleaned_df["txn_amount"] <= 0, "Expense", "Income")
     cleaned_df["txn_amount"] = cleaned_df["txn_amount"].apply(
         lambda x: x if x > 0 else x * -1
+    )
+    cleaned_df["type_1"] = np.where(
+        cleaned_df["txn_amount"] == 0, "Error", cleaned_df["type_1"]
     )
     columns_to_drop = ["column11", "income", "expense"]
     for col in columns_to_drop:

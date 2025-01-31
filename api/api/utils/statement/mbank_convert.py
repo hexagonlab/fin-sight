@@ -69,6 +69,7 @@ def mbank_convert(pdf_path):
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
     )
     df["txn_amount"] = df["income"] + df["expense"]
+    df["type_1"] = np.where(df["txn_amount"] == 0, "Error", df["type_1"])
 
     df["branch_no"] = np.where(
         df["journal_no"].notna(), df["journal_no"].astype(str).str.split().str[1], ""
