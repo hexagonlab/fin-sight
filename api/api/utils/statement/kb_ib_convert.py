@@ -24,6 +24,8 @@ def is_valid_account_number(s):
 
 
 def update_transfer_account_and_description(description, transfer_account):
+    if not description:
+        return transfer_account, ""
     words = description.split()
     if len(words) > 0:
         last_word = words[-1]
