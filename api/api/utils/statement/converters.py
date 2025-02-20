@@ -12,6 +12,7 @@ from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
 from api.utils.statement.helper import count_pdf_pages, safe_convert_int
 from api.utils.statement.kb_ib_convert import kb_ib_convert
+from api.utils.statement.kb_ib_convert import kb_ib_convert_new
 from api.utils.statement.kb_kiosk_convertors import (
     kb_kiosk_convert,
     kb_kiosk_convert_new,
@@ -20,7 +21,7 @@ from api.utils.statement.sbm_process_pdf import sbm_process_pdf
 from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 from api.utils.statement.xac_process_pdf import xac_process_pdf
 from api.utils.statement.capitron_convert import capitron_convert
-
+from api.utils.statement.kb_ib_convert import kbib_process_pdf
 logger = logging.getLogger(__name__)
 
 # Bank classification
@@ -945,7 +946,7 @@ def categorize_and_convert(pdf_file_paths):
         label = categorize_bankpdf([pdf_file_path])[0].get("bank")
         logger.info(f"label is {label}")
         if label == "kb_ib":
-            result = kb_ib_convert(pdf_file_path)
+            result = kbib_process_pdf(pdf_file_path)
         elif label == "kb_kiosk":
             result = kb_kiosk_convert(pdf_file_path)
         elif label == "kb_kiosk2":
