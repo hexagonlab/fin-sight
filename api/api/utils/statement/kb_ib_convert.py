@@ -589,3 +589,19 @@ def kb_ib_convert_new(pdf_path):
     df["user_account_no"] = df["user_account_no"].astype("int64")
     dfs = df
     return dfs
+
+
+def kbib_process_pdf(pdf):
+    try:
+        result = kb_ib_convert(pdf)
+    except Exception as e:
+        logger.error(f"Error encountered while processing with sb_convert: {e}")
+        logger.error("Trying with kb_ib_convert...")
+        try:
+            result = kb_ib_convert_new(pdf)
+        except Exception as e:
+            logger.error(
+                f"Error encountered while processing with kb_ib_convert_new: {e}"
+            )
+            result = None
+    return result
