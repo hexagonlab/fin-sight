@@ -7,6 +7,7 @@ from pandasql import sqldf
 import fitz
 import pdfplumber
 import logging
+from dateutil import parser
 
 from api.utils.statement.arig_convert import arig_convert
 from api.utils.statement.golomt_convert import golomt_convert
