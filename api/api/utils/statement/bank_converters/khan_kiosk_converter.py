@@ -70,7 +70,7 @@ class KhanKioskConverter(BaseStatementConverter):
         ]
         matching_words = [keyword for keyword in new_format_keywords if keyword in text]
 
-        logger.info("matching words %s %s", matching_words)
+        logger.info("matching words %s", matching_words)
         if all(keyword in text for keyword in new_format_keywords):
             return "new"
         return "old"
