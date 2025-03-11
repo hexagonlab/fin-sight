@@ -281,6 +281,7 @@ def validate_statement(_request: Request, file: UploadFile):
             shutil.copyfileobj(file.file, buffer)
 
         res = validate_pdf(file_path)
+
         os.remove(file_path)
 
         return JSONResponse(status_code=200, content=res.model_dump(mode="json"))

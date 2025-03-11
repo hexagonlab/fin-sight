@@ -28,9 +28,10 @@ export default async function ProtectedPage({ params: { id } }: { params: { id: 
 
   const statement = (statError == null) ? statementData.statement as Statement : undefined;
   const txns = statement ? statement.transactions as Transaction[] : undefined;
+  console.log(labelSummaryData)
   const expenses = (error == null) ? labelSummaryData.expenses as Expense[] : [];
   const incomes = (error == null) ? labelSummaryData.incomes as Income[] : [];
-  const txnDateRange = tranError == null ? txnDateRangeData.transaction_date_range as TxnDateRange : {
+  const txnDateRange = tranError == null && txnDateRangeData?.transaction_date_range != null ? txnDateRangeData.transaction_date_range as TxnDateRange : {
     min_txn_date: 'NA',
     max_txn_date: 'NA'
   };

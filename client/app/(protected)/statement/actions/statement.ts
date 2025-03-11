@@ -6,7 +6,7 @@ import { cookies } from "next/headers"
 import { z } from 'zod'
 
 export const analyzeStatement = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const bank = formData.get('bank')
 
@@ -61,7 +61,7 @@ const fetchData = async (url: string, authToken: string | undefined) => {
 
 // New slug-specific functions
 export const getStatementStatement = async (id: number) => {
-    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/statement`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -76,7 +76,7 @@ export const getStatementStatement = async (id: number) => {
 };
 
 export const getStatementLabelSummary = async (id: number) => {
-    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/label_summary`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -97,17 +97,17 @@ export const getStatementLabelSummary = async (id: number) => {
 };
 
 export const getStatementTransactionDateRange = async (id: number) => {
-    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/transaction_date_range`;
     const { data, error } = await fetchData(url, authToken);
 
     if (error) return { data, error };
-
+    console.log('daterange ', data)
     try {
         return {
-            data: z.object({
-                transaction_date_range: TxnDateRangeSchema.optional(),
-            }).parse(data),
+            data: data != null ? z.object({
+                transaction_date_range: TxnDateRangeSchema.nullable(),
+            }).parse(data) : null,
             error: null
         };
     } catch (parseError) {
@@ -117,7 +117,7 @@ export const getStatementTransactionDateRange = async (id: number) => {
 };
 
 export const getStatementBankAccounts = async (id: number) => {
-    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/bank_accounts`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -137,7 +137,7 @@ export const getStatementBankAccounts = async (id: number) => {
 };
 
 export const getStatementFrequency = async (id: number) => {
-    const authToken = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const url = `${process.env.API_BASE_URL}/statement/${id}/frequency`;
     const { data, error } = await fetchData(url, authToken);
 
@@ -158,7 +158,7 @@ export const getStatementFrequency = async (id: number) => {
 };
 
 export const getStatements = async () => {
-    const authCookie = await cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
@@ -183,7 +183,7 @@ export const getStatements = async () => {
 }
 
 export const validateFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/validate`, {
         headers: {
@@ -216,7 +216,7 @@ export const generateReport = async (body: {
     businessType: string,
     file_paths: string[]
 }) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/report`, {
         headers: {
@@ -247,7 +247,7 @@ export const generateReport = async (body: {
 
 export const deleteStatement = async (id: number) => {
 
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}`, {
         headers: {
             'Authorization': `Bearer ${authCookie}`
@@ -274,7 +274,7 @@ export const deleteStatement = async (id: number) => {
 }
 
 export const uploadFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/upload`, {
         headers: {

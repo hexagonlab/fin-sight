@@ -40,6 +40,15 @@ A brief description of your project.
 
 3. Open your browser and navigate to `http://localhost:8000` to access the API.
 
+## Testing convertors
+
+test.py дотор Файлаа file_path parameter дээр зааж өгөөд ажиллуулна. 
+
+```bash
+cd api
+python test.py
+```
+
 ## API Documentation
 
 The API documentation can be found at `http://localhost:8000/docs`.

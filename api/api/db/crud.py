@@ -37,9 +37,7 @@ def create_transactions(
     db: Session, transactions: list[schemas.TransactionCreate], statement_id: int
 ):
     for transaction in transactions:
-        db_transaction = models.Transaction(
-            statement_id=statement_id, **transaction.model_dump()
-        )
+        db_transaction = models.Transaction(**transaction.model_dump())
         db.add(db_transaction)
     db.commit()
     db.refresh(db_transaction)

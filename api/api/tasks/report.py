@@ -1,3 +1,4 @@
+import datetime
 import json
 import math
 import os
@@ -7,13 +8,17 @@ import logging
 
 import numpy as np
 import requests
+from sqlalchemy import Null
 from sqlalchemy.orm import Session
+import pandas as pd
 
 from api.db.crud import create_statement, create_transactions, update_statement_status
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
-from api.utils.statement.converters import run_convertors
+from api.utils.statement.converters import run_convertors, type_2_bolon_danshoorond
 from api.utils.statement.validations import validate_pdf_from_disk
+from api.utils.statement.identifier import PDFStatementIdentifier
+from api.utils.statement.factory import StatementConverterFactory
 
 
 logger = logging.getLogger(__name__)
@@ -59,11 +64,31 @@ def process_report(
     logger.info("Processing report...")
 
     try:
-        # load files from disk
-        pdf_files = [open(f, "rb") for f in file_paths]
+        identifier = PDFStatementIdentifier()
+        dfs = []
 
-        df = run_convertors(pdf_files)
-        # replace df columns with the correct column names
+        for file_path in file_paths:
+            try:
+                bank_type = identifier.identify(file_path)
+                if bank_type == "unknown":
+                    raise ValueError(
+                        f"Could not identify bank type for file: {file_path}"
+                    )
+
+                logger.info(f"Identified bank type: {bank_type} for file: {file_path}")
+                converter = StatementConverterFactory.get_converter(bank_type)
+                df = converter.convert(file_path)
+                dfs.append(df)
+
+            except Exception as e:
+                logger.error(f"Error processing file {file_path}: {str(e)}")
+                raise
+
+        combined_df = pd.concat(dfs, ignore_index=True)
+        df = type_2_bolon_danshoorond(combined_df)
+        # logger.info("df %s", df.iloc[[0]])
+
+        # Standardize column names
         df = df.rename(
             columns={
                 "datetime_column": "txn_date",
@@ -80,16 +105,24 @@ def process_report(
                 "user_account_no": "user_account_no",
                 "last_name": "last_name",
                 "first_name": "first_name",
+                "datetime_error": "date_error",
+                "numeric_error": "amount_error",
+                "income_orig": "income_orig",
+                "expense_orig": "expense_orig",
             }
         )
 
+        # Add statement ID and convert types
         df = df.assign(statement_id=statement_id)
-        df["transfer_acc_no"] = df["transfer_acc_no"].astype(str)
+        df["transfer_acc_no"] = df["transfer_acc_no"].fillna(value=0).astype(str)
         df["branch_no"] = df["branch_no"].astype(str)
         df["user_account_no"] = df["user_account_no"].astype(str)
+        df["income_orig"] = df["income_orig"].astype(str)
+        df["expense_orig"] = df["expense_orig"].astype(str)
+        df["txn_date"] = df["txn_date"].fillna(datetime.datetime.now())
 
+        # Split into chunks and save to database
         list_df = np.array_split(df, math.ceil(len(df) / 1000))
-
         counter = 0
         for d in list_df:
             transaction_data = [
@@ -97,21 +130,21 @@ def process_report(
             ]
             create_transactions(db, transaction_data, statement_id)
             logger.info(
-                f"Succesfully inserted transactions: rows from {counter} to {counter + len(d)} transactions"
+                f"Successfully inserted transactions: rows from {counter} to {counter + len(d)}"
             )
             counter += len(d)
 
+        # Update statement status
         update_statement_status(db, statement_id, "PROCESSED")
-        logger.info(f"Succesfully updated statement. ID: {statement_id}")
-
+        logger.info(f"Successfully updated statement. ID: {statement_id}")
         logger.info(f"Report processed: {name} - {business_type}")
 
-        # remove files from disk
+        # Clean up files
         for f_path in file_paths:
             logger.info(f"Removing file: {f_path}")
             os.remove(f_path)
 
-        # call webhook via POST request to notify the user
+        # Send notification
         if returnurl:
             notify(
                 returnurl,
@@ -124,10 +157,10 @@ def process_report(
             logger.error("No returnurl provided. Skipping notification.")
 
     except Exception as e:
-        logger.error(str(e), e)
+        logger.exception("Error processing report: %s", e)
         update_statement_status(db, statement_id, "FAILED")
         logger.error(f"Failed to process report: ID - {statement_id}")
-        # call webhook via POST request to notify the user
+
         if returnurl:
             notify(
                 returnurl,
@@ -138,6 +171,7 @@ def process_report(
             )
         else:
             logger.error("No returnurl provided. Skipping notification.")
+
     return
 
 

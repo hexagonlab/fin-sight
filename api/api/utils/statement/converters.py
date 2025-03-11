@@ -1088,8 +1088,12 @@ def type_2_bolon_danshoorond(df):
     FROM expense"""
     expense_delgerengui = sqldf(expense_delgerengui_query)
 
+    error_list = sqldf("""
+     SELECT * FROM df
+        WHERE type_1 = 'Error' """)
+
     rule_finalised_dataframe = pd.concat(
-        [expense_delgerengui, income_delgerengui], ignore_index=True
+        [expense_delgerengui, income_delgerengui, error_list], ignore_index=True
     )
     busad_orlogo = rule_finalised_dataframe[
         rule_finalised_dataframe["type_2"] == "Бусад орлого"

@@ -5,7 +5,7 @@ import { BusinessTypeSchema } from "../validations";
 import { cookies } from "next/headers";
 
 export const getBusinessTypes = async () => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/business-types`, {
         headers: {

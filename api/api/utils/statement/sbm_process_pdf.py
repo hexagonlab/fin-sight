@@ -6,9 +6,96 @@ from PyPDF2 import PdfReader, PdfWriter, Transformation
 from PyPDF2._page import PageObject
 import re
 import logging
+from api.utils.statement.helper import combine_rows  # Add this import at the top with other imports
 
 logger = logging.getLogger(__name__)
 
+def convert_or_calculate_expense(row, previous_balance):
+    try:
+        expense = float(str(row["expense"]).replace(",", ""))
+        return expense
+    except ValueError:
+        if previous_balance is not None:
+            return previous_balance - row["balance"]
+        else:
+            return None
+
+def crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2):
+    page.mediabox.lower_left = (float(crop_x1), float(crop_y1))
+    page.mediabox.upper_right = (float(crop_x2), float(crop_y2))
+    page.cropbox.lower_left = (float(crop_x1), float(crop_y1))
+    page.cropbox.upper_right = (float(crop_x2), float(crop_y2))
+    page.artbox = page.mediabox
+    page.trimbox = page.mediabox
+    return page
+
+def combine_pdf_pages_to_one_long_page(
+    input_pdf_path,
+    output_pdf_path,
+    crop_above_page1,
+    crop_below_page1,
+    crop_above_rest,
+    crop_below_rest,
+):
+    reader = PdfReader(input_pdf_path)
+    writer = PdfWriter()
+    num_pages = len(reader.pages)
+    first_page = reader.pages[0]
+    page_width = float(first_page.mediabox.upper_right[0])
+    page_height = float(first_page.mediabox.upper_right[1])
+    total_height = 0
+    for i in range(num_pages):
+        page = reader.pages[i]
+        if i == 0:
+            crop_y1 = crop_below_page1
+            crop_y2 = page_height - crop_above_page1
+        else:
+            crop_y1 = crop_below_rest
+            crop_y2 = page_height - crop_above_rest
+        cropped_height = crop_y2 - crop_y1
+        total_height += cropped_height
+    combined_page = PageObject.create_blank_page(
+        width=page_width, height=total_height
+    )
+    y_offset = total_height
+    for i in range(num_pages):
+        page = reader.pages[i]
+        if i == 0:
+            crop_x1, crop_y1 = 0, crop_below_page1
+            crop_x2, crop_y2 = page_width, page_height - crop_above_page1
+        else:
+            crop_x1, crop_y1 = 0, crop_below_rest
+            crop_x2, crop_y2 = page_width, page_height - crop_above_rest
+        cropped_page = crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2)
+        cropped_height = float(cropped_page.mediabox.upper_right[1]) - float(
+            cropped_page.mediabox.lower_left[1]
+        )
+        y_offset -= cropped_height
+        translation = Transformation().translate(tx=0, ty=y_offset)
+        temp_page = PageObject.create_blank_page(
+            width=page_width, height=total_height
+        )
+        temp_page.merge_page(cropped_page)
+        temp_page.add_transformation(translation)
+        combined_page.merge_page(temp_page)
+    writer.add_page(combined_page)
+    with open(output_pdf_path, "wb") as f:
+        writer.write(f)
+
+def compute_transfer_account_1(row):
+    if (
+        row["transfer_account_bank"] == "ХААН БАНК"
+        or row["transfer_account_bank"] == "ГОЛОМТ БАНК"
+    ):
+        return row["transfer_account"][-10:]
+    elif row["transfer_account_bank"] == "ХУДАЛДАА ХӨГЖЛИЙН БАНК":
+        return row["transfer_account"][-9:]
+    elif row["transfer_account_bank"] == "ТӨРИЙН САН":
+        return row["transfer_account"][-12:]
+    elif str(row["transfer_account"]).startswith("MN"):
+        return row["transfer_account"][-12:]
+    else:
+        return "0"
 
 def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     crop_above_page1 = 0
@@ -18,67 +105,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     left_margin = 19
     right_margin = 10
 
-    def crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2):
-        page.mediabox.lower_left = (float(crop_x1), float(crop_y1))
-        page.mediabox.upper_right = (float(crop_x2), float(crop_y2))
-        page.cropbox.lower_left = (float(crop_x1), float(crop_y1))
-        page.cropbox.upper_right = (float(crop_x2), float(crop_y2))
-        page.artbox = page.mediabox
-        page.trimbox = page.mediabox
-        return page
-
-    def combine_pdf_pages_to_one_long_page(
-        input_pdf_path,
-        output_pdf_path,
-        crop_above_page1,
-        crop_below_page1,
-        crop_above_rest,
-        crop_below_rest,
-    ):
-        reader = PdfReader(input_pdf_path)
-        writer = PdfWriter()
-        num_pages = len(reader.pages)
-        first_page = reader.pages[0]
-        page_width = float(first_page.mediabox.upper_right[0])
-        page_height = float(first_page.mediabox.upper_right[1])
-        total_height = 0
-        for i in range(num_pages):
-            page = reader.pages[i]
-            if i == 0:
-                crop_y1 = crop_below_page1
-                crop_y2 = page_height - crop_above_page1
-            else:
-                crop_y1 = crop_below_rest
-                crop_y2 = page_height - crop_above_rest
-            cropped_height = crop_y2 - crop_y1
-            total_height += cropped_height
-        combined_page = PageObject.create_blank_page(
-            width=page_width, height=total_height
-        )
-        y_offset = total_height
-        for i in range(num_pages):
-            page = reader.pages[i]
-            if i == 0:
-                crop_x1, crop_y1 = 0, crop_below_page1
-                crop_x2, crop_y2 = page_width, page_height - crop_above_page1
-            else:
-                crop_x1, crop_y1 = 0, crop_below_rest
-                crop_x2, crop_y2 = page_width, page_height - crop_above_rest
-            cropped_page = crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2)
-            cropped_height = float(cropped_page.mediabox.upper_right[1]) - float(
-                cropped_page.mediabox.lower_left[1]
-            )
-            y_offset -= cropped_height
-            translation = Transformation().translate(tx=0, ty=y_offset)
-            temp_page = PageObject.create_blank_page(
-                width=page_width, height=total_height
-            )
-            temp_page.merge_page(cropped_page)
-            temp_page.add_transformation(translation)
-            combined_page.merge_page(temp_page)
-        writer.add_page(combined_page)
-        with open(output_pdf_path, "wb") as f:
-            writer.write(f)
 
     combine_pdf_pages_to_one_long_page(
         input_pdf_path,
@@ -124,30 +150,8 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     )
     df = df.drop(df.index[-1])
 
-    def combine_rows(df):
-        result = []
-        temp_row = None
-        for index, row in df.iterrows():
-            if (
-                pd.notna(row["datetime_column_date"])
-                and str(row["datetime_column_date"]).strip() != ""
-            ):
-                if temp_row is not None:
-                    result.append(temp_row)
-                temp_row = row.copy()
-            else:
-                if not row.apply(lambda x: pd.isna(x) or str(x).strip() == "").all():
-                    for col in df.columns:
-                        if pd.notna(row[col]) and str(row[col]).strip() != "":
-                            if pd.notna(temp_row[col]):
-                                temp_row[col] += " " + row[col]
-                            else:
-                                temp_row[col] = row[col]
-        if temp_row is not None:
-            result.append(temp_row)
-        return pd.DataFrame(result)
+    df = combine_rows(df, 'datetime_column_date')
 
-    df = combine_rows(df)
     # df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
     df["datetime_column"] = pd.to_datetime(
         df["datetime_column_date"] + " " + df["datetime_column_time"],
@@ -171,16 +175,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["income"].apply(lambda x: str(x).replace(",", "")).astype("float32")
     )
 
-    def convert_or_calculate_expense(row, previous_balance):
-        try:
-            expense = float(str(row["expense"]).replace(",", ""))
-            return expense
-        except ValueError:
-            if previous_balance is not None:
-                return previous_balance - row["balance"]
-            else:
-                return None
-
     df["expense"] = df.apply(
         lambda row: convert_or_calculate_expense(row, df["balance"].shift(1)[row.name]),
         axis=1,
@@ -190,21 +184,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
     )
     df["txn_amount"] = df["income"] + df["expense"]
-
-    def compute_transfer_account_1(row):
-        if (
-            row["transfer_account_bank"] == "ХААН БАНК"
-            or row["transfer_account_bank"] == "ГОЛОМТ БАНК"
-        ):
-            return row["transfer_account"][-10:]
-        elif row["transfer_account_bank"] == "ХУДАЛДАА ХӨГЖЛИЙН БАНК":
-            return row["transfer_account"][-9:]
-        elif row["transfer_account_bank"] == "ТӨРИЙН САН":
-            return row["transfer_account"][-12:]
-        elif str(row["transfer_account"]).startswith("MN"):
-            return row["transfer_account"][-12:]
-        else:
-            return "0"
 
     df["transfer_account"] = df["transfer_account"].str.replace(" ", "")
     df["transfer_account_1"] = df.apply(compute_transfer_account_1, axis=1)
