@@ -1,7 +1,6 @@
 from .interfaces import StatementIdentifier
 import fitz
 import logging
-from typing import Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +28,12 @@ class PDFStatementIdentifier(StatementIdentifier):
                 "Валютын төрөл",
                 "Салбар",
                 "www.khanbank.com",
+            ],
+            "khan_kiosk2": [
+                "Харилцагчийн нэр:",
+                "Интервал:",
+                "Дансны дугаар:",
+                "IBAN no:",
             ],
             "tdb": [
                 "Харилцагч",
@@ -119,6 +124,7 @@ class PDFStatementIdentifier(StatementIdentifier):
             "xac_ib_org",  # Most specific XAC format (organization IB)
             "xac_ib",  # More specific than regular (personal IB)
             "khan_kiosk",  # More specific than regular Khan
+            "khan_kiosk2",
             "khan",  # Regular Khan format
             "xac",  # Regular XAC format
             "golomt",

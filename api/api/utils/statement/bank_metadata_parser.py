@@ -10,6 +10,7 @@ class BankPdfParser:
     def __init__(self):
         self.bank_parsers = {
             "khan_kiosk": self._parse_kb_kiosk,
+            "khan_kiosk2": self._parse_kb_kiosk2,
             "khan": self._parse_kb_ib,
             "xac_ib": self._parse_xac1,
             "xac_ib_org": self._parse_xac2,
@@ -20,7 +21,6 @@ class BankPdfParser:
             "capitron": self._parse_capitron,
             "capitron2": self._parse_capitron,
             "mbank": self._parse_mbank,
-            # "kb_kiosk2": self._parse_kb_kiosk2,
         }
 
     def categorize_bankpdf(self, pdf_file_paths):

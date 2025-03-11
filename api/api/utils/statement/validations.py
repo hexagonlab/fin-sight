@@ -64,7 +64,8 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
     # load files from disk
     pdf_files = [open(f, "rb") for f in [file_path]]
 
-    categories = categorize_bankpdf(pdf_files)
+    parser = BankPdfParser()
+    categories = parser.categorize_bankpdf(pdf_files)
 
     file_name = (
         file_path.split("/")[-1].split("--")[0]
