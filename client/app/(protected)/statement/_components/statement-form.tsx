@@ -21,6 +21,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { validateFile } from "../actions/statement"
 import { FType } from "@/lib/types"
+import { Select, SelectItem, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 interface StatementFormProps {
     setFiles: (files: FType[]) => void,
@@ -33,7 +34,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
     const form = useForm({
         resolver: zodResolver(statementFormSchema),
         defaultValues: {
-            bank: 'tdb',
+            bank: undefined,
             file: undefined
         }
     })
@@ -58,7 +59,24 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                     setFiles([...files, tmp])
                     toast.success('Файл нэмэгдлээ')
                 } else {
-                    toast.error(data.message)
+                    if (values.bank) {
+                        console.log(values.bank)
+                        const tmp: FType = {
+                            fileObject: values.file[0],
+                            data: {
+                                bank: values.bank,
+                                start_date: '',
+                                end_date: '',
+                                filename: true,
+                                username: 'unknown'
+                            }
+                        }
+                        form.reset()
+                        setFiles([...files, tmp])
+                        toast.success('Файл нэмэгдлээ')
+                    } else {
+                        toast.error("Банк таниагүй тул банкны төрлөө сонгоно уу")
+                    }
                 }
             }
         }).catch(err => {
@@ -67,9 +85,6 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
         }).finally(() => {
             setLoading(false)
         })
-
-
-
     }
 
     return (
@@ -90,9 +105,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                     <FormLabel className="font-neue">Файл хуулах</FormLabel>
                                     <FormControl>
                                         <Input placeholder="pdf" type="file" {...fileRef} onChange={(event) => {
-
                                             field.onChange(event.target?.files ?? undefined);
-
                                         }} accept="application/pdf" />
                                     </FormControl>
                                     <FormMessage />
@@ -103,8 +116,38 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                             )}
                         />
 
-                        <Button type="submit" loading={loading} className="rounded-3xl px-8 py-5 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
+                        <FormField
+                            control={form.control}
+                            name="bank"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel className="font-neue">Банк сонгох</FormLabel>
+                                    <FormControl>
+                                        <Select name={field.name} value={field.value} onValueChange={field.onChange}>
+                                            <SelectTrigger className="w-[180px]">
+                                                <SelectValue placeholder="Select a bank" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="kb">Khan Bank</SelectItem>
+                                                <SelectItem value="golomt">Golomt Bank</SelectItem>
+                                                <SelectItem value="tdb">TDB</SelectItem>
+                                                <SelectItem value="xac">Xac Bank</SelectItem>
+                                                <SelectItem value="sb">State Bank</SelectItem>
+                                                <SelectItem value="arig">Arig Bank</SelectItem>
+                                                <SelectItem value="capitron">Capitron Bank</SelectItem>
+                                                <SelectItem value="mbank">M Bank</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </FormControl>
+                                    <FormMessage />
+                                    <FormDescription>
+                                        Банк сонгох. {field.value}
+                                    </FormDescription>
+                                </FormItem>
+                            )}
+                        />
 
+                        <Button type="submit" loading={loading} className="rounded-3xl px-8 py-5 bg-background text-foreground border-gray-300 border hover:border-brand hover:bg-brand hover:text-background">Нэмэх</Button>
                     </form>
                 </Form>
             </div>

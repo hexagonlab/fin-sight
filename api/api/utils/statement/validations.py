@@ -46,7 +46,7 @@ def validate_pdf(file_path: str) -> StatementValidationResponse:
     end_date = "" if end_date is None else end_date
 
     return StatementValidationResponse(
-        valid=True,
+        valid=categories[0].get("bank") != "unknown",
         message="Statement is valid",
         data=StatementMetaData(
             bank=categories[0].get("bank"),
@@ -93,7 +93,7 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
     end_date = "" if end_date is None else end_date
 
     return StatementValidationResponse(
-        valid=True,
+        valid=categories[0].get("bank") != "unknown",
         message="Statement is valid",
         data=StatementMetaData(
             bank=categories[0].get("bank"),

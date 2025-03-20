@@ -9,14 +9,14 @@ from api.utils.statement.identifier import PDFStatementIdentifier
 class BankPdfParser:
     def __init__(self):
         self.bank_parsers = {
-            "khan_kiosk": self._parse_kb_kiosk,
-            "khan_kiosk2": self._parse_kb_kiosk2,
-            "khan": self._parse_kb_ib,
+            "kb_kiosk": self._parse_kb_kiosk,
+            "kb_kiosk2": self._parse_kb_kiosk2,
+            "kb": self._parse_kb_ib,
             "xac_ib": self._parse_xac1,
             "xac_ib_org": self._parse_xac2,
             "golomt": self._parse_golomt,
             "tdb": self._parse_tdb,
-            "state": self._parse_sb,
+            "sb": self._parse_sb,
             "arig": self._parse_arig2,
             "capitron": self._parse_capitron,
             "capitron2": self._parse_capitron,

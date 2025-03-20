@@ -18,7 +18,7 @@ class KhanKioskConverter(BaseStatementConverter):
         self.format = None  # Will be set during conversion
         self.keywords = {
             # ... existing keywords ...
-            "khan_kiosk": [
+            "kb_kiosk": [
                 "Харилцагчийн нэр",
                 "Хамтран эзэмшигч",
                 "Дансны төрөл",
@@ -28,7 +28,7 @@ class KhanKioskConverter(BaseStatementConverter):
                 "Салбар",
                 "www.khanbank.com",
             ],
-            "khan_kiosk2": [
+            "kb_kiosk2": [
                 "Харилцагчийн нэр:",
                 "Интервал:",
                 "Дансны дугаар:",

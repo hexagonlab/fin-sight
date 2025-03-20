@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 import pandas as pd
 
 from api.db.crud import create_statement, create_transactions, update_statement_status
+from api.db.dto import ReportFileIn
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
 from api.utils.statement.converters import run_convertors, type_2_bolon_danshoorond
@@ -54,7 +55,7 @@ def notify(webhook_url, json_body):
 
 
 def process_report(
-    file_paths: List[str],
+    file_paths: List[ReportFileIn],
     name: str,
     business_type: str,
     statement_id: id,
@@ -69,15 +70,13 @@ def process_report(
 
         for file_path in file_paths:
             try:
-                bank_type = identifier.identify(file_path)
-                if bank_type == "unknown":
-                    raise ValueError(
-                        f"Could not identify bank type for file: {file_path}"
-                    )
+                bank_type = identifier.identify(file_path.file_path)
+                if bank_type == "unknown" and file_path.bank is not None:
+                    bank_type = file_path.bank
 
                 logger.info(f"Identified bank type: {bank_type} for file: {file_path}")
                 converter = StatementConverterFactory.get_converter(bank_type)
-                df = converter.convert(file_path)
+                df = converter.convert(file_path.file_path)
                 dfs.append(df)
 
             except Exception as e:
@@ -117,9 +116,10 @@ def process_report(
         df["transfer_acc_no"] = df["transfer_acc_no"].fillna(value=0).astype(str)
         df["branch_no"] = df["branch_no"].astype(str)
         df["user_account_no"] = df["user_account_no"].astype(str)
-        df["income_orig"] = df["income_orig"].astype(str)
-        df["expense_orig"] = df["expense_orig"].astype(str)
+        df["income_orig"] = df["income_orig"].fillna(0).astype(str)
+        df["expense_orig"] = df["expense_orig"].fillna(0).astype(str)
         df["txn_date"] = df["txn_date"].fillna(datetime.datetime.now())
+        df["txn_label"] = df["txn_label"].fillna("Unknown")
 
         # Split into chunks and save to database
         list_df = np.array_split(df, math.ceil(len(df) / 1000))
@@ -142,7 +142,7 @@ def process_report(
         # Clean up files
         for f_path in file_paths:
             logger.info(f"Removing file: {f_path}")
-            os.remove(f_path)
+            os.remove(f_path.file_path)
 
         # Send notification
         if returnurl:
@@ -192,7 +192,11 @@ def swap_names(name_string):
 
 
 def create_report(
-    file_paths: List[str], name: str, business_type: str, user_uuid: str, db: Session
+    file_paths: List[ReportFileIn],
+    name: str,
+    business_type: str,
+    user_uuid: str,
+    db: Session,
 ):
     logger.info("Creating report...")
 
@@ -201,28 +205,30 @@ def create_report(
     for f_path in file_paths:
         logger.info(f"Processing file: {f_path}")
 
-        validated = validate_pdf_from_disk(f_path)
+        validated = validate_pdf_from_disk(f_path.file_path)
         if not validated.valid:
             tmp = {
-                "file_name": f_path,
+                "file_name": f_path.file_path,
                 "is_valid": False,
                 "message": validated.message,
-                "bank": convert_to_bank_group(validated.data.bank),
+                "bank": convert_to_bank_group(f_path.bank),
                 "start_date": validated.data.start_date,
                 "end_date": validated.data.end_date,
                 "pages": validated.data.pages,
                 "account_number": validated.data.account_number,
                 "account_name": validated.data.username,
             }
+            jsonb_files.append(tmp)
+            continue
 
-        name_string = validated.data.username.lower()
+        name_string = validated.data.username.lower().replace("-", "")
 
         if swap_names(name_string) not in username_set:
-            username_set.add(name_string.replace("-", ""))
+            username_set.add(name_string)
 
         tmp = {
             "is_valid": True,
-            "file_name": f_path,
+            "file_name": f_path.file_path,
             "message": validated.message,
             "bank": convert_to_bank_group(validated.data.bank),
             "start_date": validated.data.start_date,
@@ -234,7 +240,7 @@ def create_report(
         jsonb_files.append(tmp)
 
     logger.info(username_set)
-    if len(username_set) != 1:
+    if len(username_set) > 1:
         raise Exception(
             "Олон харилцагчийн хуулга оруулсан байна. Зөвхөн 1 харилцагчийн хуулгууд оруулна уу"
         )

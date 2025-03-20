@@ -112,10 +112,31 @@ class GolomtBankConverter(BaseStatementConverter):
                     "column3": "description",
                 }
             )
+        elif len(df.columns) == 4:
+            logger.info("current df: %s", df.head())
+            logger.info("current df cols: %s", df.columns)
+            logger.info("current df col types: %s", df.dtypes)
+            df = df[df["column3"].notna() & df["column4"].notna()]
 
+            df["income"] = np.where(
+                df["column3"].str.contains("ОРЛОГО"), df["column2"], 0
+            )
+            df["expense"] = np.where(
+                df["column3"].str.contains("ЗАРЛАГА"), df["column2"], 0
+            )
+
+            df = df.rename(
+                columns={
+                    "column1": "datetime_column",
+                    "column4": "description",
+                    "column3": "type_1",
+                }
+            )
         else:  # currency is different
             # TODO: transform different way
-            print("ahahah ")
+            logger.info("current df: %s", df.head())
+            logger.info("current df cols: %s", df.columns)
+            logger.info("current df col types: %s", df.dtypes)
             df = df[df["column3"].notna() & df["column5"].notna()]
 
             df["income"] = np.where(

@@ -18,8 +18,8 @@ class PDFStatementIdentifier(StatementIdentifier):
                 "IBAN",
                 "Хамрах хугацаа",
             ],
-            "khan": ["Интервал", "Хэрэглэгч", "Дансны дугаар", "Printed Date"],
-            "khan_kiosk": [
+            "kb": ["Интервал", "Хэрэглэгч", "Дансны дугаар", "Printed Date"],
+            "kb_kiosk": [
                 "Харилцагчийн нэр",
                 "Хамтран эзэмшигч",
                 "Дансны төрөл",
@@ -29,7 +29,7 @@ class PDFStatementIdentifier(StatementIdentifier):
                 "Салбар",
                 "www.khanbank.com",
             ],
-            "khan_kiosk2": [
+            "kb_kiosk2": [
                 "Харилцагчийн нэр:",
                 "Интервал:",
                 "Дансны дугаар:",
@@ -45,7 +45,7 @@ class PDFStatementIdentifier(StatementIdentifier):
                 "Хэвлэсэн огноо",
                 "Хамрах хугацаа",
             ],
-            "state": [
+            "sb": [
                 "Харилцагч",
                 "Дансны нэр",
                 "Дансны дугаар",
@@ -123,13 +123,13 @@ class PDFStatementIdentifier(StatementIdentifier):
         specific_order = [
             "xac_ib_org",  # Most specific XAC format (organization IB)
             "xac_ib",  # More specific than regular (personal IB)
-            "khan_kiosk",  # More specific than regular Khan
-            "khan_kiosk2",
-            "khan",  # Regular Khan format
+            "kb_kiosk",  # More specific than regular Khan
+            "kb_kiosk2",
+            "kb",  # Regular Khan format
             "xac",  # Regular XAC format
             "golomt",
             "tdb",
-            "state",
+            "sb",
             "arig",
             "capitron",
             "capitron2",

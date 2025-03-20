@@ -34,7 +34,7 @@ export const StatementFileSchema = z.object({
 })
 
 export const statementFormSchema = z.object({
-    bank: z.string(),
+    bank: z.string().optional(),
     file: typeof window === 'undefined' ? z.any() : z
         .instanceof(FileList)
         .refine((file) => file?.length == 1, 'Заавал оруулах')

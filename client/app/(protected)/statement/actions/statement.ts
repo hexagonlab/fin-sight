@@ -214,7 +214,7 @@ export const validateFile = async (formData: FormData) => {
 export const generateReport = async (body: {
     name: string,
     businessType: string,
-    file_paths: string[]
+    file_paths: { file_path: string, bank: string }[]
 }) => {
     const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 

@@ -17,10 +17,10 @@ class StatementConverterFactory:
     """Factory for creating appropriate statement converters"""
 
     _converters: Dict[str, Type[StatementConverter]] = {
-        "khan": KhanBankConverter,
-        "khan_kiosk": KhanKioskConverter,
-        "khan_kiosk2": KhanKioskConverter,
-        "state": StateBankConverter,
+        "kb": KhanBankConverter,
+        "kb_kiosk": KhanKioskConverter,
+        "kb_kiosk2": KhanKioskConverter,
+        "sb": StateBankConverter,
         "tdb": TDBConverter,
         "arig": ArigBankConverter,
         "golomt": GolomtBankConverter,

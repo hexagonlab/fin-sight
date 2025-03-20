@@ -74,11 +74,13 @@ export default function ReportForm({ files, setFiles }: ReportFormProps) {
             formData.append('file', fileObject)
             return uploadFile(formData)
         }))
+        const transformed = results.map(({ data }, idx) => { return { file_path: data.file_path, bank: files[idx].data.bank } })
+        console.log("transformed", transformed);
 
         generateReport({
             name: values.name,
             businessType: values.businessType,
-            file_paths: results.map(({ data }) => data.file_path as string)
+            file_paths: transformed
         }).then(({ data, error }) => {
             if (error) {
                 toast.error(error)
