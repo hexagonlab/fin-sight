@@ -1,3 +1,4 @@
+import os
 def golomt_excel(file_path):
     df = pd.read_excel(file_path, header=None)
 
@@ -271,10 +272,57 @@ def get_file_type(file_path):
     return "unknown"
 
 def excel_turning(file_path):
-    file_type = get_file_type(file_path)
-    if file_type == "excel":
-        negtgesen_olon_huulga = dynamic_excel_parser(file_path)
-        return process_df(negtgesen_olon_huulga)
+    if get_file_type(file_path) == "excel":
+        df = dynamic_excel_parser(file_path)
+        return process_df(df)
     else:
-        print("excel bish")
+        print("Not an excel file:", file_path)
         return None
+
+def process_multiple_excel(file_paths):
+    results = []
+    for file in file_paths:
+        processed = excel_turning(file)
+        if processed is not None:
+            results.append(processed)
+    if results:
+        return pd.concat(results, ignore_index=True)
+    return None
+
+
+def run_convertors(pdf_file_paths):
+    pdf_files = []
+    excel_files = []
+    for file in pdf_file_paths:
+        file_type = get_file_type(file)
+        if file_type == "pdf":
+            pdf_files.append(file)
+        elif file_type == "excel":
+            excel_files.append(file)
+        else:
+            logger.info(f"Skipping unknown file type: {file}")
+    results = []
+    if pdf_files:
+        pdf_results = categorize_and_convert(pdf_files)
+        logger.info(f"PDF results count: {len(pdf_results)}")
+        results.extend(pdf_results)
+    if excel_files:
+        excel_df = process_multiple_excel(excel_files)
+        if excel_df is not None:
+            results.append(excel_df)
+    if results:
+        negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
+    else:
+        logger.info("No valid files processed.")
+        return None
+    logger.info(f"Merged size: {negtgesen_olon_huulga.size}")
+    logger.info("Merged columns: %s", negtgesen_olon_huulga.columns)
+    result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
+    result["balance"] = result["balance"].round(2)
+    result["balance"] = result["balance"].fillna(0)
+    result["txn_amount"] = result["txn_amount"].fillna(0)
+    result["user_account_no"] = result["user_account_no"].fillna(0)
+    result["transfer_account"] = result["transfer_account"].fillna(0)
+    result["branch_no"] = result["branch_no"].fillna(0)
+    result = result.fillna("")
+    return result
