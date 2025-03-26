@@ -273,8 +273,8 @@ def get_file_type(file_path):
 def excel_turning(file_path):
     file_type = get_file_type(file_path)
     if file_type == "excel":
-        df = dynamic_excel_parser(file_path)
-        return process_df(df)
+        negtgesen_olon_huulga = dynamic_excel_parser(file_path)
+        return process_df(negtgesen_olon_huulga)
     else:
         print("excel bish")
         return None
