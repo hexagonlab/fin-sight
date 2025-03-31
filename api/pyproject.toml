@@ -29,6 +29,8 @@ psycopg2 = "^2.9.9"
 fastapi-limiter = "^0.1.6"
 pdfplumber = "^0.11.4"
 pymupdf = "^1.24.14"
+xlrd = "^2.0.1"
+python-magic = "^0.4.27"
 
 
 [tool.poetry.group.dev.dependencies]

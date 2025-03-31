@@ -1,192 +1,155 @@
 import os
-def golomt_excel(file_path):
-    df = pd.read_excel(file_path, header=None)
+import re
+import pandas as pd
+import numpy as np
+import logging
 
-    expected_headers = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if expected_headers.issubset(set(row_values)):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Жинхэнэ хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-
-    df = df.loc[:, df.columns.notna()]  # remove columns with NaN as header
-    df = df.dropna(how='all')
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
-
-def golomt_excel2(file_path):
-    excel_data = pd.ExcelFile(file_path)
-    sheet_name = excel_data.sheet_names[0]
-    df = excel_data.parse(sheet_name, header=None)
-
-    expected_columns = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if expected_columns.issubset(set(row_values)):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Жинхэнэ хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-    df = df.dropna(axis=1, how='all')
-    df = df.dropna(how='all')
-
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
-
-def golomt_formatted(file_path):
-    df = pd.read_excel(file_path, header=None)
-    expected_headers = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if expected_headers.issubset(set(row_values)):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Жинхэнэ хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-    df = df.loc[:, df.columns.notna()]
-    df = df.dropna(how='all')
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
-
-def golomt_no_format(file_path):
-    df = pd.read_excel(file_path, header=None)
-    expected_headers = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if expected_headers.issubset(set(row_values)):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Жинхэнэ хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-    df = df.loc[:, df.columns.notna()]
-    df = df.dropna(how='all')
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
-
-def khan_excel1(file_path):
-    df = pd.read_excel(file_path, header=None, engine='xlrd')
-    sample_keywords = ["Гүйлгээний огноо", "Гүйлгээний утга", "Эхний үлдэгдэл", "Дебит гүйлгээ", "Кредит гүйлгээ"]
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if any(keyword in row_values for keyword in sample_keywords):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-    df = df.loc[:, df.columns.notna()]
-    df = df.dropna(how='all')
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
-
-def khan_excel(file_path):
-    df = pd.read_excel(file_path, header=None, engine='xlrd')
-    sample_keywords = ["Гүйлгээний огноо", "Гүйлгээний утга", "Эхний үлдэгдэл", "Дебит гүйлгээ", "Кредит гүйлгээ"]
-    header_row_index = None
-
-    for i, row in df.iterrows():
-        row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
-        if any(keyword in row_values for keyword in sample_keywords):
-            header_row_index = i
-            break
-
-    if header_row_index is None:
-        raise ValueError("Хүснэгтийн гарчиг олдсонгүй.")
-
-    df.columns = df.iloc[header_row_index]
-    df = df[(header_row_index + 1):].reset_index(drop=True)
-    df = df.loc[:, df.columns.notna()]
-    df = df.dropna(how='all')
-    df = df[df["Гүйлгээний огноо"].notna()]
-
-    return df
+from api.utils.statement.converters import (
+    categorize_and_convert,
+    type_2_bolon_danshoorond,
+)
+from api.utils.statement.interfaces import (
+    StatementMetaData,
+    StatementValidationResponse,
+)
 
 
-def xac_excel(file_path):
-    df = pd.read_excel(file_path, header=None)
-    expected_keywords = ["Огноо", "Гүйлгээний утга", "Харьцсан данс", "Гүйлгээний дугаар", "Орлого", "Зарлага", "Үлдэгдэл"]
-    threshold = 3
-    header_row_index = None
-    for i in df.index:
-        row_vals = df.loc[i].fillna("").astype(str).tolist()
-        count = sum(1 for kw in expected_keywords if any(kw.lower() in cell.lower() for cell in row_vals))
-        if count >= threshold:
-            header_row_index = i
-            break
-    if header_row_index is None:
-        raise ValueError("Header row not found.")
-    df.columns = df.iloc[header_row_index].fillna("").astype(str).str.strip()
-    df = df.iloc[header_row_index+1:].reset_index(drop=True)
-    df = df.dropna(axis=1, how="all")
-    unwanted_patterns = ["Хэвлэсэн", "Хуудас:"]
-    df = df[~df.apply(lambda row: any(re.search(pattern, str(cell), re.IGNORECASE) for pattern in unwanted_patterns for cell in row), axis=1)]
-    if "Огноо" in df.columns:
-        df = df[df["Огноо"].astype(str).str.strip() != ""]
-    return df
+logger = logging.getLogger(__name__)
+
+
+class ExcelParser:
+    def __init__(self, file_path):
+        self.file_path = file_path
+
+    def parse(self):
+        raise NotImplementedError("Subclasses must implement the parse method.")
+
+    def clean_dataframe(self, df, header_row_index, date_column):
+        df.columns = df.iloc[header_row_index]
+        df = df[(header_row_index + 1) :].reset_index(drop=True)
+        df = df.loc[:, df.columns.notna()]
+        df = df.dropna(how="all")
+        df = df[df[date_column].notna()]
+        return df
+
+
+class GolomtExcelParser(ExcelParser):
+    def parse(self):
+        df = pd.read_excel(self.file_path, header=None)
+        expected_headers = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
+        header_row_index = self.find_header_row(df, expected_headers)
+        if header_row_index is None:
+            raise ValueError("Жинхэнэ хүснэгтийн гарчиг олдсонгүй.")
+        return self.clean_dataframe(df, header_row_index, "Гүйлгээний огноо")
+
+    def find_header_row(self, df, expected_headers):
+        for i, row in df.iterrows():
+            row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
+            if expected_headers.issubset(set(row_values)):
+                return i
+        return None
+
+
+class KhanExcelParser(ExcelParser):
+    def __init__(self, file_path, keywords):
+        super().__init__(file_path)
+        self.keywords = keywords
+
+    def parse(self):
+        df = pd.read_excel(self.file_path, header=None, engine="xlrd")
+        header_row_index = self.find_header_row(df)
+        if header_row_index is None:
+            raise ValueError("Хүснэгтийн гарчиг олдсонгүй.")
+        return self.clean_dataframe(df, header_row_index, list(self.keywords)[0])
+
+    def find_header_row(self, df):
+        for i, row in df.iterrows():
+            row_values = [str(cell).strip() for cell in row if pd.notna(cell)]
+            if any(keyword in row_values for keyword in self.keywords):
+                return i
+        return None
+
+
+class XacExcelParser(ExcelParser):
+    def parse(self):
+        df = pd.read_excel(self.file_path, header=None)
+        expected_keywords = [
+            "Огноо",
+            "Гүйлгээний утга",
+            "Харьцсан данс",
+            "Гүйлгээний дугаар",
+            "Орлого",
+            "Зарлага",
+            "Үлдэгдэл",
+        ]
+        header_row_index = self.find_header_row(df, expected_keywords)
+        if header_row_index is None:
+            raise ValueError("Header row not found.")
+        df = self.clean_dataframe(df, header_row_index, "Огноо")
+        return self.remove_unwanted_rows(df)
+
+    def find_header_row(self, df, expected_keywords):
+        threshold = 3
+        for i in df.index:
+            row_vals = df.loc(i).fillna("").astype(str).tolist()
+            count = sum(
+                1
+                for kw in expected_keywords
+                if any(kw.lower() in cell.lower() for cell in row_vals)
+            )
+            if count >= threshold:
+                return i
+        return None
+
+    def remove_unwanted_rows(self, df):
+        unwanted_patterns = ["Хэвлэсэн", "Хуудас:"]
+        df = df[
+            ~df.apply(
+                lambda row: any(
+                    re.search(pattern, str(cell), re.IGNORECASE)
+                    for pattern in unwanted_patterns
+                    for cell in row
+                ),
+                axis=1,
+            )
+        ]
+        return df
 
 
 def dynamic_excel_parser(file_path):
-    parser_functions = [
-        golomt_excel,
-        golomt_excel2,
-        golomt_formatted,
-        golomt_no_format,
-        khan_excel1,
-        khan_excel,
-        xac_excel]
-    
-    for func in parser_functions:
-        try:
-            df = func(file_path)
-            if not df.empty:
-                func_name = func.__name__ if hasattr(func, '__name__') else str(func)
-                print(f"Parsed using {func_name}")
-                return df
-        except Exception as e:
-            func_name = func.__name__ if hasattr(func, '__name__') else str(func)
-            print(f"{func_name} failed with error: {e}")
-    raise ValueError("proccessloh bolomjgui excel bn")
+    """
+    Dynamically selects the appropriate parser based on the bank type.
+    """
+    bank_type, keywords = determine_bank_type(file_path)
+    print("b: %s, k: %s", bank_type, keywords)
+    parser_mapping = {
+        "golomt": GolomtExcelParser(file_path),
+        "kb": KhanExcelParser(file_path, keywords),
+        "xac": XacExcelParser(file_path),
+    }
+
+    parser = parser_mapping.get(bank_type)
+    if not parser:
+        raise ValueError(f"Unsupported or unknown bank type: {bank_type}")
+
+    try:
+        df = parser.parse()
+        if not df.empty:
+            logger.info(
+                f"Parsed using {parser.__class__.__name__} for bank type {bank_type}"
+            )
+            return df
+    except Exception as e:
+        logger.exception(f"{parser.__class__.__name__} failed with error: {e}")
+        logger.warning(f"{parser.__class__.__name__} failed with error: {e}")
+
+    raise ValueError("Failed to process the Excel file with the determined bank type.")
+
 
 def angilal_umnukh_df(df):
     desired_dtypes = {
         "datetime_column": "datetime64[ns]",
-        "branch_no": "Int64",                 
+        "branch_no": "Int64",
         "transfer_account": "Int64",
         "transfer_account_name": "object",
         "description": "object",
@@ -196,9 +159,15 @@ def angilal_umnukh_df(df):
         "user_account_no": "Int64",
         "last_name": "object",
         "first_name": "object",
-        "bank_name": "object"
+        "bank_name": "object",
+        "income": "float64",
+        "expense": "float64",
+        "income_orig": "object",
+        "expense_orig": "object",
+        "datetime_error": "object",
+        "numeric_error": "object",
     }
-    
+
     for col, dtype in desired_dtypes.items():
         if col not in df.columns:
             if "datetime" in dtype:
@@ -206,48 +175,62 @@ def angilal_umnukh_df(df):
             elif "int" in dtype or "Int" in dtype:
                 df[col] = pd.Series(pd.NA, index=df.index, dtype="Int64")
             else:
-                df[col] = np.nan
+                df[col] = ""
         try:
             df[col] = df[col].astype(dtype)
         except Exception as e:
             print(f"Could not cast column '{col}' to type {dtype}: {e}")
     df = df[list(desired_dtypes.keys())]
     return df
-import pandas as pd
-import numpy as np
+
 
 def process_df(df):
-    df.rename(columns={
-        'Огноо': 'datetime_column', 
-        'Гүйлгээний утга': 'description', 
-        'Харьцсан данс': 'transfer_account', 
-        'Гүйлгээний дугаар': 'branch_no', 
-        'Орлого': 'income', 
-        'Зарлага': 'expense', 
-        'Үлдэгдэл': 'balance', 
-        'Гүйлгээний огноо': 'datetime_column', 
-        'Салбар': 'branch_no',
-        'Эхний үлдэгдэл': 'beginning_balance', 
-        'Дебит гүйлгээ': 'expense',
-        'Кредит гүйлгээ': 'income', 
-        'Эцсийн үлдэгдэл': 'balance', 
-        'Харьцсан дансны нэр': 'transfer_account_name', 
-        'Ханш': 'currency'
-    }, inplace=True)
+    df.rename(
+        columns={
+            "Огноо": "datetime_column",
+            "Гүйлгээний утга": "description",
+            "Харьцсан данс": "transfer_account",
+            "Гүйлгээний дугаар": "branch_no",
+            "Орлого": "income",
+            "Зарлага": "expense",
+            "Үлдэгдэл": "balance",
+            "Гүйлгээний огноо": "datetime_column",
+            "Салбар": "branch_no",
+            "Эхний үлдэгдэл": "beginning_balance",
+            "Дебит гүйлгээ": "expense",
+            "Кредит гүйлгээ": "income",
+            "Эцсийн үлдэгдэл": "balance",
+            "Харьцсан дансны нэр": "transfer_account_name",
+            "Ханш": "currency",
+            "Transaction Date": "datetime_column",
+            "Description": "description",
+            "Begining balance": "balance",
+            "Debit": "income",
+            "Credit": "expense",
+            "Branch": "branch_no",
+            "From/To Account": "transfer_account",
+        },
+        inplace=True,
+    )
     columns_to_drop = ["beginning_balance", "ending_balance", "currency"]
     df = df.drop(columns=columns_to_drop, errors="ignore")
     df = df.astype(str)
+    df["datetime_error"] = ""
+    df["numeric_error"] = ""
+    df["bank_name"] = ""
     if "datetime_column" in df.columns:
         df["datetime_column"] = pd.to_datetime(df["datetime_column"], errors="coerce")
         df["datetime_column"] = df["datetime_column"].dt.strftime("%Y/%m/%d %H:%M")
     if "income" in df.columns:
+        df["income_orig"] = df["income"]
         df["income"] = df["income"].replace("", "0").replace("-", "0")
         df["income"] = df["income"].str.replace(",", "").astype(float)
-        df["income"].fillna(0, inplace=True)
+        df["income"] = df["income"].fillna(0)
     if "expense" in df.columns:
+        df["expense_orig"] = df["expense"]
         df["expense"] = df["expense"].replace("", "0").replace("-", "0")
-        df["expense"] = df["expense"].str.replace(",", "").astype(float)
-        df["expense"].fillna(0, inplace=True)
+        df["expense"] = df["expense"].astype(str).str.replace(",", "").astype(float)
+        df["expense"] = df["expense"].fillna(0)
     if "balance" in df.columns:
         df["balance"] = df["balance"].str.replace(",", "").astype(float)
     if "income" in df.columns and "expense" in df.columns:
@@ -263,21 +246,11 @@ def process_df(df):
         print("angilal_umnukh_df is not defined; skipping this step.")
     return df
 
-def get_file_type(file_path):
-    ext = os.path.splitext(file_path)[1].lower()
-    if ext in ['.xls', '.xlsx', '.xlsm', '.xlsb']:
-        return "excel"
-    elif ext == '.pdf':
-        return "pdf"
-    return "unknown"
 
 def excel_turning(file_path):
-    if get_file_type(file_path) == "excel":
-        df = dynamic_excel_parser(file_path)
-        return process_df(df)
-    else:
-        print("Not an excel file:", file_path)
-        return None
+    df = dynamic_excel_parser(file_path)
+    return process_df(df)
+
 
 def process_multiple_excel(file_paths):
     results = []
@@ -290,39 +263,174 @@ def process_multiple_excel(file_paths):
     return None
 
 
-def run_convertors(pdf_file_paths):
-    pdf_files = []
-    excel_files = []
-    for file in pdf_file_paths:
-        file_type = get_file_type(file)
-        if file_type == "pdf":
-            pdf_files.append(file)
-        elif file_type == "excel":
-            excel_files.append(file)
-        else:
-            logger.info(f"Skipping unknown file type: {file}")
-    results = []
-    if pdf_files:
-        pdf_results = categorize_and_convert(pdf_files)
-        logger.info(f"PDF results count: {len(pdf_results)}")
-        results.extend(pdf_results)
-    if excel_files:
-        excel_df = process_multiple_excel(excel_files)
-        if excel_df is not None:
-            results.append(excel_df)
-    if results:
-        negtgesen_olon_huulga = pd.concat(results, ignore_index=True)
-    else:
-        logger.info("No valid files processed.")
+def validate_excel(file_path) -> StatementValidationResponse:
+    try:
+        bank_type, keywords = determine_bank_type(file_path)
+        if bank_type == "Unknown":
+            return StatementValidationResponse(
+                valid=False,
+                message="Процесс хийх боломжгүй файл байна!",
+                data=StatementMetaData(
+                    bank="Unknown bank",
+                    file_type="excel",
+                    filename=file_path.split("/")[-1],
+                    start_date="",
+                    end_date="",
+                    username=None,
+                    pages=0,
+                    account_number=None,
+                ),
+            )
+        categories = extract_excel_metadata(file_path)
+        return StatementValidationResponse(
+            valid=True,
+            message="Statement is valid",
+            data=StatementMetaData(
+                bank=bank_type,
+                file_type="excel",
+                filename=file_path.split("/")[-1],
+                start_date=categories["start_date"],
+                end_date=categories["end_date"],
+                username=categories["account_name"],
+                pages=0,
+                account_number=categories["account_number"],
+            ),
+        )
+    except Exception as e:
+        print(f"Error processing file {file_path}: {str(e)}")
         return None
-    logger.info(f"Merged size: {negtgesen_olon_huulga.size}")
-    logger.info("Merged columns: %s", negtgesen_olon_huulga.columns)
-    result = type_2_bolon_danshoorond(negtgesen_olon_huulga)
-    result["balance"] = result["balance"].round(2)
-    result["balance"] = result["balance"].fillna(0)
-    result["txn_amount"] = result["txn_amount"].fillna(0)
-    result["user_account_no"] = result["user_account_no"].fillna(0)
-    result["transfer_account"] = result["transfer_account"].fillna(0)
-    result["branch_no"] = result["branch_no"].fillna(0)
-    result = result.fillna("")
-    return result
+
+
+def determine_bank_type(file_path):
+    """
+    Determines the bank type based on the content of the Excel file.
+    """
+    bank_keywords = {
+        "golomt": [{"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}],
+        "kb": [
+            ["Transaction Date", "Branch", "Debit", "Credit", "Description"],
+            [
+                "Гүйлгээний огноо",
+                "Гүйлгээний утга",
+                "Эхний үлдэгдэл",
+                "Дебит гүйлгээ",
+                "Кредит гүйлгээ",
+            ],
+        ],
+        "xac": [{"Огноо", "Гүйлгээний утга", "Харьцсан данс", "Гүйлгээний дугаар"}],
+    }
+
+    try:
+        df = pd.read_excel(file_path, header=None)
+        threshold = 3
+        for i, row in df.iterrows():
+            row_vals = {str(cell).strip() for cell in row if pd.notna(cell)}
+            logger.info("keywords: %s", bank_keywords)
+            for bank, formats in bank_keywords.items():
+                logger.info("%s %s", bank, formats)
+                for keywords in formats:
+                    count = sum(
+                        1
+                        for kw in keywords
+                        if any(kw.lower() in cell.lower() for cell in row_vals)
+                    )
+                    if count >= threshold:
+                        return bank, keywords
+        # for i, row in df.iterrows():
+        #     row_values = {str(cell).strip() for cell in row if pd.notna(cell)}
+        #     for bank, formats in bank_keywords.items():
+        #         for keywords in formats:
+        #             # print(row_values)
+        #             if keywords.issubset(row_values):
+        #                 return bank, keywords
+    except Exception as e:
+        logger.warning(f"Failed to determine bank type for {file_path}: {e}")
+    return "Unknown", []
+
+
+def extract_excel_metadata(file_path):
+    """
+    Extract metadata from an Excel file, including account number, account name,
+    start date, end date, and currency.
+    """
+    try:
+        df = pd.read_excel(file_path, header=None)
+        metadata = {
+            "account_number": None,
+            "account_name": "Unknown",
+            "start_date": "Unknown",
+            "end_date": "Unknown",
+            "currency": "Unknown",
+        }
+
+        # Extract account number
+        account_number_row = df[
+            df.apply(
+                lambda row: row.astype(str)
+                .str.contains("Дансны дугаар|Account", case=False)
+                .any(),
+                axis=1,
+            )
+        ]
+        if not account_number_row.empty:
+            metadata["account_number"] = account_number_row.iloc[0].dropna().values[-1]
+
+        # Extract account name
+        account_name_row = df[
+            df.apply(
+                lambda row: row.astype(str)
+                .str.contains("Харилцагч|Customer|Хэрэглэгч", case=False)
+                .any(),
+                axis=1,
+            )
+        ]
+        if not account_name_row.empty:
+            # Find the cell containing "Харилцагч", "Customer", or "Хэрэглэгч" and get the next cell
+            account_name_cell = account_name_row.iloc[0].dropna().values
+            for i, cell in enumerate(account_name_cell):
+                if any(
+                    keyword in str(cell)
+                    for keyword in ["Харилцагч", "Customer", "Хэрэглэгч"]
+                ):
+                    if i + 1 < len(account_name_cell):
+                        metadata["account_name"] = account_name_cell[i + 1]
+                        break
+
+        # Extract date range
+        date_row = df[
+            df.apply(
+                lambda row: row.astype(str)
+                .str.contains("Интервал|Term", case=False)
+                .any(),
+                axis=1,
+            )
+        ]
+        if not date_row.empty:
+            date_text = date_row.iloc[0].dropna().values[-1]
+            dates = re.findall(r"\d{4}[./-]\d{2}[./-]\d{2}", date_text)
+            if len(dates) == 2:
+                metadata["start_date"], metadata["end_date"] = dates
+
+        # Extract currency
+        currency_row = df[
+            df.apply(
+                lambda row: row.astype(str)
+                .str.contains("MNT|Currency", case=False)
+                .any(),
+                axis=1,
+            )
+        ]
+        if not currency_row.empty:
+            metadata["currency"] = (
+                "MNT" if "MNT" in currency_row.iloc[0].to_string() else "Other"
+            )
+
+        return metadata
+    except Exception as e:
+        logger.warning(f"Failed to extract metadata from {file_path}: {e}")
+        return None
+
+
+# Example usage:
+# metadata = extract_excel_metadata("path/to/excel/file.xlsx")
+# print(metadata)

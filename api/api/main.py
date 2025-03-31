@@ -15,7 +15,9 @@ from api.db import crud, dto, models, schemas
 from api.db.database import SessionLocal, engine
 from api.tasks.report import create_report, process_report
 from api.utils.helpers import pdf_to_image
-from api.utils.statement.validations import StatementValidationResponse, validate_pdf
+from api.utils.statement.excel import validate_excel
+from api.utils.statement.interfaces import StatementValidationResponse
+from api.utils.statement.validations import validate_pdf
 import logging
 
 logging.basicConfig(
@@ -280,7 +282,20 @@ def validate_statement(_request: Request, file: UploadFile):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        res = validate_pdf(file_path)
+        file_type = file.content_type
+        if file_type == "application/pdf" and file_type == "application/octet-stream":
+            res = validate_pdf(file_path)
+        elif (
+            file_type
+            == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            or "application/vnd.ms-excel"
+        ):
+            res = validate_excel(file_path)
+        else:
+            return JSONResponse(
+                status_code=400,
+                content={"message": "Unsupported file type"},
+            )
 
         os.remove(file_path)
 

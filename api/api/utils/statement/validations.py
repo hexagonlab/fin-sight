@@ -1,23 +1,11 @@
-from pydantic import BaseModel
-
 from api.utils.statement.bank_metadata_parser import BankPdfParser
-from api.utils.statement.converters import categorize_bankpdf
-
-
-class StatementMetaData(BaseModel):
-    bank: str
-    filename: str
-    start_date: str
-    end_date: str
-    username: str | None
-    pages: int = 0
-    account_number: str | None = None
-
-
-class StatementValidationResponse(BaseModel):
-    valid: bool
-    message: str
-    data: StatementMetaData
+from api.utils.statement.excel import validate_excel
+from api.utils.statement.interfaces import (
+    StatementMetaData,
+    StatementValidationResponse,
+)
+import magic
+import mimetypes
 
 
 def validate_pdf(file_path: str) -> StatementValidationResponse:
@@ -30,6 +18,7 @@ def validate_pdf(file_path: str) -> StatementValidationResponse:
             message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(
                 bank="Unknown bank",
+                file_type="pdf",
                 filename=file_path.split("/")[-1],
                 start_date="",
                 end_date="",
@@ -50,6 +39,7 @@ def validate_pdf(file_path: str) -> StatementValidationResponse:
         message="Statement is valid",
         data=StatementMetaData(
             bank=categories[0].get("bank"),
+            file_type="pdf",
             filename=file_path.split("/")[-1],
             start_date=start_date,
             end_date=end_date,
@@ -58,6 +48,41 @@ def validate_pdf(file_path: str) -> StatementValidationResponse:
             account_number=categories[0].get("info").get("account_number"),
         ),
     )
+
+
+def get_file_type(filepath):
+    try:
+        mime = magic.Magic(mime=True)
+        return mime.from_file(filepath)  # More accurate
+    except Exception:
+        return mimetypes.guess_type(filepath)[0]
+
+
+def validate_from_disk(file_path: str) -> StatementValidationResponse:
+    file_type = get_file_type(file_path)
+    if file_type == "application/pdf" and file_type == "application/octet-stream":
+        res = validate_pdf_from_disk(file_path)
+    elif (
+        file_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        or "application/vnd.ms-excel"
+    ):
+        res = validate_excel(file_path)
+    else:
+        StatementValidationResponse(
+            valid=False,
+            message="Процесс хийх боломжгүй файл байна!",
+            data=StatementMetaData(
+                bank="Unknown bank",
+                file_type="unknown",
+                filename=file_path.split("/")[-1],
+                start_date="",
+                end_date="",
+                username=None,
+                pages=0,
+                account_number=None,
+            ),
+        )
+    return res
 
 
 def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
@@ -77,6 +102,7 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
             message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(
                 bank="Unknown bank",
+                file_type="pdf",
                 filename=file_name,
                 start_date="",
                 end_date="",
@@ -97,6 +123,7 @@ def validate_pdf_from_disk(file_path: str) -> StatementValidationResponse:
         message="Statement is valid",
         data=StatementMetaData(
             bank=categories[0].get("bank"),
+            file_type="pdf",
             filename=file_name,
             start_date=start_date,
             end_date=end_date,

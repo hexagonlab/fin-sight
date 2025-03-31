@@ -23,6 +23,7 @@ from api.utils.statement.tdb_process_pdf import tdb_process_pdf
 from api.utils.statement.xac_process_pdf import xac_process_pdf
 from api.utils.statement.capitron_convert import capitron_convert
 from api.utils.statement.kb_ib_convert import kbib_process_pdf
+
 logger = logging.getLogger(__name__)
 
 # Bank classification
@@ -1094,9 +1095,16 @@ def type_2_bolon_danshoorond(df):
      SELECT * FROM df
         WHERE type_1 = 'Error' """)
 
-    rule_finalised_dataframe = pd.concat(
-        [expense_delgerengui, income_delgerengui, error_list], ignore_index=True
-    )
+    df_array = []
+    # [expense_delgerengui, income_delgerengui, error_list]
+    if expense_delgerengui.size > 0:
+        df_array.append(expense_delgerengui)
+    if income_delgerengui.size > 0:
+        df_array.append(income_delgerengui)
+    if error_list.size > 0:
+        df_array.append(error_list)
+
+    rule_finalised_dataframe = pd.concat(df_array, ignore_index=True)
     busad_orlogo = rule_finalised_dataframe[
         rule_finalised_dataframe["type_2"] == "Бусад орлого"
     ]

@@ -106,7 +106,7 @@ export default function StatementForm({ setFiles, files }: StatementFormProps) {
                                     <FormControl>
                                         <Input placeholder="pdf" type="file" {...fileRef} onChange={(event) => {
                                             field.onChange(event.target?.files ?? undefined);
-                                        }} accept="application/pdf" />
+                                        }} accept="application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" />
                                     </FormControl>
                                     <FormMessage />
                                     <FormDescription>

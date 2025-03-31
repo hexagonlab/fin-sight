@@ -8,7 +8,6 @@ import logging
 
 import numpy as np
 import requests
-from sqlalchemy import Null
 from sqlalchemy.orm import Session
 import pandas as pd
 
@@ -16,8 +15,9 @@ from api.db.crud import create_statement, create_transactions, update_statement_
 from api.db.dto import ReportFileIn
 from api.db.schemas import StatementCreate, TransactionCreate
 from api.utils.helpers import convert_to_bank_group
-from api.utils.statement.converters import run_convertors, type_2_bolon_danshoorond
-from api.utils.statement.validations import validate_pdf_from_disk
+from api.utils.statement.converters import type_2_bolon_danshoorond
+from api.utils.statement.excel import determine_bank_type, excel_turning
+from api.utils.statement.validations import get_file_type, validate_from_disk
 from api.utils.statement.identifier import PDFStatementIdentifier
 from api.utils.statement.factory import StatementConverterFactory
 
@@ -70,15 +70,35 @@ def process_report(
 
         for file_path in file_paths:
             try:
-                bank_type = identifier.identify(file_path.file_path)
-                if bank_type == "unknown" and file_path.bank is not None:
-                    bank_type = file_path.bank
+                content_type = get_file_type(file_path.file_path)
+                if (content_type == "application/pdf") or (
+                    content_type == "application/octet-stream"
+                ):
+                    bank_type = identifier.identify(file_path.file_path)
+                    if bank_type == "unknown" and file_path.bank is not None:
+                        bank_type = file_path.bank
 
-                logger.info(f"Identified bank type: {bank_type} for file: {file_path}")
-                converter = StatementConverterFactory.get_converter(bank_type)
-                df = converter.convert(file_path.file_path)
-                dfs.append(df)
-
+                    logger.info(
+                        f"Identified bank type: {bank_type} for file: {file_path}"
+                    )
+                    converter = StatementConverterFactory.get_converter(bank_type)
+                    df = converter.convert(file_path.file_path)
+                    dfs.append(df)
+                elif (
+                    content_type
+                    == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ) or (content_type == "application/vnd.ms-excel"):
+                    bank_type = determine_bank_type(file_path.file_path)
+                    logger.info(
+                        f"Identified bank type: {bank_type} for file: {file_path}"
+                    )
+                    df = excel_turning(file_path.file_path)
+                    if df is not None:
+                        dfs.append(df)
+                else:
+                    logger.warning(
+                        f"Unsupported file type: {content_type} for file: {file_path}"
+                    )
             except Exception as e:
                 logger.error(f"Error processing file {file_path}: {str(e)}")
                 raise
@@ -205,7 +225,7 @@ def create_report(
     for f_path in file_paths:
         logger.info(f"Processing file: {f_path}")
 
-        validated = validate_pdf_from_disk(f_path.file_path)
+        validated = validate_from_disk(f_path.file_path)
         if not validated.valid:
             tmp = {
                 "file_name": f_path.file_path,
