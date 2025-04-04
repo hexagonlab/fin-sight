@@ -71,6 +71,7 @@ def process_report(
         for file_path in file_paths:
             try:
                 content_type = get_file_type(file_path.file_path)
+                logger.info(f"File type: {content_type}")
                 if (content_type == "application/pdf") or (
                     content_type == "application/octet-stream"
                 ):
@@ -85,14 +86,18 @@ def process_report(
                     df = converter.convert(file_path.file_path)
                     dfs.append(df)
                 elif (
-                    content_type
-                    == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                ) or (content_type == "application/vnd.ms-excel"):
-                    bank_type = determine_bank_type(file_path.file_path)
+                    (
+                        content_type
+                        == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    )
+                    or (content_type == "application/vnd.ms-excel")
+                    or (content_type == "text/csv")
+                ):
+                    bank_type = determine_bank_type(file_path.file_path, content_type)
                     logger.info(
                         f"Identified bank type: {bank_type} for file: {file_path}"
                     )
-                    df = excel_turning(file_path.file_path)
+                    df = excel_turning(file_path.file_path, content_type)
                     if df is not None:
                         dfs.append(df)
                 else:

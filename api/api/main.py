@@ -283,14 +283,17 @@ def validate_statement(_request: Request, file: UploadFile):
             shutil.copyfileobj(file.file, buffer)
 
         file_type = file.content_type
+        logger.info(f"File type: {file_type}")
+
         if file_type == "application/pdf" and file_type == "application/octet-stream":
             res = validate_pdf(file_path)
         elif (
             file_type
             == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             or "application/vnd.ms-excel"
+            or "text/csv"
         ):
-            res = validate_excel(file_path)
+            res = validate_excel(file_path, file_type)
         else:
             return JSONResponse(
                 status_code=400,

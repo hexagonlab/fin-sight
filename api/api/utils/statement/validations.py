@@ -7,6 +7,10 @@ from api.utils.statement.interfaces import (
 import magic
 import mimetypes
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def validate_pdf(file_path: str) -> StatementValidationResponse:
     parser = BankPdfParser()
@@ -60,13 +64,15 @@ def get_file_type(filepath):
 
 def validate_from_disk(file_path: str) -> StatementValidationResponse:
     file_type = get_file_type(file_path)
+    logger.info(f"File type: {file_type}")
     if file_type == "application/pdf" and file_type == "application/octet-stream":
         res = validate_pdf_from_disk(file_path)
     elif (
         file_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         or "application/vnd.ms-excel"
+        or "text/csv"
     ):
-        res = validate_excel(file_path)
+        res = validate_excel(file_path, file_type)
     else:
         StatementValidationResponse(
             valid=False,

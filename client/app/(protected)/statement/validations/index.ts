@@ -40,9 +40,9 @@ export const statementFormSchema = z.object({
         .refine((file) => file?.length == 1, 'Заавал оруулах')
         .refine((file) => {
             const type = file?.[0]?.type
-            return type === 'application/pdf' || type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || type === 'application/vnd.ms-excel'
+            return type === 'application/pdf' || type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || type === 'application/vnd.ms-excel' || type === 'text/csv'
 
-        }, 'Зөвхөн pdf, excel файлуудыг хүлээн авна')
+        }, 'Зөвхөн pdf, csv, excel файлуудыг хүлээн авна')
 })
 
 export const reportFormSchema = z.object({

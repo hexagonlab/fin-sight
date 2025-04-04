@@ -1,3 +1,4 @@
+from math import e
 import os
 import re
 import pandas as pd
@@ -18,8 +19,9 @@ logger = logging.getLogger(__name__)
 
 
 class ExcelParser:
-    def __init__(self, file_path):
+    def __init__(self, file_path, engine="openpyxl"):
         self.file_path = file_path
+        self.engine = engine
 
     def parse(self):
         raise NotImplementedError("Subclasses must implement the parse method.")
@@ -35,7 +37,7 @@ class ExcelParser:
 
 class GolomtExcelParser(ExcelParser):
     def parse(self):
-        df = pd.read_excel(self.file_path, header=None)
+        df = pd.read_excel(self.file_path, header=None, engine=self.engine)
         expected_headers = {"Гүйлгээний огноо", "Гүйлгээний утга", "Орлого", "Зарлага"}
         header_row_index = self.find_header_row(df, expected_headers)
         if header_row_index is None:
@@ -51,12 +53,12 @@ class GolomtExcelParser(ExcelParser):
 
 
 class KhanExcelParser(ExcelParser):
-    def __init__(self, file_path, keywords):
-        super().__init__(file_path)
+    def __init__(self, file_path, engine, keywords):
+        super().__init__(file_path, engine)
         self.keywords = keywords
 
     def parse(self):
-        df = pd.read_excel(self.file_path, header=None, engine="xlrd")
+        df = pd.read_excel(self.file_path, header=None, engine=self.engine)
         header_row_index = self.find_header_row(df)
         if header_row_index is None:
             raise ValueError("Хүснэгтийн гарчиг олдсонгүй.")
@@ -72,7 +74,7 @@ class KhanExcelParser(ExcelParser):
 
 class XacExcelParser(ExcelParser):
     def parse(self):
-        df = pd.read_excel(self.file_path, header=None)
+        df = pd.read_excel(self.file_path, header=None, engine=self.engine)
         expected_keywords = [
             "Огноо",
             "Гүйлгээний утга",
@@ -116,16 +118,19 @@ class XacExcelParser(ExcelParser):
         return df
 
 
-def dynamic_excel_parser(file_path):
+def dynamic_excel_parser(file_path, type):
     """
     Dynamically selects the appropriate parser based on the bank type.
     """
-    bank_type, keywords = determine_bank_type(file_path)
+    bank_type, keywords = determine_bank_type(file_path, type)
+    engine = "openpyxl"
+    if type == "application/vnd.ms-excel":
+        engine = "xlrd"
     print("b: %s, k: %s", bank_type, keywords)
     parser_mapping = {
-        "golomt": GolomtExcelParser(file_path),
-        "kb": KhanExcelParser(file_path, keywords),
-        "xac": XacExcelParser(file_path),
+        "golomt": GolomtExcelParser(file_path, engine),
+        "kb": KhanExcelParser(file_path, engine, keywords),
+        "xac": XacExcelParser(file_path, engine),
     }
 
     parser = parser_mapping.get(bank_type)
@@ -247,8 +252,8 @@ def process_df(df):
     return df
 
 
-def excel_turning(file_path):
-    df = dynamic_excel_parser(file_path)
+def excel_turning(file_path, type):
+    df = dynamic_excel_parser(file_path, type)
     return process_df(df)
 
 
@@ -263,9 +268,9 @@ def process_multiple_excel(file_paths):
     return None
 
 
-def validate_excel(file_path) -> StatementValidationResponse:
+def validate_excel(file_path, type) -> StatementValidationResponse:
     try:
-        bank_type, keywords = determine_bank_type(file_path)
+        bank_type, keywords = determine_bank_type(file_path, type)
         if bank_type == "Unknown":
             return StatementValidationResponse(
                 valid=False,
@@ -281,7 +286,7 @@ def validate_excel(file_path) -> StatementValidationResponse:
                     account_number=None,
                 ),
             )
-        categories = extract_excel_metadata(file_path)
+        categories = extract_excel_metadata(file_path, type)
         return StatementValidationResponse(
             valid=True,
             message="Statement is valid",
@@ -301,7 +306,7 @@ def validate_excel(file_path) -> StatementValidationResponse:
         return None
 
 
-def determine_bank_type(file_path):
+def determine_bank_type(file_path, type):
     """
     Determines the bank type based on the content of the Excel file.
     """
@@ -321,7 +326,13 @@ def determine_bank_type(file_path):
     }
 
     try:
-        df = pd.read_excel(file_path, header=None)
+        if type == "text/csv":
+            df = pd.read_csv(file_path, header=None, engine="openpyxl")
+        else:
+            engine = "openpyxl"
+            if type == "application/vnd.ms-excel":
+                engine = "xlrd"
+            df = pd.read_excel(file_path, header=None, engine=engine)
         threshold = 3
         for i, row in df.iterrows():
             row_vals = {str(cell).strip() for cell in row if pd.notna(cell)}
@@ -345,16 +356,23 @@ def determine_bank_type(file_path):
         #                 return bank, keywords
     except Exception as e:
         logger.warning(f"Failed to determine bank type for {file_path}: {e}")
+        logger.exception(f"Failed to determine bank type for {file_path}: {e}", e)
     return "Unknown", []
 
 
-def extract_excel_metadata(file_path):
+def extract_excel_metadata(file_path, type):
     """
     Extract metadata from an Excel file, including account number, account name,
     start date, end date, and currency.
     """
     try:
-        df = pd.read_excel(file_path, header=None)
+        if type == "text/csv":
+            df = pd.read_csv(file_path, header=None, engine="openpyxl")
+        else:
+            engine = "openpyxl"
+            if type == "application/vnd.ms-excel":
+                engine = "xlrd"
+            df = pd.read_excel(file_path, header=None, engine=engine)
         metadata = {
             "account_number": None,
             "account_name": "Unknown",
