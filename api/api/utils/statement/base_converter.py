@@ -111,7 +111,7 @@ class BaseStatementConverter(StatementConverter):
             )
             if val_str == "":
                 return 0.0
-            return float(val_str)
+            return abs(float(val_str))
         except Exception as e:
             logger.warning(f"Error converting {column_name} value '{val}': {str(e)}")
             return 0.0
