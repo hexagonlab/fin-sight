@@ -36,6 +36,10 @@ export const Logos: TLogos = {
         <AvatarImage src="/logos/banks/khan.png" alt="kb_kiosk_bank" />
         <AvatarFallback>KB</AvatarFallback>
     </Avatar>,
+    kb_kiosk2: <Avatar className="h-6 w-6">
+        <AvatarImage src="/logos/banks/khan.png" alt="kb_kiosk_bank" />
+        <AvatarFallback>KB</AvatarFallback>
+    </Avatar>,
     golomt: <Avatar className="h-6 w-6">
         <AvatarImage src="/logos/banks/golomt.jpg" alt="golomt_bank" />
         <AvatarFallback>Golomt</AvatarFallback>

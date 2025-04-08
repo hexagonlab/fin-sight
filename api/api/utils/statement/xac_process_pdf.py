@@ -3,33 +3,51 @@ import numpy as np
 import pandas as pd
 import pdfplumber
 import tabula
+import logging
 
-from api.utils.statement.helper import count_pdf_pages, extract_transfer_account_name
+from api.utils.statement.helper import (
+    combine_rows,
+    count_pdf_pages,
+    extract_transfer_account_name,
+)
+
+logger = logging.getLogger(__name__)
 
 
-def xac_ib_convert(pdf_path):  
- 
-    def combine_rows(df):
-        result = []
-        temp_row = None
-        for index, row in df.iterrows():
-            if pd.notna(row["column1"]):
-                if temp_row is not None:
-                    result.append(temp_row)
-                temp_row = row.copy()
+def shift_columns(row):
+    if (
+        pd.notna(row["column5"])
+        and isinstance(row["column5"], str)
+        and row["column5"][:2].isalpha()
+        and row["column5"][2:].isdigit()
+        and len(row["column5"]) == 9
+    ):
+        row["column3"] = row["column4"]
+        row["column4"] = row["column5"]
+        row["column5"] = row["column6"]
+        row["column6"] = row["column7"]
+        row["column7"] = row["column8"]
+        row["column8"] = np.nan
+    return row
+
+
+def split_and_shift(row):
+    columns = ["column5", "column6", "column7", "column8"]
+    for i in range(len(columns) - 1):
+        current_col = columns[i]
+        next_col = columns[i + 1]
+        if isinstance(row[current_col], str) and " " in row[current_col]:
+            parts = row[current_col].split(" ", 1)
+            row[current_col] = parts[0]
+
+            if pd.notna(row[next_col]):
+                row[next_col] = f"{parts[1]} {row[next_col]}"
             else:
-                if not row.empty:
-                    for col in df.columns:
-                        if pd.notna(row[col]):
-                            if pd.notna(temp_row[col]):
-                                temp_row[col] += (
-                                    " " + row[col]
-                                )
-                            else:
-                                temp_row[col] = row[col]
-        result.append(temp_row)
-        return pd.DataFrame(result)
+                row[next_col] = parts[1]
+    return row
 
+
+def xac_ib_convert(pdf_path):
     number_of_pages = count_pdf_pages(pdf_path)
     dfs = []
     for page_number in range(1, number_of_pages + 1):
@@ -73,12 +91,15 @@ def xac_ib_convert(pdf_path):
             dfs.extend(df)
     final_df = pd.concat(dfs, ignore_index=True)
     final_df.rename(
-        columns={i: f"column{i+1}" for i in range(len(final_df.columns))}, inplace=True
+        columns={i: f"column{i + 1}" for i in range(len(final_df.columns))},
+        inplace=True,
     )
     if number_of_pages == 1:
         final_df = final_df.iloc[:-3]
-    cleaned_df = combine_rows(final_df)
-    cleaned_df = cleaned_df.loc[~cleaned_df["column2"].str.contains("Эцсийн үлдэгдэл", na=False)]
+    cleaned_df = combine_rows(final_df, "column1")
+    cleaned_df = cleaned_df.loc[
+        ~cleaned_df["column2"].str.contains("Эцсийн үлдэгдэл", na=False)
+    ]
     mask_column5 = cleaned_df["column6"].isna() & cleaned_df["column5"].notna()
     cleaned_df.loc[mask_column5, "column6"] = cleaned_df.loc[mask_column5, "column5"]
     cleaned_df.loc[mask_column5, "column5"] = np.nan
@@ -90,32 +111,7 @@ def xac_ib_convert(pdf_path):
     cleaned_df["column6"] = cleaned_df["column6"].str.replace("- ", "").str.strip()
     cleaned_df["column8"] = np.nan
 
-
-    def shift_columns(row):
-        if pd.notna(row["column5"]) and isinstance(row["column5"], str) and row["column5"][:2].isalpha() and row["column5"][2:].isdigit() and len(row["column5"]) == 9:
-            row["column3"] = row["column4"]
-            row["column4"] = row["column5"]
-            row["column5"] = row["column6"]
-            row["column6"] = row["column7"]
-            row["column7"] = row["column8"]
-            row["column8"] = np.nan  
-        return row
-
     cleaned_df = cleaned_df.apply(shift_columns, axis=1)
-    def split_and_shift(row):
-        columns = ["column5", "column6", "column7", "column8"]  
-        for i in range(len(columns) - 1):  
-            current_col = columns[i]
-            next_col = columns[i + 1]
-            if isinstance(row[current_col], str) and " " in row[current_col]:
-                parts = row[current_col].split(" ", 1)  
-                row[current_col] = parts[0]  
-              
-                if pd.notna(row[next_col]):  
-                    row[next_col] = f"{parts[1]} {row[next_col]}"
-                else:
-                    row[next_col] = parts[1]
-        return row
 
     cleaned_df = cleaned_df.apply(split_and_shift, axis=1)
     cleaned_df[columns_to_fillna] = cleaned_df[columns_to_fillna].replace("-", "0")
@@ -125,11 +121,19 @@ def xac_ib_convert(pdf_path):
         cleaned_df["column6"].str.replace("-", "").str.replace(",", "").astype(float)
     )
     cleaned_df["column5"] = cleaned_df["column5"].fillna(0)
-    cleaned_df["transfer_account"] = cleaned_df["column3"].astype(str).apply(
-        lambda x: (
-            re.search(r"БАНК-(\d+)", x).group(1) if "БАНК-" in x and re.search(r"БАНК-(\d+)", x) 
-            else (re.search(r"ТӨРИЙН САН-(\d+)", x).group(1) if "ТӨРИЙН САН-" in x and re.search(r"ТӨРИЙН САН-(\d+)", x) 
-            else "")
+    cleaned_df["transfer_account"] = (
+        cleaned_df["column3"]
+        .astype(str)
+        .apply(
+            lambda x: (
+                re.search(r"БАНК-(\d+)", x).group(1)
+                if "БАНК-" in x and re.search(r"БАНК-(\d+)", x)
+                else (
+                    re.search(r"ТӨРИЙН САН-(\d+)", x).group(1)
+                    if "ТӨРИЙН САН-" in x and re.search(r"ТӨРИЙН САН-(\d+)", x)
+                    else ""
+                )
+            )
         )
     )
 
@@ -360,15 +364,18 @@ def xac_ib_org_convert(pdf_path):
     df["user_account_no"] = df["user_account_no"].astype("int64")
     return df
 
+
 def xac_process_pdf(pdf):
     try:
         result = xac_ib_convert(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with xac_ib_convert: {e}")
-        print("Trying with xac_ib_org_convert...")
+        logger.error(f"Error encountered while processing with xac_ib_convert: {e}")
+        logger.info("Trying with xac_ib_org_convert...")
         try:
             result = xac_ib_org_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with xac_ib_org_convert: {e}")
+            logger.error(
+                f"Error encountered while processing with xac_ib_org_convert: {e}"
+            )
             result = None
     return result

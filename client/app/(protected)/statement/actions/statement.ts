@@ -6,7 +6,7 @@ import { cookies } from "next/headers"
 import { z } from 'zod'
 
 export const analyzeStatement = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const bank = formData.get('bank')
 
@@ -37,72 +37,128 @@ export const analyzeStatement = async (formData: FormData) => {
     }
 }
 
-export const getStatement = async (id: number, slug: string) => {
-
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
-    const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}/${slug}`, {
+// Utility function to fetch data
+const fetchData = async (url: string, authToken: string | undefined) => {
+    const res = await fetch(url, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': `Bearer ${authToken}`
         },
         method: 'GET',
-    }
-    )
+    });
+
     const data = await res.json();
 
     if (!res.ok) {
+        console.error('aldaa garlaa', data);
         return {
-            data: data,
+            data,
             error: "Алдаа гарлаа"
-        }
+        };
     }
 
-    if (slug == 'statement') {
-        return {
-            data: z.object({
-                statement: StatementSchema
-            }).parse(data),
-            error: null
-        }
-    } else if (slug == 'label_summary') {
+    return { data, error: null };
+};
+
+// New slug-specific functions
+export const getStatementStatement = async (id: number) => {
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const url = `${process.env.API_BASE_URL}/statement/${id}/statement`;
+    const { data, error } = await fetchData(url, authToken);
+
+    if (error) return { data, error };
+
+    try {
+        return { data: z.object({ statement: StatementSchema }).parse(data), error: null };
+    } catch (parseError) {
+        console.error('Parsing error:', parseError);
+        return { data: null, error: 'Parsing failed' };
+    }
+};
+
+export const getStatementLabelSummary = async (id: number) => {
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const url = `${process.env.API_BASE_URL}/statement/${id}/label_summary`;
+    const { data, error } = await fetchData(url, authToken);
+
+    if (error) return { data, error };
+
+    try {
         return {
             data: z.object({
                 expenses: z.array(LabelSummarySchema),
                 incomes: z.array(LabelSummarySchema),
             }).parse(data),
             error: null
-        }
-    } else if (slug == 'transaction_date_range') {
+        };
+    } catch (parseError) {
+        console.error('Parsing error:', parseError);
+        return { data: null, error: 'Parsing failed' };
+    }
+};
+
+export const getStatementTransactionDateRange = async (id: number) => {
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const url = `${process.env.API_BASE_URL}/statement/${id}/transaction_date_range`;
+    const { data, error } = await fetchData(url, authToken);
+
+    if (error) return { data, error };
+    console.log('daterange ', data)
+    try {
         return {
-            data: z.object({
-                transaction_date_range: TxnDateRangeSchema.optional(),
-            }).parse(data),
+            data: data != null ? z.object({
+                transaction_date_range: TxnDateRangeSchema.nullable(),
+            }).parse(data) : null,
             error: null
-        }
-    } else if (slug == 'bank_accounts') {
+        };
+    } catch (parseError) {
+        console.error('Parsing error:', parseError);
+        return { data: null, error: 'Parsing failed' };
+    }
+};
+
+export const getStatementBankAccounts = async (id: number) => {
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const url = `${process.env.API_BASE_URL}/statement/${id}/bank_accounts`;
+    const { data, error } = await fetchData(url, authToken);
+
+    if (error) return { data, error };
+
+    try {
         return {
             data: z.object({
                 bank_accounts: z.array(BankAccountSchema).default([]),
             }).parse(data),
             error: null
-        }
-    } else if (slug == 'frequency') {
+        };
+    } catch (parseError) {
+        console.error('Parsing error:', parseError);
+        return { data: null, error: 'Parsing failed' };
+    }
+};
+
+export const getStatementFrequency = async (id: number) => {
+    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const url = `${process.env.API_BASE_URL}/statement/${id}/frequency`;
+    const { data, error } = await fetchData(url, authToken);
+
+    if (error) return { data, error };
+
+    try {
         return {
             data: z.object({
                 expense_frequency: z.array(FrequencySchema).default([]),
                 income_frequency: z.array(FrequencySchema).default([]),
             }).parse(data),
             error: null
-        }
+        };
+    } catch (parseError) {
+        console.error('Parsing error:', parseError);
+        return { data: null, error: 'Parsing failed' };
     }
-
-    return {
-        data: null,
-        error: 'wrong slug or empty'
-    }
-}
+};
 
 export const getStatements = async () => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
@@ -127,7 +183,7 @@ export const getStatements = async () => {
 }
 
 export const validateFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/validate`, {
         headers: {
@@ -158,9 +214,9 @@ export const validateFile = async (formData: FormData) => {
 export const generateReport = async (body: {
     name: string,
     businessType: string,
-    file_paths: string[]
+    file_paths: { file_path: string, bank: string }[]
 }) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/report`, {
         headers: {
@@ -191,7 +247,7 @@ export const generateReport = async (body: {
 
 export const deleteStatement = async (id: number) => {
 
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}`, {
         headers: {
             'Authorization': `Bearer ${authCookie}`
@@ -218,7 +274,7 @@ export const deleteStatement = async (id: number) => {
 }
 
 export const uploadFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-gexeoeuzpunjipdxkijc-auth-token')?.value
+    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
 
     const res = await fetch(`${process.env.API_BASE_URL}/upload`, {
         headers: {

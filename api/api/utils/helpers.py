@@ -2,6 +2,9 @@ import os
 import uuid
 
 import pdfplumber
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def convert_to_bank_group(label: str) -> str:
@@ -37,10 +40,10 @@ def pdf_to_image(pdf_path: str) -> str:
                 # Save the image
                 image.save(output_path, format="PNG")
             else:
-                print("The PDF file has no pages.")
+                logger.error("The PDF file has no pages.")
                 return None
-    except Exception as e:
-        print(e)
+    except Exception:
+        logger.exception("error on pdf to images")
         return None
 
     return output_path

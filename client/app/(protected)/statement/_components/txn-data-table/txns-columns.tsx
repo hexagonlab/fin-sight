@@ -21,6 +21,9 @@ export const txnsColumns: ColumnDef<Transaction>[] = [
             const val = row.original.txn_type
 
             if (val == 'Expense') {
+                return <Badge variant="default" className="text-xs font-medium bg-orange-400 hover:bg-orange-500">{val}</Badge>
+            }
+            if (val == 'Error') {
                 return <Badge variant="default" className="text-xs font-medium bg-red-400 hover:bg-red-500">{val}</Badge>
             }
 

@@ -5,6 +5,97 @@ import tabula
 from PyPDF2 import PdfReader, PdfWriter, Transformation
 from PyPDF2._page import PageObject
 import re
+import logging
+from api.utils.statement.helper import combine_rows  # Add this import at the top with other imports
+
+logger = logging.getLogger(__name__)
+
+def convert_or_calculate_expense(row, previous_balance):
+    try:
+        expense = float(str(row["expense"]).replace(",", ""))
+        return expense
+    except ValueError:
+        if previous_balance is not None:
+            return previous_balance - row["balance"]
+        else:
+            return None
+
+def crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2):
+    page.mediabox.lower_left = (float(crop_x1), float(crop_y1))
+    page.mediabox.upper_right = (float(crop_x2), float(crop_y2))
+    page.cropbox.lower_left = (float(crop_x1), float(crop_y1))
+    page.cropbox.upper_right = (float(crop_x2), float(crop_y2))
+    page.artbox = page.mediabox
+    page.trimbox = page.mediabox
+    return page
+
+def combine_pdf_pages_to_one_long_page(
+    input_pdf_path,
+    output_pdf_path,
+    crop_above_page1,
+    crop_below_page1,
+    crop_above_rest,
+    crop_below_rest,
+):
+    reader = PdfReader(input_pdf_path)
+    writer = PdfWriter()
+    num_pages = len(reader.pages)
+    first_page = reader.pages[0]
+    page_width = float(first_page.mediabox.upper_right[0])
+    page_height = float(first_page.mediabox.upper_right[1])
+    total_height = 0
+    for i in range(num_pages):
+        page = reader.pages[i]
+        if i == 0:
+            crop_y1 = crop_below_page1
+            crop_y2 = page_height - crop_above_page1
+        else:
+            crop_y1 = crop_below_rest
+            crop_y2 = page_height - crop_above_rest
+        cropped_height = crop_y2 - crop_y1
+        total_height += cropped_height
+    combined_page = PageObject.create_blank_page(
+        width=page_width, height=total_height
+    )
+    y_offset = total_height
+    for i in range(num_pages):
+        page = reader.pages[i]
+        if i == 0:
+            crop_x1, crop_y1 = 0, crop_below_page1
+            crop_x2, crop_y2 = page_width, page_height - crop_above_page1
+        else:
+            crop_x1, crop_y1 = 0, crop_below_rest
+            crop_x2, crop_y2 = page_width, page_height - crop_above_rest
+        cropped_page = crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2)
+        cropped_height = float(cropped_page.mediabox.upper_right[1]) - float(
+            cropped_page.mediabox.lower_left[1]
+        )
+        y_offset -= cropped_height
+        translation = Transformation().translate(tx=0, ty=y_offset)
+        temp_page = PageObject.create_blank_page(
+            width=page_width, height=total_height
+        )
+        temp_page.merge_page(cropped_page)
+        temp_page.add_transformation(translation)
+        combined_page.merge_page(temp_page)
+    writer.add_page(combined_page)
+    with open(output_pdf_path, "wb") as f:
+        writer.write(f)
+
+def compute_transfer_account_1(row):
+    if (
+        row["transfer_account_bank"] == "ХААН БАНК"
+        or row["transfer_account_bank"] == "ГОЛОМТ БАНК"
+    ):
+        return row["transfer_account"][-10:]
+    elif row["transfer_account_bank"] == "ХУДАЛДАА ХӨГЖЛИЙН БАНК":
+        return row["transfer_account"][-9:]
+    elif row["transfer_account_bank"] == "ТӨРИЙН САН":
+        return row["transfer_account"][-12:]
+    elif str(row["transfer_account"]).startswith("MN"):
+        return row["transfer_account"][-12:]
+    else:
+        return "0"
 
 def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     crop_above_page1 = 0
@@ -14,67 +105,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     left_margin = 19
     right_margin = 10
 
-    def crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2):
-        page.mediabox.lower_left = (float(crop_x1), float(crop_y1))
-        page.mediabox.upper_right = (float(crop_x2), float(crop_y2))
-        page.cropbox.lower_left = (float(crop_x1), float(crop_y1))
-        page.cropbox.upper_right = (float(crop_x2), float(crop_y2))
-        page.artbox = page.mediabox
-        page.trimbox = page.mediabox
-        return page
-
-    def combine_pdf_pages_to_one_long_page(
-        input_pdf_path,
-        output_pdf_path,
-        crop_above_page1,
-        crop_below_page1,
-        crop_above_rest,
-        crop_below_rest,
-    ):
-        reader = PdfReader(input_pdf_path)
-        writer = PdfWriter()
-        num_pages = len(reader.pages)
-        first_page = reader.pages[0]
-        page_width = float(first_page.mediabox.upper_right[0])
-        page_height = float(first_page.mediabox.upper_right[1])
-        total_height = 0
-        for i in range(num_pages):
-            page = reader.pages[i]
-            if i == 0:
-                crop_y1 = crop_below_page1
-                crop_y2 = page_height - crop_above_page1
-            else:
-                crop_y1 = crop_below_rest
-                crop_y2 = page_height - crop_above_rest
-            cropped_height = crop_y2 - crop_y1
-            total_height += cropped_height
-        combined_page = PageObject.create_blank_page(
-            width=page_width, height=total_height
-        )
-        y_offset = total_height
-        for i in range(num_pages):
-            page = reader.pages[i]
-            if i == 0:
-                crop_x1, crop_y1 = 0, crop_below_page1
-                crop_x2, crop_y2 = page_width, page_height - crop_above_page1
-            else:
-                crop_x1, crop_y1 = 0, crop_below_rest
-                crop_x2, crop_y2 = page_width, page_height - crop_above_rest
-            cropped_page = crop_page_content(page, crop_x1, crop_y1, crop_x2, crop_y2)
-            cropped_height = float(cropped_page.mediabox.upper_right[1]) - float(
-                cropped_page.mediabox.lower_left[1]
-            )
-            y_offset -= cropped_height
-            translation = Transformation().translate(tx=0, ty=y_offset)
-            temp_page = PageObject.create_blank_page(
-                width=page_width, height=total_height
-            )
-            temp_page.merge_page(cropped_page)
-            temp_page.add_transformation(translation)
-            combined_page.merge_page(temp_page)
-        writer.add_page(combined_page)
-        with open(output_pdf_path, "wb") as f:
-            writer.write(f)
 
     combine_pdf_pages_to_one_long_page(
         input_pdf_path,
@@ -120,30 +150,8 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     )
     df = df.drop(df.index[-1])
 
-    def combine_rows(df):
-        result = []
-        temp_row = None
-        for index, row in df.iterrows():
-            if (
-                pd.notna(row["datetime_column_date"])
-                and str(row["datetime_column_date"]).strip() != ""
-            ):
-                if temp_row is not None:
-                    result.append(temp_row)
-                temp_row = row.copy()
-            else:
-                if not row.apply(lambda x: pd.isna(x) or str(x).strip() == "").all():
-                    for col in df.columns:
-                        if pd.notna(row[col]) and str(row[col]).strip() != "":
-                            if pd.notna(temp_row[col]):
-                                temp_row[col] += " " + row[col]
-                            else:
-                                temp_row[col] = row[col]
-        if temp_row is not None:
-            result.append(temp_row)
-        return pd.DataFrame(result)
+    df = combine_rows(df, 'datetime_column_date')
 
-    df = combine_rows(df)
     # df['datetime_column'] = pd.to_datetime(df['datetime_column_date'] + ' ' + df['datetime_column_time'],format='%Y.%m.%d %H:%M')
     df["datetime_column"] = pd.to_datetime(
         df["datetime_column_date"] + " " + df["datetime_column_time"],
@@ -167,16 +175,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["income"].apply(lambda x: str(x).replace(",", "")).astype("float32")
     )
 
-    def convert_or_calculate_expense(row, previous_balance):
-        try:
-            expense = float(str(row["expense"]).replace(",", ""))
-            return expense
-        except ValueError:
-            if previous_balance is not None:
-                return previous_balance - row["balance"]
-            else:
-                return None
-
     df["expense"] = df.apply(
         lambda row: convert_or_calculate_expense(row, df["balance"].shift(1)[row.name]),
         axis=1,
@@ -186,21 +184,6 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
         df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
     )
     df["txn_amount"] = df["income"] + df["expense"]
-
-    def compute_transfer_account_1(row):
-        if (
-            row["transfer_account_bank"] == "ХААН БАНК"
-            or row["transfer_account_bank"] == "ГОЛОМТ БАНК"
-        ):
-            return row["transfer_account"][-10:]
-        elif row["transfer_account_bank"] == "ХУДАЛДАА ХӨГЖЛИЙН БАНК":
-            return row["transfer_account"][-9:]
-        elif row["transfer_account_bank"] == "ТӨРИЙН САН":
-            return row["transfer_account"][-12:]
-        elif str(row["transfer_account"]).startswith("MN"):
-            return row["transfer_account"][-12:]
-        else:
-            return "0"
 
     df["transfer_account"] = df["transfer_account"].str.replace(" ", "")
     df["transfer_account_1"] = df.apply(compute_transfer_account_1, axis=1)
@@ -266,95 +249,137 @@ def sb_convert(input_pdf_path, output_pdf_path="output_combined.pdf"):
     df["bank_name"] = "ТӨРИЙН БАНК"
     df["user_account_no"] = df["user_account_no"].astype("int64")
     return df
+
+
 def sb_mini_convert(pdf_path):
-  table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
-  all_rows = []
-  with pdfplumber.open(pdf_path) as pdf:
-      for page in pdf.pages:
-          tables = page.extract_tables(table_settings)
-          for table in tables:
-              all_rows.extend(table)
-  df = pd.DataFrame(all_rows)
-  df.columns = df.iloc[0]
-  df = df[1:].reset_index(drop=True)
-  df.rename(columns={
-      'Гүйлгээний огноо': 'datetime_column_date',
-      'Гүйлгээний дугаар': 'journal_no',
-      'Утга': 'description',
-      'Хаанаас хаашаа': 'where_to_where',
-      'Орлого': 'income',
-      'Зарлага': 'expense',
-      'Үлдэгдэл': 'balance',
-      'Цаг': 'date_time',
-      'Тайлант\nогноо': 'date_date',
-      'Журнал':'journal_no',
-      '№': 'iluu',
-      'Байршил': 'branch_no',
-      'Харьцсан\nдансны нэр': 'transfer_account_name',
-      'Банкны\nнэр':'transfer_account_bank',
-      'Харьцсан данс': 'transfer_account',
-      'Дансны нэр': 'transfer_account_name',
-      'Банкны нэр': 'transfer_account_bank',
-      'Ханш': 'currency'}, inplace=True)
-  df['date_date'].replace('', np.nan, inplace=True)
-  df['date_time'].replace('', np.nan, inplace=True)
-  df['datetime_column'] = df['date_date'] + ' ' + df['date_time']
-  df['datetime_column'] = pd.to_datetime(df['datetime_column'], format='%Y.%m.%d %H:%M', errors='coerce')
-  df['datetime_column'] = df['datetime_column'].dt.strftime('%Y/%m/%d %H:%M')
-  df['datetime_column'] = pd.to_datetime(df['datetime_column'], format='%Y/%m/%d %H:%M')
-  df.drop(['date_date', 'date_time','journal_no'], axis=1, inplace=True)
-  df = df.replace('\n', ' ', regex=True)
-  df['balance'] = df['balance'].apply(lambda x: str(x).replace(",", "") if pd.notnull(x) else x)
-  df['balance'] = pd.to_numeric(df['balance'], errors='coerce').astype('float32')
-  df['income'] = df['income'].replace("-", "0") \
-                                .apply(lambda x: str(x).split(" ")[0].replace(",", "")) \
-                                .astype('float32')
-  df['expense'] = df['expense'].replace("-", "0") \
-                            .apply(lambda x: str(x).split(" ")[0].replace(",", "")) \
-                            .astype('float32')
-  df['type_1'] = np.where(df['income'] == 0, 'Expense', np.where(df['expense'] == 0, 'Income', 'Income'))
-  df['txn_amount'] = df['income'] + df['expense']
-  desired_columns = ['datetime_column', 'branch_no', 'transfer_account','transfer_account_name','description','balance','txn_amount','type_1']
-  df = df[desired_columns]
+    table_settings = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
+    all_rows = []
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages:
+            tables = page.extract_tables(table_settings)
+            for table in tables:
+                all_rows.extend(table)
+    df = pd.DataFrame(all_rows)
+    df.columns = df.iloc[0]
+    df = df[1:].reset_index(drop=True)
+    df.rename(
+        columns={
+            "Гүйлгээний огноо": "datetime_column_date",
+            "Гүйлгээний дугаар": "journal_no",
+            "Утга": "description",
+            "Хаанаас хаашаа": "where_to_where",
+            "Орлого": "income",
+            "Зарлага": "expense",
+            "Үлдэгдэл": "balance",
+            "Цаг": "date_time",
+            "Тайлант\nогноо": "date_date",
+            "Журнал": "journal_no",
+            "№": "iluu",
+            "Байршил": "branch_no",
+            "Харьцсан\nдансны нэр": "transfer_account_name",
+            "Банкны\nнэр": "transfer_account_bank",
+            "Харьцсан данс": "transfer_account",
+            "Дансны нэр": "transfer_account_name",
+            "Банкны нэр": "transfer_account_bank",
+            "Ханш": "currency",
+        },
+        inplace=True,
+    )
+    df["date_date"].replace("", np.nan, inplace=True)
+    df["date_time"].replace("", np.nan, inplace=True)
+    df["datetime_column"] = df["date_date"] + " " + df["date_time"]
+    df["datetime_column"] = pd.to_datetime(
+        df["datetime_column"], format="%Y.%m.%d %H:%M", errors="coerce"
+    )
+    df["datetime_column"] = df["datetime_column"].dt.strftime("%Y/%m/%d %H:%M")
+    df["datetime_column"] = pd.to_datetime(
+        df["datetime_column"], format="%Y/%m/%d %H:%M"
+    )
+    df.drop(["date_date", "date_time", "journal_no"], axis=1, inplace=True)
+    df = df.replace("\n", " ", regex=True)
+    df["balance"] = df["balance"].apply(
+        lambda x: str(x).replace(",", "") if pd.notnull(x) else x
+    )
+    df["balance"] = pd.to_numeric(df["balance"], errors="coerce").astype("float32")
+    df["income"] = (
+        df["income"]
+        .replace("-", "0")
+        .apply(lambda x: str(x).split(" ")[0].replace(",", ""))
+        .astype("float32")
+    )
+    df["expense"] = (
+        df["expense"]
+        .replace("-", "0")
+        .apply(lambda x: str(x).split(" ")[0].replace(",", ""))
+        .astype("float32")
+    )
+    df["type_1"] = np.where(
+        df["income"] == 0, "Expense", np.where(df["expense"] == 0, "Income", "Income")
+    )
+    df["txn_amount"] = df["income"] + df["expense"]
+    desired_columns = [
+        "datetime_column",
+        "branch_no",
+        "transfer_account",
+        "transfer_account_name",
+        "description",
+        "balance",
+        "txn_amount",
+        "type_1",
+    ]
+    df = df[desired_columns]
 
-  df['txn_amount'] = df['txn_amount'].astype('float64')
-  df['transfer_account'] = df['transfer_account'].replace(['', ' '], pd.NA)
-  df['transfer_account'] = df['transfer_account'].fillna(0)
-  df['transfer_account'] = df['transfer_account'].apply(lambda x: re.sub(r'\D', '', str(x)).strip() if pd.notnull(x) else x)
-  df['transfer_account'] = df['transfer_account'].replace('', '0').replace(' ', '0')
-  df['transfer_account'] = df['transfer_account'].astype(int)
-  df['transfer_account_name'] = df['transfer_account_name'].str.upper()
-  constant_values_df = tabula.read_pdf(pdf_path, pages=1, stream=True, encoding='utf-8',
-                      pandas_options={'header': None}, area=(0.00,00.00,150.00,820.00),
-                      multiple_tables=True, silent=True)
-  df_constant_values = pd.concat(constant_values_df, ignore_index=True)
-  user_name = df_constant_values.iloc[2, 0]
-  user_name = user_name.replace('Харилцагч: ', '')
-  name_parts = user_name.split(" ")
-  if len(name_parts) > 2:
-      first_name = user_name
-      last_name = "Байгууллага"
-  else:
-      first_name, last_name = name_parts
+    df["txn_amount"] = df["txn_amount"].astype("float64")
+    df["transfer_account"] = df["transfer_account"].replace(["", " "], pd.NA)
+    df["transfer_account"] = df["transfer_account"].fillna(0)
+    df["transfer_account"] = df["transfer_account"].apply(
+        lambda x: re.sub(r"\D", "", str(x)).strip() if pd.notnull(x) else x
+    )
+    df["transfer_account"] = df["transfer_account"].replace("", "0").replace(" ", "0")
+    df["transfer_account"] = df["transfer_account"].astype(int)
+    df["transfer_account_name"] = df["transfer_account_name"].str.upper()
+    constant_values_df = tabula.read_pdf(
+        pdf_path,
+        pages=1,
+        stream=True,
+        encoding="utf-8",
+        pandas_options={"header": None},
+        area=(0.00, 00.00, 150.00, 820.00),
+        multiple_tables=True,
+        silent=True,
+    )
+    df_constant_values = pd.concat(constant_values_df, ignore_index=True)
+    user_name = df_constant_values.iloc[2, 0]
+    user_name = user_name.replace("Харилцагч: ", "")
+    name_parts = user_name.split(" ")
+    if len(name_parts) > 2:
+        first_name = user_name
+        last_name = "Байгууллага"
+    else:
+        first_name, last_name = name_parts
 
-  account_number = df_constant_values.iloc[4, 1]
-  account_number = account_number.replace("MN", "").strip()
-  account_number = re.sub(r'\D', '', account_number)
-  df['user_account_no'] = account_number
-  df['last_name'] = last_name
-  df['first_name'] = first_name
-  df['bank_name'] = "ТӨРИЙН БАНК"
-  df['user_account_no'] = df['user_account_no'].astype('int64')
-  return df
+    account_number = df_constant_values.iloc[4, 1]
+    account_number = account_number.replace("MN", "").strip()
+    account_number = re.sub(r"\D", "", account_number)
+    df["user_account_no"] = account_number
+    df["last_name"] = last_name
+    df["first_name"] = first_name
+    df["bank_name"] = "ТӨРИЙН БАНК"
+    df["user_account_no"] = df["user_account_no"].astype("int64")
+    return df
+
+
 def sbm_process_pdf(pdf):
     try:
         result = sb_convert(pdf)
     except Exception as e:
-        print(f"Error encountered while processing with sb_convert: {e}")
-        print("Trying with sb_mini_convert...")
+        logger.error(f"Error encountered while processing with sb_convert: {e}")
+        logger.error("Trying with sb_mini_convert...")
         try:
             result = sb_mini_convert(pdf)
         except Exception as e:
-            print(f"Error encountered while processing with sb_mini_convert: {e}")
+            logger.error(
+                f"Error encountered while processing with sb_mini_convert: {e}"
+            )
             result = None
     return result

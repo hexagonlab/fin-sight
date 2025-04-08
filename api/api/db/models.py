@@ -98,6 +98,10 @@ class Transaction(Base):
         Integer, ForeignKey("statements.id", ondelete="CASCADE"), nullable=False
     )
     statement = relationship("Statement", back_populates="transactions")
+    date_error = Column(String, default="")
+    amount_error = Column(String, default="")
+    income_orig = Column(String, default="")
+    expense_orig = Column(String, default="")
 
 
 class StatementBase(Base):

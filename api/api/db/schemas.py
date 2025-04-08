@@ -74,8 +74,25 @@ class TransactionBase(BaseModel):
     txn_self: Optional[str]
 
 
-class TransactionCreate(TransactionBase):
-    pass
+class TransactionCreate(BaseModel):
+    statement_id: int
+    txn_date: datetime
+    txn_description: Optional[str]
+    txn_amount: float
+    txn_type: str
+    txn_label: str
+    balance: float
+    transfer_acc_no: str
+    transfer_acc_name: Optional[str]
+    branch_no: str
+    bank: str
+    user_account_no: str
+    first_name: str
+    last_name: str
+    date_error: Optional[str]  # Store original value if date conversion failed
+    amount_error: Optional[str]  # Store original values if numeric conversion failed
+    income_orig: Optional[str]
+    expense_orig: Optional[str]
 
 
 class Transaction(TransactionBase):

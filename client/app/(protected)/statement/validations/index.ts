@@ -34,14 +34,15 @@ export const StatementFileSchema = z.object({
 })
 
 export const statementFormSchema = z.object({
-    bank: z.string(),
+    bank: z.string().optional(),
     file: typeof window === 'undefined' ? z.any() : z
         .instanceof(FileList)
         .refine((file) => file?.length == 1, 'Заавал оруулах')
         .refine((file) => {
             const type = file?.[0]?.type
-            return type === 'application/pdf'
-        }, 'Зөвхөн pdf файлуудыг хүлээн авна')
+            return type === 'application/pdf' || type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || type === 'application/vnd.ms-excel' || type === 'text/csv'
+
+        }, 'Зөвхөн pdf, csv, excel файлуудыг хүлээн авна')
 })
 
 export const reportFormSchema = z.object({
