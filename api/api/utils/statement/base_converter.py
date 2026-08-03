@@ -109,18 +109,32 @@ class BaseStatementConverter(StatementConverter):
             logger.debug(f"Converting {column_name} value '{val}'")
             if pd.isna(val) or val is None or pd.isnull(val) or val != val:
                 return 0.0
-            val_str = (
-                str(val).replace(",", "").replace("\n", "").replace(" ", "").strip()
-            )
-            if val_str == "":
+            raw_val = str(val).replace("\n", " ").strip()
+            if raw_val == "":
                 return 0.0
             # Some statement rows contain labels in numeric cells (e.g. fee headers).
             # Treat non-numeric text as zero without raising noisy warnings.
-            if not re.search(r"\d", val_str):
+            if not re.search(r"\d", raw_val):
                 return 0.0
-            return abs(float(val_str))
+
+            # Parse the first numeric token to handle OCR merges like "99,900.00 1.00".
+            normalized = raw_val.replace(",", "")
+            if re.match(r"^\d{4}\.\d{2}\b", normalized):
+                return 0.0
+
+            matches = re.findall(r"-?\d+(?:\.\d+)?", normalized)
+            if not matches:
+                return 0.0
+
+            parsed = abs(float(matches[0]))
+
+            # Guard against account-like long numbers leaking into amount columns.
+            if parsed > 1e10:
+                return 0.0
+
+            return parsed
         except Exception as e:
-            logger.warning(f"Error converting {column_name} value '{val}': {str(e)}")
+            logger.debug(f"Skipping malformed {column_name} value '{val}': {str(e)}")
             return 0.0
 
     def extract_metadata(self, df: pd.DataFrame, bank_name: str) -> Dict[str, Any]:

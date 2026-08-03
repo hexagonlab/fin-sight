@@ -133,7 +133,9 @@ class TDBConverter(BaseStatementConverter):
         # Remove rows after "Нийт"
         niit_indexes = df[df["datetime_column"].str.contains("Нийт", na=False)].index
         if len(niit_indexes) > 0:
-            df = df.iloc[: niit_indexes[0]]
+            df = df.iloc[: niit_indexes[0]].copy()
+        else:
+            df = df.copy()
 
         # Some TDB exports may miss one or more expected columns due to
         # PDF table extraction shifts. Fill missing columns to avoid hard fail.
@@ -144,7 +146,7 @@ class TDBConverter(BaseStatementConverter):
                 else:
                     df[col] = ""
 
-        df = df[self.required_columns]
+        df = df[self.required_columns].copy()
 
         return df
 

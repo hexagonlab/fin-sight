@@ -1105,9 +1105,14 @@ def type_2_bolon_danshoorond(df):
     if error_list.size > 0:
         df_array.append(error_list)
 
-    non_empty_frames = [
-        frame for frame in df_array if not frame.empty and not frame.isna().all().all()
-    ]
+    non_empty_frames = []
+    for frame in df_array:
+        if frame.empty or frame.isna().all().all():
+            continue
+        cleaned = frame.dropna(axis=1, how="all").copy()
+        if cleaned.empty:
+            continue
+        non_empty_frames.append(cleaned)
 
     if not non_empty_frames:
         return df.iloc[0:0].copy()
