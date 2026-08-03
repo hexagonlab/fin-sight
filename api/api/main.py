@@ -285,14 +285,16 @@ def validate_statement(_request: Request, file: UploadFile):
         file_type = file.content_type
         logger.info(f"File type: {file_type}")
 
-        if file_type == "application/pdf" and file_type == "application/octet-stream":
+        is_pdf = file_type in ["application/pdf", "application/octet-stream"] and file_extension.lower() == ".pdf"
+        is_excel = file_type in [
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.ms-excel",
+            "text/csv",
+        ]
+
+        if is_pdf:
             res = validate_pdf(file_path)
-        elif (
-            file_type
-            == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            or "application/vnd.ms-excel"
-            or "text/csv"
-        ):
+        elif is_excel:
             res = validate_excel(file_path, file_type)
         else:
             return JSONResponse(

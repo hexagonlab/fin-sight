@@ -65,16 +65,20 @@ def get_file_type(filepath):
 def validate_from_disk(file_path: str) -> StatementValidationResponse:
     file_type = get_file_type(file_path)
     logger.info(f"File type: {file_type}")
-    if file_type == "application/pdf" and file_type == "application/octet-stream":
+    file_extension = file_path.split(".")[-1].lower() if "." in file_path else ""
+    is_pdf = file_type in ["application/pdf", "application/octet-stream"] and file_extension == "pdf"
+    is_excel = file_type in [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.ms-excel",
+        "text/csv",
+    ]
+
+    if is_pdf:
         res = validate_pdf_from_disk(file_path)
-    elif (
-        file_type == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        or "application/vnd.ms-excel"
-        or "text/csv"
-    ):
+    elif is_excel:
         res = validate_excel(file_path, file_type)
     else:
-        StatementValidationResponse(
+        res = StatementValidationResponse(
             valid=False,
             message="Процесс хийх боломжгүй файл байна!",
             data=StatementMetaData(

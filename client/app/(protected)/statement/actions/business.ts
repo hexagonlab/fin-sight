@@ -2,14 +2,27 @@
 
 import { z } from "zod";
 import { BusinessTypeSchema } from "../validations";
-import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
+
+const getAuthHeader = async () => {
+    const supabase = createClient();
+    const {
+        data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+        return "";
+    }
+
+    return `Bearer ${session.access_token}`;
+};
 
 export const getBusinessTypes = async () => {
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const res = await fetch(`${process.env.API_BASE_URL}/business-types`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'GET',
         cache: 'no-store',

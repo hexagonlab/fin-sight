@@ -2,18 +2,31 @@
 
 import { BankAccountSchema, FrequencySchema, LabelSummarySchema, ListStatementResponseSchema, StatementSchema, TxnDateRangeSchema } from "../validations"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
 import { z } from 'zod'
+import { createClient } from "@/utils/supabase/server"
+
+const getAuthHeader = async () => {
+    const supabase = createClient();
+    const {
+        data: { session },
+    } = await supabase.auth.getSession();
+
+    if (!session?.access_token) {
+        return "";
+    }
+
+    return `Bearer ${session.access_token}`;
+};
 
 export const analyzeStatement = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const bank = formData.get('bank')
 
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${bank}`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'POST',
         body: formData,
@@ -38,10 +51,10 @@ export const analyzeStatement = async (formData: FormData) => {
 }
 
 // Utility function to fetch data
-const fetchData = async (url: string, authToken: string | undefined) => {
+const fetchData = async (url: string, authorization: string) => {
     const res = await fetch(url, {
         headers: {
-            'Authorization': `Bearer ${authToken}`
+            'Authorization': authorization
         },
         method: 'GET',
     });
@@ -61,9 +74,9 @@ const fetchData = async (url: string, authToken: string | undefined) => {
 
 // New slug-specific functions
 export const getStatementStatement = async (id: number) => {
-    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const url = `${process.env.API_BASE_URL}/statement/${id}/statement`;
-    const { data, error } = await fetchData(url, authToken);
+    const { data, error } = await fetchData(url, authorization);
 
     if (error) return { data, error };
 
@@ -76,9 +89,9 @@ export const getStatementStatement = async (id: number) => {
 };
 
 export const getStatementLabelSummary = async (id: number) => {
-    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const url = `${process.env.API_BASE_URL}/statement/${id}/label_summary`;
-    const { data, error } = await fetchData(url, authToken);
+    const { data, error } = await fetchData(url, authorization);
 
     if (error) return { data, error };
 
@@ -97,9 +110,9 @@ export const getStatementLabelSummary = async (id: number) => {
 };
 
 export const getStatementTransactionDateRange = async (id: number) => {
-    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const url = `${process.env.API_BASE_URL}/statement/${id}/transaction_date_range`;
-    const { data, error } = await fetchData(url, authToken);
+    const { data, error } = await fetchData(url, authorization);
 
     if (error) return { data, error };
     console.log('daterange ', data)
@@ -117,9 +130,9 @@ export const getStatementTransactionDateRange = async (id: number) => {
 };
 
 export const getStatementBankAccounts = async (id: number) => {
-    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const url = `${process.env.API_BASE_URL}/statement/${id}/bank_accounts`;
-    const { data, error } = await fetchData(url, authToken);
+    const { data, error } = await fetchData(url, authorization);
 
     if (error) return { data, error };
 
@@ -137,9 +150,9 @@ export const getStatementBankAccounts = async (id: number) => {
 };
 
 export const getStatementFrequency = async (id: number) => {
-    const authToken = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const url = `${process.env.API_BASE_URL}/statement/${id}/frequency`;
-    const { data, error } = await fetchData(url, authToken);
+    const { data, error } = await fetchData(url, authorization);
 
     if (error) return { data, error };
 
@@ -158,11 +171,11 @@ export const getStatementFrequency = async (id: number) => {
 };
 
 export const getStatements = async () => {
-    const authCookie = await cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const res = await fetch(`${process.env.API_BASE_URL}/statement`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'GET',
         cache: 'no-store',
@@ -183,11 +196,11 @@ export const getStatements = async () => {
 }
 
 export const validateFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const res = await fetch(`${process.env.API_BASE_URL}/validate`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'POST',
         body: formData,
@@ -216,11 +229,11 @@ export const generateReport = async (body: {
     businessType: string,
     file_paths: { file_path: string, bank: string }[]
 }) => {
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const res = await fetch(`${process.env.API_BASE_URL}/report`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`,
+            'Authorization': authorization,
             "Content-Type": "application/json"
         },
         method: 'POST',
@@ -247,10 +260,10 @@ export const generateReport = async (body: {
 
 export const deleteStatement = async (id: number) => {
 
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
     const res = await fetch(`${process.env.API_BASE_URL}/statement/${id}`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'DELETE',
         cache: 'no-store',
@@ -274,11 +287,11 @@ export const deleteStatement = async (id: number) => {
 }
 
 export const uploadFile = async (formData: FormData) => {
-    const authCookie = cookies().get('sb-losjytnegeuszcqlhfit-auth-token')?.value
+    const authorization = await getAuthHeader();
 
     const res = await fetch(`${process.env.API_BASE_URL}/upload`, {
         headers: {
-            'Authorization': `Bearer ${authCookie}`
+            'Authorization': authorization
         },
         method: 'POST',
         body: formData,
