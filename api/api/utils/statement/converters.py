@@ -997,20 +997,21 @@ def type_2_bolon_danshoorond(df):
 
         return merged_df
 
-    df["balance"] = df["balance"].round(1)
-    removed_duplicates = df.drop_duplicates()
-    adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates)
-    adding_type_2_column["datetime_column"] = adding_type_2_column[
+    df = df.copy()
+    df.loc[:, "balance"] = df["balance"].round(1)
+    removed_duplicates = df.drop_duplicates().copy()
+    adding_type_2_column = dans_hoorond_guilgee_ylgah(removed_duplicates).copy()
+    adding_type_2_column.loc[:, "datetime_column"] = adding_type_2_column[
         "datetime_column"
     ].replace("NaT", np.nan)
-    adding_type_2_column = adding_type_2_column.dropna(subset=["datetime_column"])
-    adding_type_2_column["datetime_column"] = adding_type_2_column[
+    adding_type_2_column = adding_type_2_column.dropna(subset=["datetime_column"]).copy()
+    adding_type_2_column.loc[:, "datetime_column"] = adding_type_2_column[
         "datetime_column"
     ].astype(str)
-    adding_type_2_column["user_account_no"] = adding_type_2_column[
+    adding_type_2_column.loc[:, "user_account_no"] = adding_type_2_column[
         "user_account_no"
     ].apply(lambda x: safe_convert_int(x))
-    adding_type_2_column["transfer_account"] = (
+    adding_type_2_column.loc[:, "transfer_account"] = (
         adding_type_2_column["transfer_account"]
         .round()
         .apply(lambda x: safe_convert_int(x))
@@ -1104,7 +1105,14 @@ def type_2_bolon_danshoorond(df):
     if error_list.size > 0:
         df_array.append(error_list)
 
-    rule_finalised_dataframe = pd.concat(df_array, ignore_index=True)
+    non_empty_frames = [
+        frame for frame in df_array if not frame.empty and not frame.isna().all().all()
+    ]
+
+    if not non_empty_frames:
+        return df.iloc[0:0].copy()
+
+    rule_finalised_dataframe = pd.concat(non_empty_frames, ignore_index=True)
     busad_orlogo = rule_finalised_dataframe[
         rule_finalised_dataframe["type_2"] == "Бусад орлого"
     ]

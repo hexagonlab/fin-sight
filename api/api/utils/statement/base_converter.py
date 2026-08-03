@@ -2,6 +2,7 @@ from typing import Dict, Any, Optional
 import pandas as pd
 import numpy as np
 import logging
+import re
 from .interfaces import StatementConverter
 import fitz
 
@@ -83,8 +84,10 @@ class BaseStatementConverter(StatementConverter):
         df["numeric_error"] = df["numeric_error"].str.strip("; ")
 
         # Log summary of errors
-        date_errors = df["datetime_error"].notna().sum()
-        amount_errors = df["numeric_error"].notna().sum()
+        date_errors = (df["datetime_error"].fillna("").astype(str).str.strip() != "").sum()
+        amount_errors = (
+            df["numeric_error"].fillna("").astype(str).str.strip() != ""
+        ).sum()
         if date_errors or amount_errors:
             logger.warning(
                 f"Conversion errors found - Dates: {date_errors}, Amounts: {amount_errors}"
@@ -103,13 +106,17 @@ class BaseStatementConverter(StatementConverter):
     def _safe_convert_numeric(self, val: Any, column_name: str) -> float:
         """Safely convert value to float"""
         try:
-            logger.info(f"Converting {column_name} value '{val}'")
+            logger.debug(f"Converting {column_name} value '{val}'")
             if pd.isna(val) or val is None or pd.isnull(val) or val != val:
                 return 0.0
             val_str = (
                 str(val).replace(",", "").replace("\n", "").replace(" ", "").strip()
             )
             if val_str == "":
+                return 0.0
+            # Some statement rows contain labels in numeric cells (e.g. fee headers).
+            # Treat non-numeric text as zero without raising noisy warnings.
+            if not re.search(r"\d", val_str):
                 return 0.0
             return abs(float(val_str))
         except Exception as e:
