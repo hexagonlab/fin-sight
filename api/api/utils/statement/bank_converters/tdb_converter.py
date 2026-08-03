@@ -131,10 +131,18 @@ class TDBConverter(BaseStatementConverter):
     def _process_qr_data(self, df: pd.DataFrame) -> pd.DataFrame:
         """Process QR format data"""
         # Remove rows after "Нийт"
-        delete_after_niit = df[
-            df["datetime_column"].str.contains("Нийт", na=False)
-        ].index[0]
-        df = df.iloc[:delete_after_niit]
+        niit_indexes = df[df["datetime_column"].str.contains("Нийт", na=False)].index
+        if len(niit_indexes) > 0:
+            df = df.iloc[: niit_indexes[0]]
+
+        # Some TDB exports may miss one or more expected columns due to
+        # PDF table extraction shifts. Fill missing columns to avoid hard fail.
+        for col in self.required_columns:
+            if col not in df.columns:
+                if col in ["income", "expense", "balance"]:
+                    df[col] = 0
+                else:
+                    df[col] = ""
 
         df = df[self.required_columns]
 
